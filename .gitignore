@@ -12,6 +12,11 @@ agentmanager/botenv/
 .logs/
 .run.pids
 
+# botpay consensus — دیتابیس/کلیدِ واقعیِ runtime هر worker، نه سورس. کلیدها
+# مخصوصاً هرگز نباید commit شوند (زنجیره‌ی هش‌شده‌ی مالی را امضا می‌کنند).
+botpay/data/consensus/*.db
+botpay/data/consensus/*.key
+
 # باینری‌ها و artifact های build
 tools/e2e-provision/e2e-provision
 /e2e-provision
