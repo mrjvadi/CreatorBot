@@ -51,8 +51,8 @@
 1. **تست واقعی نشده** — این یک بازنویسی کامل بدون Docker daemon در دسترس (محیط sandbox) بود؛ قبل از
    اجرای واقعی روی سرور، حتماً `docker compose --env-file .env config` را برای چک نحو نهایی و بعد
    `docker compose up -d` را با دقت (و لاگ کامل هر سرویس) اجرا کنید.
-2. **ads-bot عمداً در این فایل نیست** — هنوز هیچ Dockerfile ای ندارد (نه در ریشه، نه در
-   `ads-bot/deploy/`)؛ رجوع CLAUDE.md — فعلاً با `go run cmd/*.go` دستی تست می‌شود. وقتی
+2. **AdsBot مستقل است** — کد و Dockerfile آن در https://github.com/mrjvadi/adsbot قرار دارد، نه در
+   این monorepo. برای اجرا از repository مستقل استفاده کنید. وقتی
    Dockerfile آن ساخته شد، این‌جا هم باید اضافه شود.
 3. **مدل «یک DB به‌ازای نوع ربات، فیلتر با instance_id» تازه برای اولین‌بار این‌جا صریح شد** — قبلاً
    فقط در کد (`instance_id` در `uploader-bot/internal/store/*.go`) و یک کامنت پراکنده در `.env` دیده

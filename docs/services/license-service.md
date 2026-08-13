@@ -16,7 +16,7 @@
 
 ## یکپارچه‌سازی با بقیه‌ی پلتفرم
 - `botmanager/internal/tgbot/user/wizard.go` (`Provision`) و `admin/admin_svctest.go` — بعد از ساخت instance، `license.issue` صدا زده می‌شود و `LICENSE_TOKEN`+`SERVER_ID` به `DeployCommand.EnvVars` اضافه می‌شود.
-- هر ربات محصول (`uploader-bot` از طریق `shared-core/engine`؛ `vpn-bot`, `archive-bot`, `member-bot` مستقیم در `cmd/bot/main.go` چون از `engine` استفاده نمی‌کنند) یک `licenseclient.RunLicenseLoop` در پس‌زمینه اجرا می‌کند.
+- هر ربات محصول (`uploader-bot` از طریق `shared/engine`؛ `vpn-bot`, `archive-bot`, `member-bot` مستقیم در `cmd/bot/main.go` چون از `engine` استفاده نمی‌کنند) یک `licenseclient.RunLicenseLoop` در پس‌زمینه اجرا می‌کند.
 
 ## ایرادها و نکات
 - مثل بقیه‌ی سرویس‌های مرکزی، `AutoMigrate` مستقل خودش را دارد — همان الگوی «migration drift» که در کل پلتفرم شناخته‌شده است.

@@ -5,7 +5,7 @@
 -- فعلی UNIQUE INDEX های نام‌دار می‌خواهند — و برای bot_instances ایندکسِ
 -- partial با «WHERE deleted_at IS NULL» (باگ واقعی ۲۰۲۶-۰۷-۰۵: ردیف
 -- soft-delete شده نباید bot_id/container_name را برای همیشه اشغال کند —
--- رجوع کامنت DBSchema در shared-core/models/models.go که صریحاً می‌گوید
+-- رجوع کامنت DBSchema در shared/models/models.go که صریحاً می‌گوید
 -- این تغییر باید دستی migrate شود چون AutoMigrate ایندکس موجود را عوض
 -- نمی‌کند). GORM هم موقع AutoMigrate سعی می‌کند این constraint ها را با
 -- نامی که خودش انتظار دارد (uni_*) حذف کند، پیدا نمی‌کند و کل migration

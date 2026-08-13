@@ -14,7 +14,7 @@
 ## ارتباطات
 - HTTP روی پورت ۸۰۸۰ (پیش‌فرض)، متریک روی ۹۰۹۰.
 - NATS: subscribe `agent.*.heartbeat`, `agent.*.result`.
-- PostgreSQL مشترک (`shared-core/store`، همان مدل‌های `botmanager`).
+- PostgreSQL مشترک (`shared/store`، همان مدل‌های `botmanager`).
 - Rate limit ساده: ۶۰ درخواست در دقیقه به‌ازای IP روی مسیرهای کاربر.
 
 ## ایرادها و نکات

@@ -9,7 +9,7 @@
 - مدیریت ادمین ساده (حذف فایل).
 
 ## ارتباطات
-- `shared-core/engine` استفاده نمی‌شود — Postgres/Redis مستقیم.
+- `shared/engine` استفاده نمی‌شود — Postgres/Redis مستقیم.
 - NATS فقط برای heartbeat/license check-in (قبلاً فقط در webhook mode بدون auth — رجوع به ایرادها).
 
 ## ایرادها و نکات

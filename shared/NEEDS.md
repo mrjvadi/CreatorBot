@@ -1,24 +1,25 @@
 # shared — چه چیزی نیاز داریم (بررسی ۲۰۲۶-۰۷-۰۴)
 
-> این فایل مکمل `shared/PENDING_CHANGES.md` است (که قراردادهای بین‌سرویسی را ردیابی می‌کند)، نه
-> جایگزینش — آن فایل را هم حتماً بخوانید. این‌جا فقط نیازهای مخصوص خودِ کد `shared`.
+> `shared/PENDING_CHANGES.md` را هم بخوانید — دو یافته‌ی مربوط به همین پکیج (کد مرده در `docstore`،
+> `schema` package استفاده‌نشده) آن‌جا از قبل مستند شده‌اند و این‌جا فقط خلاصه می‌شوند.
 
 ## وضعیت فعلی
-۲۸ فایل، ~۳۸۲۲ خط. auth (JWT+AES-256-GCM+HMAC سرویس)، آداپتورهای DB/Cache/NATS/webhook/درگاه‌های
-پرداخت، config، logger (zap + NATS sink از ۲۰۲۶-۰۷-۰۲)، metrics.
+۲۷ فایل، ~۴۷۰۴ خط. مدل‌های مرکزی `botmanager`، `protocol` (مرکز تعریف NATS)، `engine` (موتور هر bot
+container)، `natspayclient`، `licenseclient` (اضافه‌شده ۲۰۲۶-۰۷-۰۲).
 
 ## چیزی که واقعاً کم است
-1. **`ENCRYPTION_KEY` بین `.env` سرویس‌ها یکسان نیست** — مقدار در `.env` ریشه با مقدار در
-   `botmanager/.env`, `vpn-bot/.env`, `member-bot/.env`, `apimanager/.env` فرق دارد. چون
-   `auth.Encrypt`/`Decrypt` کلید را از env هر سرویس می‌خوانند، اگر جایی این مقدار اشتباه تنظیم شود،
-   decrypt روی داده‌ی رمزنگاری‌شده‌ی سرویس دیگر بی‌صدا شکست می‌خورد. نیاز به یک مقدار واحد در همه‌جا،
-   و ایده‌آل یک اسکریپت/چک که قبل از start این ناهماهنگی را تشخیص دهد.
-2. **`shared/pkg/rotation` هیچ‌جا استفاده نمی‌شود** — کد چرخش کلید نوشته شده ولی به هیچ سرویسی وصل
-   نیست؛ یعنی امروز اگر `ENCRYPTION_KEY` یا `SERVICE_HMAC_SECRET` نشت کند، تنها راه واقعی rotate دستی
-   و redeploy همه‌ی سرویس‌هاست، نه یک فرایند خودکار.
-3. **بدون CORS middleware مشترک** — حالا که `apimanager/web` یک فرانت واقعی دارد و به CORS نیاز دارد
-   (رجوع `apimanager/NEEDS.md`)، منطقی است این middleware یک‌بار در `shared` نوشته شود تا هر سرویس HTTP
-   دیگری (نه فقط apimanager) هم بتواند استفاده‌اش کند، به‌جای پیاده‌سازی جدا در هر سرویس.
-4. **تست‌ها محدودند به سه بسته** (`adapters/vpn_adapter`, `configstore`, `rotation`) — بسته‌های
-   حیاتی‌تر مثل `auth` (رمزنگاری/HMAC/JWT — دقیقاً همان چیزی که چند باگ امنیتی این دور رویش پیدا شد)
-   صفر تست unit دارند.
+1. **کد مرده‌ی مستندشده** (طبق `PENDING_CHANGES.md`): `docstore/uploader.go`'s `CodeStore`/`FileStore`
+   و `documents/uploader.go`'s `Code`/`File`/`CodeUsage` هیچ‌جا import نمی‌شوند — امن برای حذف.
+2. **`schema` package استفاده‌نشده** — برای جداسازی فیزیکی DB هر instance نوشته شده ولی هنوز هیچ‌جا
+   صدا زده نمی‌شود؛ این عمداً scaffolding است، نه باگ (طبق CLAUDE.md، جداسازی فیزیکی DB هدف بلندمدت
+   اعلام‌شده است) — فقط تا وقتی آن مهاجرت شروع نشده، بی‌استفاده می‌ماند.
+3. **`store/store.go`'s ساخت/حذف schema با string concatenation خام** (نه از طریق `schema.Create`/
+   `Drop` امن) — طبق `docs/security-audit-2026-07-02.md` بخش‌های میانی، فعلاً چون `DBSchema` از کد
+   داخلی ساخته می‌شود خطر فوری ندارد، ولی اگر مسیری در آینده این مقدار را از ورودی بیرونی بگیرد،
+   SQL injection/DROP دلخواه خواهد بود.
+4. **فقط `uploader-bot` (و `admanager-bot`) از `engine` استفاده می‌کنند** — `vpn-bot`, `archive-bot`,
+   `member-bot` هرکدام DB/Redis/NATS خودشان را جدا و دستی وصل می‌کنند. یعنی هر بهبودی در `engine`
+   (مثل `AttachNATS`/license loop که این دور اضافه شد) باید دستی و جدا در هر ۳ ربات دیگر هم تکرار شود
+   — دقیقاً همان کاری که این دور برای `vpn-bot`/`archive-bot`/`member-bot` انجام شد. یک‌سان‌سازی این
+   ۴ ربات روی یک `engine` مشترک، نگه‌داری آینده را بسیار ساده‌تر می‌کند.
+5. **تنها یک فایل تست** (`store/store_test.go`) برای کل این پکیج مرکزی.

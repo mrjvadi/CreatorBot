@@ -144,10 +144,10 @@ archive-bot — **نه member-bot**، که زیرساختِ داخلی است و
 start و هر ۵ دقیقه یک‌بار روی NATS می‌پرسد «الان به کمپینی وصل‌ام؟»، دقیقاً مثلِ الگویِ
 `licenseclient.RunLicenseLoop` موجود.
 
-- **`shared-core/protocol/subjects.go`**: subject جدید `ads.bot_status_check` +
+- **`shared/protocol/subjects.go`**: subject جدید `ads.bot_status_check` +
   `BotStatusRequest`/`BotStatusResponse` (شاملِ `CampaignID` برای attribution دقیقِ گزارش‌های
   fraud-engine).
-- **`shared-core/memberclient/rental_status.go`** (فایل جدید): `Client.CheckBotStatus`،
+- **`shared/memberclient/rental_status.go`** (فایل جدید): `Client.CheckBotStatus`،
   `RentalStatus` (نگه‌دارنده‌ی thread-safe وضعیت)، `RunStatusLoop` (چک فوری + هر ۵ دقیقه، fail-open
   — خطای شبکه یعنی آخرین وضعیتِ شناخته‌شده حفظ می‌شود، نه ریست به false).
 - **`ads-bot`**: `Handler.GetBotStatus` (کوئریِ `FreeBotSlot`→`LockRentalCampaign.IsActive()`) +
@@ -162,7 +162,7 @@ start و هر ۵ دقیقه یک‌بار روی NATS می‌پرسد «الان
   (نه دیگر `Eng.InstanceInfo`)؛ عضویتِ واقعیِ کانالِ خریدار (وقتی در کمپین‌اند) مستقیم به
   `membership.joined`/`left` منتشر می‌شود — این همان حلقه‌ای بود که قبلاً اصلاً وصل نبود (رجوع
   تحلیلِ قبلی: نه قفلِ رایگان به member-bot وصل بود، نه چیزِ دیگری join واقعی را تشخیص می‌داد).
-- **پاکسازیِ کدِ کاملاً مرده**: `shared-core/engine`: `InstanceInfo`/`IsFreeLock`/`IsRentedLock`/
+- **پاکسازیِ کدِ کاملاً مرده**: `shared/engine`: `InstanceInfo`/`IsFreeLock`/`IsRentedLock`/
   `loadInstanceInfo`/`PostgresDSN`/فیلدِ `DB` کاملاً حذف شدند (تنها مصرف‌کننده‌شان همان
   `onMyChatMember` بود که حالا از مکانیزمِ جدید استفاده می‌کند). `admanager-bot` هم همین
   `engine.Config.PostgresDSN` را پاس می‌داد بدونِ این‌که هیچ‌جا از `InstanceInfo` استفاده کند —
@@ -184,7 +184,7 @@ instance_id ای نداشت** — یعنی همه‌ی instanceهای یک نو�
 
 تصمیمِ معماریِ نهایی (به انتخابِ صریحِ کاربر): **یک دیتابیسِ Mongo مشترک به‌ازای هر نوع ربات** (برای
 بهترین عملکرد، نه یک دیتابیسِ جدا به‌ازای هر instance) + **جداسازیِ منطقی با فیلدِ instance_id** روی
-هر سند و هر کوئری — دقیقاً همان الگویی که `uploader-bot` با `shared-core/docstore`
+هر سند و هر کوئری — دقیقاً همان الگویی که `uploader-bot` با `shared/docstore`
 (`Base.baseFilter()`/`DocBase.InstanceID`) از قبل درست پیاده می‌کرد. `docstore` مستقیماً reuse
 نشد چون `ports.DocumentStore`/`ports.Collection` هیچ `FindOneAndUpdate`/upsert/matched-count ای
 expose نمی‌کند و این migration دقیقاً برای همین این‌ها را با درایورِ خامِ Mongo بازنویسی کرده بود
@@ -194,7 +194,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - **`instanceID` بدونِ env جدید**: از `BOT_TOKEN` مشتق می‌شود (`fmt.Sprintf("bot_%d", botID)`،
   همان مقداری که `webhook.BotIDFromToken(cfg.BotToken)` از قبل در هر سه `main.go` محاسبه می‌کرد —
   فقط جابه‌جا شد تا قبل از ساختِ store اجرا شود، دقیقاً همان مکانیزمی که
-  `shared-core/engine.go` برای uploader-bot استفاده می‌کند).
+  `shared/engine.go` برای uploader-bot استفاده می‌کند).
 - **هر سه `Store`**: فیلدِ `instanceID string` اضافه شد؛ متدِ کمکیِ `scoped(extra bson.M) bson.M`
   (معادلِ `docstore.Base.baseFilter()`) که `instance_id` را به هر فیلتر اضافه می‌کند — همه‌ی
   متدهای خواندن/نوشتن از این عبور می‌کنند. هر `*Doc` هم فیلدِ `InstanceID` گرفت.
@@ -362,7 +362,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 هدف کلی (۴ فاز): uploader-bot، vpn-bot، archive-bot، member-bot هیچ‌کدام نباید Postgres داشته
 باشند — همه‌ی داده روی MongoDB. این ورودی فقط **فاز ۱** (uploader-bot، کم‌ریسک‌ترین) است.
 
-- **`shared-core/engine/engine.go`**: اتصال Postgres در `New()` اختیاری شد. قبلاً حتی برای
+- **`shared/engine/engine.go`**: اتصال Postgres در `New()` اختیاری شد. قبلاً حتی برای
   uploader-bot (که صددرصد داده‌اش روی MongoDB است) اتصال Postgres fail-fatal اجباری بود، درحالی‌که
   تنها مصرفش یک کوئری best-effort (`loadInstanceInfo` روی `bot_instances.plan_id/lock_mode`) بود
   که خودش از قبل fail-open بود (`log.Warn` نه fatal). حالا `PostgresDSN` خالی یعنی اصلاً تلاشی
@@ -370,7 +370,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - **`uploader-bot/cmd/bot/main.go`**: فیلد `PostgresDSN`/`POSTGRES_DSN` کاملاً حذف شد — دیگر جایی
   برای ست‌کردنش نیست.
 - **`uploader-bot/.env` و `.env.example`**: خط `POSTGRES_DSN` حذف شد.
-- **تأیید:** `go build/vet/test` هم `shared-core` هم `uploader-bot` سبز؛ اجرای زنده
+- **تأیید:** `go build/vet/test` هم `shared` هم `uploader-bot` سبز؛ اجرای زنده
   (`go run cmd/bot/*.go`) خطای قبلی Postgres (`role "javad" does not exist`) کاملاً از بین رفت —
   اجرا تا مرحله‌ی اتصال MongoDB پیش رفت (که یک مسئله‌ی جدا و محیطی است: DNS داخلی داکر برای
   hostname `mongo`، نه چیزی که این تغییر ایجاد کرده باشد).
@@ -391,7 +391,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - **`license-service/cmd/main.go`**: `Config.TestLicenseSecret` (`TEST_LICENSE_SECRET`، پیش‌فرض
   خالی = غیرفعال)؛ اگر تنظیم شود، در startup یک `Warn` صریح چاپ می‌شود (ریسک را در لاگِ هر بار
   بالاآمدنِ سرویس هم نشان می‌دهد، نه فقط per-request).
-- **سمتِ کلاینت بدون تغییر:** `shared-core/licenseclient.RequireValid`/`RunLicenseLoop` فقط
+- **سمتِ کلاینت بدون تغییر:** `shared/licenseclient.RequireValid`/`RunLicenseLoop` فقط
   `Valid`/`Status` سرور را می‌خوانند — کافی است روی هر container دستیِ تست، env
   `LICENSE_TOKEN=<TEST_LICENSE_SECRET>` گذاشته شود؛ هیچ ربات محصولی تغییر نکرد.
 - **تست:** `license-service/internal/licensing/service_test.go` (`isTestToken`، بدون DB).
@@ -509,12 +509,12 @@ expose نمی‌کند و این migration دقیقاً برای همین این
   قدیمی را replay کند.
 - **رفع (همان الگوی `source-service/internal/bus.authorize`):** چهار فیلد envelope
   (`service_id/service_key/issued_at/nonce`) به `DeployCommand` اضافه شد
-  (`shared-core/protocol/subjects.go`). `agentmanager/internal/queue/authz.go` (جدید) یک
+  (`shared/protocol/subjects.go`). `agentmanager/internal/queue/authz.go` (جدید) یک
   `Verifier` با HMAC (`auth.ValidateServiceKey`) + پنجره‌ی تازگی ۵دقیقه/۳۰ثانیه + nonce
   store درون‌پردازه‌ای دارد؛ `worker.go` پیش از enqueue `Check` می‌کند و دستور نامعتبر/replay
   را بی‌صدا رد و log می‌کند. `agentmanager/cmd/main.go` حالا `SERVICE_HMAC_SECRET` را
   می‌خواند و در نبودش fail-closed (`log.Fatal`) می‌شود.
-- **سمت فرستنده:** `shared-core/docker/docker.go` متد `NewSignedManager` + `Manager.Send`
+- **سمت فرستنده:** `shared/docker/docker.go` متد `NewSignedManager` + `Manager.Send`
   گرفت که هر دستور را امضا می‌کند. **همه‌ی** publisher های deploy از مسیر امضاشده رفتند:
   botmanager (`wizard.go` مسیر اصلی provision + `admin_svctest.go`)، apimanager
   (`handler.go` ×۲)، و `tools/e2e-provision`. (اگر فقط Manager امضا می‌شد، publish مستقیمِ
@@ -554,7 +554,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 
 - `prog/MANAGER_PARITY.md` به‌عنوان ماتریس و قرارداد مرجع اضافه و PROJECT/WEB/SECURITY/TESTING/README به‌روز شدند.
 - تست‌های helper برای apimanager اضافه شد.
-- `go test ./...` در shared-core، agentmanager، apimanager، botmanager و license-service موفق بود.
+- `go test ./...` در shared، agentmanager، apimanager، botmanager و license-service موفق بود.
 - `npm run lint` و `npm run build` در apimanager/web موفق بود؛ Vite تعداد ۲۳۱۹ module را transform کرد و exit code صفر بود.
 - محدودیت باز: remote log transport هنوز placeholder است؛ broadcast وب queue پایدار ندارد و E2E زنده NATS/Docker/botpay/license اجرا نشده است.
 
@@ -581,7 +581,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - prog/PROJECT.md وضعیت فعال apimanager، Docker SDK agentmanager، تعداد moduleها و نتایج audit کامل را ثبت کرد.
 - prog/SECURITY.md بدهی‌های deploy envelope، Telegram webhook secret، tenant cache source و eventهای اقتصادی core را اولویت‌بندی کرد.
 - prog/TESTING.md تفاوت test production با specification simulation، E2E خارج CI و اولویت concurrency/contract test را شفاف کرد.
-- service docs برای count و اصطلاحات stale shared-core، botpay و agentmanager اصلاح شدند.
+- service docs برای count و اصطلاحات stale shared، botpay و agentmanager اصلاح شدند.
 - این مرحله docs-only است و هیچ source code یا migration جدیدی تغییر نکرد.
 
 ---
@@ -599,7 +599,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - **source-service:** task و file API با HMAC، tenant scope، freshness و nonce یک‌بارمصرف fail-closed شدند؛ heartbeat نیز HMAC و freshness دارد. migration tenant: `source-service/0002` و backfill رکوردهای قدیمی قبل از NOT NULL لازم است.
 - **webhook-gateway:** `SERVICE_HMAC_SECRET` در startup اجباری و register/unregister هر دو authenticated شدند.
 - **agentmanager:** صف deploy به worker pool ثابت با backlog محدود ۳۰تایی تبدیل شد.
-- **Verification:** تست قدیمی `shared-core/store` اصلاح شد؛ `scripts/test-all.sh` و GitHub CI برای جلوگیری از بدهی جدید gofmt و اجرای vet/test همه moduleها اضافه و Go baseline روی 1.25 هماهنگ شد. اجرای aggregate همه moduleها سبز است.
+- **Verification:** تست قدیمی `shared/store` اصلاح شد؛ `scripts/test-all.sh` و GitHub CI برای جلوگیری از بدهی جدید gofmt و اجرای vet/test همه moduleها اضافه و Go baseline روی 1.25 هماهنگ شد. اجرای aggregate همه moduleها سبز است.
 - **CI formatting baseline:** فهرست `.gofmt-baseline` بدهی قالب‌بندی legacy را ثبت می‌کند؛ CI هر فایل بدفرمت جدید را رد می‌کند بدون اینکه این sprint را با rewrite نامرتبط آلوده کند.
 - **vpn-bot:** خط unreachable تکراری در route پنل ادمین حذف شد تا `go vet` کل workspace سبز باشد.
 
@@ -666,7 +666,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 
 ### فاز ۱: اصلاح تداخل heartbeat/result بین botmanager و apimanager
 
-#### shared-core/agentlistener/ — پکیج جدید
+#### shared/agentlistener/ — پکیج جدید
 - `HandleHeartbeat`: RecordHeartbeat (CPU/RAM/containers JSON) + loop container status
 - `HandleResult`: Deploy→Running / Failure→Error / Stop→Stopped / Remove→DeleteInstance
 - **هر دو** botmanager و apimanager از این پکیج استفاده می‌کنند (منطق مشترک)
@@ -687,14 +687,14 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 ---
 ### فاز ۲: Env Schema — تعریف فیلد برای image + ویرایش توسط کاربر
 
-#### shared-core/models/models.go
+#### shared/models/models.go
 - `ConfigField struct` اضافه شد (`Key/Label/Default/Required`)
 - `BotTemplate.ParseConfigSchema() []ConfigField`
 - `BotInstance.ParseEnvOverrides() map[string]string`
 - `BotInstance.SetEnvOverrides(map[string]string)`
 - import: `encoding/json` اضافه شد
 
-#### shared-core/store/store.go
+#### shared/store/store.go
 - `UpdateTemplateSchema(ctx, id, schema string) error` — فقط config_schema را آپدیت می‌کند
 
 #### botmanager/internal/tgbot/state/state.go
@@ -761,7 +761,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 ### revenue-service — HTTP → NATS
 - `cmd/main.go`: `botpayClient` HTTP struct حذف شد → `natspayAdapter` با `natspayclient.Client`
 - Config: حذف `BOTPAY_URL/BOTPAY_API_KEY/BOTPAY_ADMIN_KEY` → اضافه `SERVICE_HMAC_SECRET`
-- `go.mod`: `shared-core` به عنوان dependency اضافه شد
+- `go.mod`: `shared` به عنوان dependency اضافه شد
 - `.env`: آدرس HTTP botpay حذف شد، `SERVICE_HMAC_SECRET` اضافه شد
 
 ---
@@ -769,7 +769,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 
 ### تغییرات این سشن (کامیت fdfb693)
 
-#### shared-core/licenseclient/client.go — تابع جدید
+#### shared/licenseclient/client.go — تابع جدید
 - `RequireValid(ctx, nc, botID, token, serverID) error` اضافه شد
 - fail-closed: token خالی / NATS قطع / verify رد شده → error (نه warning)
 - `RunLicenseLoop` (هر ۶ ساعت) همچنان fail-open باقی ماند
@@ -801,7 +801,7 @@ expose نمی‌کند و این migration دقیقاً برای همین این
 - `"OWNER_ID": fmt.Sprint(u.TelegramID)` به EnvVars اضافه شد
 - (قبلاً فقط OWNER_TELEGRAM بود؛ uploader-bot OWNER_ID می‌خواند)
 
-#### shared-core/engine/engine.go
+#### shared/engine/engine.go
 - `loadInstanceInfo()` — PlanID/LockMode از جدول bot_instances خوانده می‌شود
 - `InstanceInfo` struct با `IsFreeLock()` / `IsRentedLock()`
 

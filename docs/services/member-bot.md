@@ -10,7 +10,7 @@
 - HTTP API داخلی برای قفل (`internal/lock`، پشت `LOCK_API_SECRET`).
 
 ## ارتباطات
-- `shared-core/engine` استفاده نمی‌شود — Postgres/Redis مستقیم.
+- `shared/engine` استفاده نمی‌شود — Postgres/Redis مستقیم.
 - NATS: responder `member.check` (queue `memberbot-workers`)، publish `membership.joined`/`membership.left`.
 
 ## ایرادها و نکات

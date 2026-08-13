@@ -27,11 +27,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mrjvadi/creatorbot/shared-core/licenseclient"
-	"github.com/mrjvadi/creatorbot/shared-core/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared-core/protocol"
+	"github.com/mrjvadi/creatorbot/shared/licenseclient"
+	"github.com/mrjvadi/creatorbot/shared/natspayclient"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
+	"github.com/mrjvadi/creatorbot/shared/protocol"
 )
 
 func main() {

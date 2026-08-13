@@ -2,7 +2,7 @@
 --
 -- مشکل واقعی (۲۰۲۶-۰۷-۱۰): جدول users روی دیتابیس زنده، یکتاییِ telegram_id
 -- را با constraint قدیمی «users_telegram_id_key» (قرارداد نام‌گذاری Postgres)
--- دارد، ولی مدل فعلی (shared-core/models: `gorm:"uniqueIndex"`) یک UNIQUE
+-- دارد، ولی مدل فعلی (shared/models: `gorm:"uniqueIndex"`) یک UNIQUE
 -- INDEX با نام idx_users_telegram_id می‌خواهد. GORM در AutoMigrate تلاش
 -- می‌کند constraint را با نامی که خودش انتظار دارد (uni_users_telegram_id)
 -- drop کند، پیدا نمی‌کند، خطا می‌دهد و چون users اولین مدل است، کل

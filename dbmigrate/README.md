@@ -90,4 +90,4 @@ container های محصول به آن متکی‌اند). dbmigrate منبع ح�
 schema است: تغییرهای عمدی schema را از این به بعد این‌جا به‌صورت نسخه ثبت
 کنید — مخصوصاً تغییرهایی که AutoMigrate هرگز اعمال نمی‌کند (تغییر ایندکس
 موجود، DROP ستون، تغییر constraint — رجوع کامنت `DBSchema` در
-`shared-core/models/models.go` که دقیقاً همین دردسر بود).
+`shared/models/models.go` که دقیقاً همین دردسر بود).

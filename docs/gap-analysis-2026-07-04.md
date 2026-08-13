@@ -45,10 +45,10 @@ restart) پوش نمی‌شود. این یک فیچر نصفه‌کاره است
 `apimanager` نیست): اگر فرانت و بک‌اند هم‌مبدأ deploy نشوند، مرورگر همه‌ی درخواست‌ها را بلاک می‌کند. این
 یک مانع production واقعی است، نه یک نکته‌ی جزئی.
 
-### ۱.۵ کد مرده‌ی مستندشده در shared-core (خودِ پروژه این را قبلاً پیدا کرده)
-طبق `shared/PENDING_CHANGES.md`: `shared-core/docstore/uploader.go`'s `CodeStore`/`FileStore` و
-`shared-core/documents/uploader.go`'s `Code`/`File`/`CodeUsage` هیچ‌جا import نمی‌شوند (uploader-bot
-مدل‌های خودش را دارد که جایگزینشان کرده) — امن برای حذف. `shared-core/schema` package هم (برای
+### ۱.۵ کد مرده‌ی مستندشده در shared (خودِ پروژه این را قبلاً پیدا کرده)
+طبق `shared/PENDING_CHANGES.md`: `shared/docstore/uploader.go`'s `CodeStore`/`FileStore` و
+`shared/documents/uploader.go`'s `Code`/`File`/`CodeUsage` هیچ‌جا import نمی‌شوند (uploader-bot
+مدل‌های خودش را دارد که جایگزینشان کرده) — امن برای حذف. `shared/schema` package هم (برای
 جداسازی فیزیکی DB هر instance) نوشته شده ولی هیچ‌جا صدا زده نمی‌شود — عمداً scaffolding برای هدف
 بلندمدتی است که هنوز شروع نشده.
 
@@ -86,7 +86,7 @@ env-var-مانند»، ولی **جایگزین** چیزهایی که در `API_D
 `community-service`, `license-service`, `log-collector`, `vpn-bot`, `ads-bot`, `admanager-bot`,
 `source-service`, و **`uploader-bot`** (۶۲ فایل Go، بزرگ‌ترین ربات محصول، فقط تست integration خارجی
 دارد، نه unit test داخلی). سرویس‌هایی که تست دارند: `botmanager`, `botpay`, `fraud-engine`,
-`member-bot`, `revenue-service`, `shared`, `shared-core`, `webhook-gateway`.
+`member-bot`, `revenue-service`, `shared`, `shared`, `webhook-gateway`.
 
 هیچ CI/CD ای در ریپو نیست (نه `.github/workflows`، نه `.gitlab-ci.yml`). فقط `deploy/Makefile` هست که
 `build-all` اش فقط ۸ سرویس را می‌سازد (`botmanager apimanager botpay agentmanager webhook-gateway
@@ -122,7 +122,7 @@ log-collector` نمی‌شود.
    migration drift، allowlist فراموش‌شده).
 5. **تست unit برای uploader-bot** — بزرگ‌ترین و پرقابلیت‌ترین سرویس، صفر تست داخلی. حتی پوشش جزئی
    (مثلاً روی منطق قفل/رمز که قبلاً هم نقطه‌ضعف امنیتی داشت) ارزش بالایی دارد.
-6. **حذف کد مرده‌ی مستندشده در shared-core** (بخش ۱.۵) — کار کم‌ریسک و سریع، فقط چون قبلاً تصمیم
+6. **حذف کد مرده‌ی مستندشده در shared** (بخش ۱.۵) — کار کم‌ریسک و سریع، فقط چون قبلاً تصمیم
    گرفته و مستند شده، نگه‌داشتنش بی‌دلیل است.
 7. **صفحه‌ی وب برای license-service/log-collector** — حالا که فرانت‌اند وجود دارد، وصل‌کردن این دو
    سرویس به آن (حداقل یک صفحه‌ی «لایسنس‌ها/هشدارهای کلون» و یک صفحه‌ی «لاگ‌ها») کار نسبتاً کوچکی است و

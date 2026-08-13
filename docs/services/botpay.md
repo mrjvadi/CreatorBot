@@ -13,7 +13,7 @@
 - ربات تلگرام خودش برای نمایش موجودی/تاریخچه به کاربر نهایی.
 
 ## ارتباطات
-- NATS request/reply: `pay.balance`, `pay.authorize`, `pay.deduct`, `pay.credit`, `pay.transfer`, `pay.invoice.create`, `pay.invoice.status` (تعریف در `shared-core/protocol/subjects.go`).
+- NATS request/reply: `pay.balance`, `pay.authorize`, `pay.deduct`, `pay.credit`, `pay.transfer`, `pay.invoice.create`, `pay.invoice.status` (تعریف در `shared/protocol/subjects.go`).
 - رویداد `wallet.updated` برای باطل‌کردن کش Redis در سایر سرویس‌ها.
 - Redis: کش موجودی (فقط botpay اجازه‌ی نوشتن دارد).
 - PostgreSQL: مدل‌های `Wallet`, `Transaction`, `Invoice`, `WithdrawRequest`.
@@ -24,4 +24,4 @@
 - **رفع شد**: `IdempotencyKey` گرفته می‌شد ولی استفاده نمی‌شد؛ retry یا replay می‌توانست پرداخت را دوبار انجام دهد. الان قبل از کسر، چک تکراری‌بودن `(service_id, ref)` انجام می‌شود.
 - **باقی‌مانده (رفع نشد در این جلسه)**: `CreateWithdraw` بین چک موجودی و افزایش `frozen` قفل هم‌زمان ندارد — دو درخواست برداشت هم‌زمان از یک کاربر می‌توانند هر دو رد شوند و `frozen` بیشتر از موجودی واقعی بالا برود (TOCTOU).
 - **باقی‌مانده**: `TONToNano` با `int64(ton * 1e9)` مقدار را truncate می‌کند، نه round؛ برای مقادیر خیلی بزرگ هم بدون سقف قبلی می‌توانست overflow کند (سقف الان با `validAmount` تا حدی مهار شده، ولی خودِ تابع تبدیل هنوز round نمی‌کند).
-- `ADMIN_API_KEY`/`BOT_TOKEN`/`POSTGRES_PASSWORD` این سرویس در `botpay/.env` که در گیت commit شده — نیاز به rotate دارد (رجوع به گزارش امنیتی، بخش ۷).
+- `ADMIN_API_KEY`/`BOT_TOKEN`/`POSTGRES_PASSWORD` این سرویس در `env پروژه مستقل BotPay` که در گیت commit شده — نیاز به rotate دارد (رجوع به گزارش امنیتی، بخش ۷).

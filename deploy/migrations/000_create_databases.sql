@@ -8,7 +8,7 @@
 -- Postgres، ولی هر سرویس حالا دیتابیس مخصوص خودش را دارد.
 --
 -- نکته‌ی مهم: botmanager و apimanager عمداً دیتابیس‌شان را جدا نمی‌کنیم —
--- apimanager مستقیماً از shared-core/models/shared-core/store استفاده
+-- apimanager مستقیماً از shared/models/shared/store استفاده
 -- می‌کند، یعنی دقیقاً همان جدول‌های botmanager (User, BotInstance, Plan, ...)
 -- را می‌خواند/می‌نویسد؛ این دو، دو رابط (ربات تلگرام + HTTP API) روی یک
 -- داده‌ی مشترکند، نه دو مالک داده‌ی جدا. جدا کردنشان یعنی apimanager دیگر

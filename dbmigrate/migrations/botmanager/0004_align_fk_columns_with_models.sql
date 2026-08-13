@@ -2,7 +2,7 @@
 --
 -- ادامه‌ی 0002/0003 (پاک‌سازی schema قدیمی زنده تا AutoMigrate دیگر وسط راه
 -- قطع نشود): schema قدیمی ستون‌های رابطه را uuid + FOREIGN KEY واقعی ساخته
--- بود، ولی مدل‌های فعلی (shared-core/models) این ستون‌ها را string (text)
+-- بود، ولی مدل‌های فعلی (shared/models) این ستون‌ها را string (text)
 -- بدون FK تعریف می‌کنند (همان «uuid=text bug» که در CHANGELOG هم آمده؛
 -- تنها FK ای که مدل‌ها می‌خواهند fk_plans_limits روی plan_bot_limits است
 -- که AutoMigrate خودش می‌سازد). GORM موقع تلاش برای هم‌راستا کردن نوع،

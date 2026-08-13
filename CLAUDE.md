@@ -45,7 +45,7 @@ Google Ads (تبلیغات) — همه برای دنیای ربات‌های ت�
 
 این الگو در عمل پروژه این‌طور دیده می‌شود:
 - همه‌ی عملیات **پولی** (`pay.balance`, `pay.deduct`, `pay.invoice.create`,...)
-  Request/Reply هستند — یک کلاینت مشترک (`shared-core/natspayclient`) همه‌جا
+  Request/Reply هستند — یک کلاینت مشترک (`shared/natspayclient`) همه‌جا
   استفاده می‌شود، سرور آن `botpay` است.
 - همه‌ی **رویدادها** (`membership.joined`, `fraud.detected`,
   `campaign.revenue.generated`, `earning.created`) Publish/Subscribe هستند —
@@ -62,7 +62,7 @@ Google Ads (تبلیغات) — همه برای دنیای ربات‌های ت�
 
 استثنای عمدی: `botmanager` و `apimanager` هنوز یک دیتابیس مشترک (`botmanager`)
 دارند — چون این دو، دو رابط (ربات تلگرام + HTTP API) روی دقیقاً همان مدل‌های
-`shared-core` (`User`, `BotInstance`, `Plan`, ...) هستند، نه دو مالک داده‌ی
+`shared` (`User`, `BotInstance`, `Plan`, ...) هستند، نه دو مالک داده‌ی
 مستقل؛ جدا کردن این دو یعنی apimanager دیگر هیچ instance/کاربر/پلنی نمی‌بیند.
 
 (۲۰۲۶-۰۷-۱۷) چهار ربات محصول (`uploader-bot`, `vpn-bot`, `archive-bot`,
@@ -80,7 +80,7 @@ self-hosted معادل native ندارد.
 برای همه‌ی instanceهای آن نوع — برای بهترین عملکرد، بدونِ overhead مدیریتِ
 دیتابیسِ جدا به‌ازای هر instance)، با **جداسازیِ منطقیِ instanceها با فیلدِ
 `instance_id`** روی هر سند/کوئری — دقیقاً همان الگویی که `uploader-bot` با
-`shared-core/docstore` (`Base.baseFilter()`) از قبل درست پیاده می‌کرد.
+`shared/docstore` (`Base.baseFilter()`) از قبل درست پیاده می‌کرد.
 `instanceID` نیازی به env جدید ندارد؛ از `BOT_TOKEN` مشتق می‌شود
 (`"bot_" + botID`، همان چیزی که `webhook.BotIDFromToken` از قبل محاسبه
 می‌کرد). ایندکس‌های یکتا همه compound شدند (`instance_id` کلیدِ پیشرو). این
@@ -121,7 +121,7 @@ webhook-gateway, revenue-service, community-service, fraud-engine، +
 
 | سرویس | مسئولیت | نکته‌ی کلیدی |
 |---|---|---|
-| **botmanager** | ربات فروش اصلی؛ پنل کاربر و پنل ادمین کامل | تنها سرویسی که مدل‌هایش از `shared-core` می‌آید، نه مدل اختصاصی |
+| **botmanager** | ربات فروش اصلی؛ پنل کاربر و پنل ادمین کامل | تنها سرویسی که مدل‌هایش از `shared` می‌آید، نه مدل اختصاصی |
 | **apimanager** | کنترل‌پلین HTTP فعال برای user/admin | JWT، lifecycle، wallet/plan، admin CRUD و proxyهای محصول |
 | **agentmanager** | روی هر سرور؛ Docker container کاربران را می‌سازد/مدیریت می‌کند | Docker SDK با DOCKER_HOST؛ معمولاً پشت docker-socket-proxy محدود |
 | **webhook-gateway** | وقتی پلتفرم در حالت webhook (نه polling) باشد، آپدیت‌های تلگرام را می‌گیرد و به NATS منتقل می‌کند | هر ربات می‌تواند مستقل polling یا webhook انتخاب کند |
@@ -158,7 +158,7 @@ webhook-gateway, revenue-service, community-service, fraud-engine، +
 
 این لیست مستقیماً از کد استخراج شده (نه تخمینی):
 
-**shared-core** (پایه‌ی پلتفرم، استفاده‌شده توسط botmanager):
+**shared** (پایه‌ی پلتفرم، استفاده‌شده توسط botmanager):
 `User`, `Server`, `BotTemplate`, `BotInstance`, `Plan`, `PlanBotLimit`,
 `Subscription`, `Payment`, `InviteLink`, `DeployJob`, `AuditLog`
 
@@ -304,7 +304,7 @@ escrow (در انتظار) هست تا فرصت تشخیص تقلب باشد.
 - ✅ (۲۰۲۶-۰۷-۱۷، همان روز) رفعِ نبودِ جداسازیِ tenant در سه ربات بالا —
   `instance_id` روی هر سند/کوئری اضافه شد تا instanceهای مختلفِ یک نوع ربات
   که دیتابیسِ Mongo مشترک دارند دیتای هم را نبینند/رد نکنند (همان الگوی
-  uploader-bot با `shared-core/docstore`). دو باگِ واقعیِ cross-tenant کشف
+  uploader-bot با `shared/docstore`). دو باگِ واقعیِ cross-tenant کشف
   و رفع شد: نشتِ نتایجِ جستجو بینِ مشتری‌های مختلفِ archive-bot، و پاک‌شدنِ
   memberships همه‌ی instanceهای member-bot با sync دوره‌ایِ یک instance
   (رجوع CHANGELOG.md برای جزئیاتِ کامل هر دو فاز).

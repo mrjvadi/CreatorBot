@@ -12,7 +12,7 @@
 - جستجو در کدها (`internal/store/code.go`'s `SearchCodes`) با regex Mongo — هم از منوی جستجوی داخل ربات، هم از inline query عمومی تلگرام.
 
 ## ارتباطات
-- تنها ربات (به‌همراه `admanager-bot`) که از `shared-core/engine` استفاده می‌کند — یعنی اتصال مستقیم Postgres (فیلتر bot_id) + MongoDB (فیلتر instance_id) + Redis + heartbeat/license-loop روی NATS به‌صورت خودکار.
+- تنها ربات (به‌همراه `admanager-bot`) که از `shared/engine` استفاده می‌کند — یعنی اتصال مستقیم Postgres (فیلتر bot_id) + MongoDB (فیلتر instance_id) + Redis + heartbeat/license-loop روی NATS به‌صورت خودکار.
 - داده‌ی اصلی (کد، فایل، پوشه، تنظیمات) در MongoDB؛ instance_id از توکن استخراج می‌شود.
 
 ## ایرادها و نکات

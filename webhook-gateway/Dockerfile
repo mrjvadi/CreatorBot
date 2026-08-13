@@ -2,7 +2,6 @@ FROM golang:1.25-alpine AS builder
 WORKDIR /app
 COPY go.work go.work.sum ./
 COPY shared/ shared/
-COPY shared-core/ shared-core/
 COPY webhook-gateway/ webhook-gateway/
 RUN go build -o /bin/service ./webhook-gateway/cmd/...
 
