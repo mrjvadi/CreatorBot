@@ -82,13 +82,13 @@ services:
   botmanager:
     build:
       context: .
-      dockerfile: platform/management/botmanager/Dockerfile
+      dockerfile: botmanager/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres: {condition: service_healthy}
       redis:    {condition: service_healthy}
       nats:     {condition: service_healthy}
-    env_file: platform/management/botmanager/.env
+    env_file: botmanager/.env
     environment:
       # botmanager+apimanager عمداً همین یک DB مشترک را دارند — رجوع کامنت
       # بالای deploy/migrations/000_create_databases.sql.
@@ -102,7 +102,7 @@ services:
   apimanager:
     build:
       context: .
-      dockerfile: platform/management/apimanager/Dockerfile
+      dockerfile: apimanager/Dockerfile
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -110,7 +110,7 @@ services:
       postgres: {condition: service_healthy}
       redis:    {condition: service_healthy}
       nats:     {condition: service_healthy}
-    env_file: platform/management/apimanager/.env
+    env_file: apimanager/.env
     environment:
       # همان DB مشترک با botmanager (عمدی — رجوع کامنت docker-compose.yml
       # سرویس postgres و 000_create_databases.sql).

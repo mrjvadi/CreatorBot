@@ -187,9 +187,9 @@ services:
 #  botmanager:
 #    build:
 #      <<: *build
-#      dockerfile: platform/management/botmanager/deploy/Dockerfile
+#      dockerfile: botmanager/deploy/Dockerfile
 #    <<: [*restart, *log]
-#    env_file: ../platform/management/botmanager/.env
+#    env_file: ../botmanager/.env
 #    networks: [backend]
 #    environment:
 #      # botmanager+apimanager عمداً همین یک DB مشترک را دارند (رجوع کامنت
@@ -209,9 +209,9 @@ services:
 #  apimanager:
 #    build:
 #      <<: *build
-#      dockerfile: platform/management/apimanager/deploy/Dockerfile
+#      dockerfile: apimanager/deploy/Dockerfile
 #    <<: [*restart, *log]
-#    env_file: ../platform/management/apimanager/.env
+#    env_file: ../apimanager/.env
 #    networks: [backend, web]
 #    environment:
 #      # همان DB مشترک با botmanager (عمدی — رجوع بالا).

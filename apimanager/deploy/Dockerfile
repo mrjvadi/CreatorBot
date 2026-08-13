@@ -3,8 +3,8 @@ WORKDIR /workspace
 COPY go.work ./
 COPY go.work.sum ./
 COPY shared/ shared/
-COPY platform/management/apimanager/ platform/management/apimanager/
-WORKDIR /workspace/platform/management/apimanager
+COPY apimanager/ apimanager/
+WORKDIR /workspace/apimanager
 RUN go build -o /out/app ./cmd
 
 FROM alpine:3.19

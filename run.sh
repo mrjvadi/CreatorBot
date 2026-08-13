@@ -84,11 +84,11 @@ sleep 1
 # ۸. AgentManager از repository مستقل اجرا می‌شود.
 
 # ۹. apimanager — دروازه‌ی HTTP (قبل از botmanager؛ به NATS/DB مشترک وصل است)
-start_service "apimanager"  "$ROOT/platform/management/apimanager"  "./cmd/..."
+start_service "apimanager"  "$ROOT/apimanager"  "./cmd/..."
 sleep 1
 
 # ۱۰. botmanager — آخرین (به همه وابسته است)
-start_service "botmanager"  "$ROOT/platform/management/botmanager"  "./cmd/..."
+start_service "botmanager"  "$ROOT/botmanager"  "./cmd/..."
 
 echo ""
 echo "✅ همه سرویس‌ها در پس‌زمینه شروع شدند."

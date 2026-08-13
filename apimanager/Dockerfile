@@ -2,8 +2,8 @@ FROM golang:1.25-alpine AS builder
 WORKDIR /app
 COPY go.work go.work.sum ./
 COPY shared/ shared/
-COPY platform/management/botmanager/ platform/management/botmanager/
-RUN go build -o /bin/service ./platform/management/botmanager/cmd/...
+COPY apimanager/ apimanager/
+RUN go build -o /bin/service ./apimanager/cmd/...
 
 FROM alpine:3.19
 RUN apk add --no-cache ca-certificates tzdata

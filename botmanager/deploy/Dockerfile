@@ -3,8 +3,8 @@ WORKDIR /workspace
 COPY go.work ./
 COPY go.work.sum ./
 COPY shared/ shared/
-COPY platform/management/botmanager/ platform/management/botmanager/
-WORKDIR /workspace/platform/management/botmanager
+COPY botmanager/ botmanager/
+WORKDIR /workspace/botmanager
 RUN go build -o /out/app ./cmd
 
 FROM alpine:3.19

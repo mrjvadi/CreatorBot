@@ -1,10 +1,10 @@
 go 1.25.0
 
 use (
+	./apimanager
+	./botmanager
 	./dbmigrate
 	./log-collector
-	./platform/management/apimanager
-	./platform/management/botmanager
 	./shared
 	./tests/integration
 	./tools/e2e-provision
