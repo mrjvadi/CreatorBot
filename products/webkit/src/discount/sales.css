@@ -1,0 +1,19 @@
+/* Layout of the discount and invitation screens. Tokens only; scoped so a
+   product's own rules stay its own. */
+.sales-kit { min-width: 0; }
+.sales-kit .list-item { flex-wrap: wrap; row-gap: 8px; }
+.sales-kit .list-item .grow { flex: 1 1 220px; }
+.sales-kit .list-item .title { white-space: normal; overflow-wrap: anywhere; }
+.sales-kit .list-item .meta { overflow-wrap: anywhere; }
+.sales-kit .row-end { text-align: end; flex: none; font-variant-numeric: tabular-nums; }
+.sales-kit .row-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.sales-kit .money-line { display: block; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.sales-kit .load-more { display: flex; justify-content: center; }
+.sales-kit .pad { padding: 14px 16px 0; }
+dialog.sales-dialog .modal-form { display: flex; flex-direction: column; min-height: 0; }
+dialog.sales-dialog .modal-form > h2 { margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+dialog.sales-dialog .modal-form > .actions { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+dialog.sales-dialog .modal-body { overflow-y: auto; max-height: 64dvh; padding: 8px 2px; }
+dialog.sales-dialog .modal-body > .chips { margin-bottom: 14px; }
+dialog.sales-dialog .two-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 479px) { dialog.sales-dialog .two-fields { grid-template-columns: minmax(0, 1fr); gap: 0; } }

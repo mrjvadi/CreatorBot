@@ -1,0 +1,9 @@
+# The same for deploy/compose.restricted.yml.
+services:
+  edged:
+    networks:
+      restricted: {aliases: [cb-edged]}
+  tgproxy:
+    container_name: zz-edge-out-tgproxy
+    networks:
+      restricted: {aliases: [cb-tgproxy]}

@@ -1,0 +1,49 @@
+# Overlay for the production stack (devstack/deploy-prod/docker-compose.yml):
+# copy next to it as compose.monitor.yml and add it to COMPOSE_FILE after the
+# files already there. Steps: monitor/deploy/README.md.
+services:
+  monitord:
+    image: creatorbot/monitord:${IMAGE_TAG:-prod}
+    container_name: cb-monitord
+    restart: unless-stopped
+    labels:
+      platform.creatorbot: "true"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/monitor.env
+    environment:
+      NATS_URL: nats://cb-nats:4222
+      MONITOR_DSN: postgres://monitor_svc:${MONITOR_DB_PASSWORD:?see monitor/deploy/README.md}@postgres:5432/monitor?sslmode=disable
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      MONITOR_BOT_TOKEN: ${MONITOR_BOT_TOKEN:-}
+      # Opens the tokens the operator saves for the platform's bots; empty = env only.
+      PLATFORMBOT_TOKEN_KEY: ${PLATFORMBOT_TOKEN_KEY:-}
+      MONITOR_OWNER_ID: ${MONITOR_OWNER_ID:-}
+      MONITOR_PANEL_URL: ${PUBLIC_URL:-}
+      TELEGRAM_API_BASE: https://api.telegram.org
+      HEALTH_ADDR: ":8089"
+      HEALTH_TARGETS: >-
+        walletd=http://cb-walletd:8087/healthz,
+        creatord=http://cb-creatord:8088/healthz,
+        agentd=http://cb-agentd:8089/healthz,
+        memberbotd=http://cb-memberbotd:8091/healthz,
+        tgagentd=http://cb-tgagentd:8097/healthz,
+        emojisearchd=http://cb-emojisearchd:8094/healthz,
+        paneld=http://cb-paneld:8090/healthz,
+        walletbot=http://cb-walletbot:8093/healthz,
+        creatorbot=http://cb-creatorbot:8094/healthz,
+        adsbot=http://cb-adsbot:8095/healthz,
+        adsd=http://cb-adsd:8096/healthz,
+        platformbotsd=http://cb-platformbotsd:8098/healthz,
+        nats=http://cb-nats:8222/healthz
+    networks: [products]
+    mem_limit: 64m
+    cpus: 0.25

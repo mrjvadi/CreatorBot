@@ -1,0 +1,13 @@
+# What the proof changes in deploy/compose.edge.yml: a test container name and
+# the outside network the edge server is on.
+services:
+  nats:
+    networks:
+      products: {aliases: [cb-nats]}
+  edged:
+    container_name: zz-edge-out-edged
+    user: "${ZZ_USER}"
+    environment: {LOG_LEVEL: debug}
+    networks:
+      products: {aliases: [cb-edged]}
+      wan: {}

@@ -1,0 +1,20 @@
+# module, lines of Persian text in Go code, copy findings (devstack/cmd/langguard). Numbers only go down.
+ads	1	0
+agentmanager	0	0
+aigate	0	0
+creator	8	0
+edge	0	0
+groupwatch	10	0
+mediaarchive	19	6
+memberbot	13	0
+panel	393	28
+platform-nats	0	0
+platform-sdk-go	27	0
+products/guardian	20	0
+products/kit	4	0
+products/member	2	0
+products/promo	5	0
+products/uploader	2255	61
+products/vpn	0	1
+tgagent	26	1
+wallet	219	3

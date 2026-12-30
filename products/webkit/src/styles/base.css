@@ -1,0 +1,86 @@
+/* base: reset, type, forms, buttons, focus. Same file in uploader and guardian. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar) + 12px); }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 400 var(--fs-md)/1.65 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1 { font-size: var(--fs-2xl); font-weight: 700; margin: 0; line-height: 1.4; }
+h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0; line-height: 1.5; }
+h3 { font-size: var(--fs-md); font-weight: 600; margin: 0; }
+p { margin: 0 0 12px; }
+code {
+  font: 12.5px/1.2 var(--font-mono); background: var(--surface-2); border: 1px solid var(--line);
+  padding: 2px 6px; border-radius: 6px; direction: ltr; unicode-bidi: isolate; display: inline-block;
+}
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-sm); }
+.ltr { direction: ltr; text-align: left; unicode-bidi: isolate; }
+.num { font-variant-numeric: tabular-nums; }
+.sr, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+::selection { background: var(--accent-soft); }
+svg { flex: none; }
+[dir='ltr'] .flip-ltr { transform: scaleX(-1); }
+
+/* forms */
+.field { display: block; margin-bottom: 14px; }
+.field-label { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+.hint { color: var(--muted); font-size: var(--fs-xs); display: block; margin-top: 5px; line-height: 1.6; }
+input:not([type='checkbox']):not([type='radio']), textarea, select {
+  font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); padding: 8px 12px; width: 100%; min-height: 40px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+input:not([type='checkbox']):not([type='radio']):focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--accent-solid); width: 18px; height: 18px; flex: none; }
+input[type='number'], input[type='datetime-local'] { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
+textarea { resize: vertical; min-height: 96px; line-height: 1.7; }
+select { appearance: none; padding-inline-end: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5l4 4 4-4' fill='none' stroke='%2375869f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+[dir='rtl'] select { background-position: left 12px center; }
+fieldset:disabled input, fieldset:disabled textarea, input:disabled, textarea:disabled, select:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+.field-error { display: flex; gap: 6px; align-items: center; color: var(--danger); font-size: var(--fs-xs); margin-top: 5px; }
+.field-error svg { width: 14px; height: 14px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+
+/* buttons */
+button, .btn {
+  font: inherit; font-weight: 600; font-size: var(--fs-md); background: var(--accent-solid); color: var(--on-accent);
+  border: 1px solid transparent; border-radius: var(--radius-md); padding: 7px 16px; min-height: 40px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; text-decoration: none;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+button svg, .btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
+button:hover, a.btn:hover { background: var(--accent-hover); text-decoration: none; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.secondary, a.btn.secondary { background: var(--surface); color: var(--text); border-color: var(--line-strong); }
+button.secondary:hover, a.btn.secondary:hover { background: var(--surface-2); }
+button.ghost { background: transparent; color: var(--text-2); padding: 6px 10px; min-height: 36px; }
+button.ghost:hover { background: var(--surface-3); color: var(--text); }
+button.danger { background: transparent; color: var(--danger); border-color: transparent; }
+button.danger:hover { background: var(--danger-soft); }
+button.danger.outline { border-color: var(--danger); }
+button.danger.solid, button.up-danger-solid { background: var(--danger-solid); color: var(--on-danger); }
+button.danger.solid:hover, button.up-danger-solid:hover { filter: brightness(.94); background: var(--danger-solid); }
+button.icon { padding: 0; width: 38px; min-height: 38px; justify-content: center; }
+button.icon svg { width: 18px; height: 18px; }
+button.sm { min-height: 32px; padding: 4px 12px; font-size: var(--fs-sm); }
+.linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); font-weight: 600; display: inline; }
+.linklike:hover { background: none; text-decoration: underline; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+@media (max-width: 959px) {
+  input:not([type='checkbox']):not([type='radio']), textarea, select { font-size: 16px; min-height: 44px; }
+  button, .btn { min-height: 44px; }
+  button.ghost, button.icon { min-height: 44px; min-width: 44px; }
+  button.sm { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }

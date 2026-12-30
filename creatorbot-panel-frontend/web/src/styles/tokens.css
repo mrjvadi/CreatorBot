@@ -1,0 +1,83 @@
+/* ── tokens ────────────────────────────────────────────────────────────────
+   Semantic tokens for BOTH themes, defined together. Raw colour values live
+   only in this file; components use the names. Every text/background pair
+   listed in the comment table at the bottom is checked by the kit page and
+   by scripts/contrast.mjs (>= 4.5:1 text, >= 3:1 control borders). */
+:root {
+  /* surfaces + elevation */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --overlay: rgba(15, 18, 22, 0.5);
+  --line: #e3e6eb;          /* decorative hairlines */
+  --line-strong: #7b8594;   /* control borders: inputs, switch off, checkbox (3:1+) */
+  /* text */
+  --text: #111827;
+  --text-2: #374151;
+  --muted: #566070;
+  /* brand / interactive */
+  --accent: #1d4ed8;        /* links, active nav, focus */
+  --accent-solid: #2563eb;  /* primary button fill */
+  --on-accent: #ffffff;
+  --accent-ink: #ffffff;    /* alias of --on-accent (legacy name) */
+  --accent-soft: #e9effd;
+  --ring: #1d4ed8;
+  /* status */
+  --ok: #166534;       --ok-soft: #dcfce7;
+  --warn: #92400e;     --warn-soft: #fef3c7;
+  --orange: #9a3412;   --orange-soft: #ffedd5;
+  --danger: #b91c1c;   --danger-soft: #fee2e2;
+  --info: #1d4ed8;     --info-soft: #e9effd;
+  --danger-solid: #dc2626; --on-danger: #ffffff;
+  /* radius */
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --radius-pill: 999px;
+  --radius-md: var(--radius-sm);
+  /* spacing (4/8 scale) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  /* type scale */
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 30px;
+  --font: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* elevation */
+  --shadow-0: none;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-2: 0 8px 24px rgba(16, 24, 40, 0.16);
+  --shadow: var(--shadow-0);   /* legacy name: cards are bordered, not shadowed */
+  /* motion */
+  --t-fast: 120ms; --t-base: 200ms;
+  /* layout */
+  --sidebar: 248px; --tabbar: 64px; --topbar: 56px; --content-max: 1120px;
+  --toast-offset: 16px;
+  /* z-index scale */
+  --z-sticky: 20; --z-tabbar: 30; --z-dialog: 40; --z-toast: 50;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #0f1216;
+  --surface: #171b21;
+  --surface-2: #1e232b;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --line: #2a3039;
+  --line-strong: #6b7482;
+  --text: #e7eaee;
+  --text-2: #c3c9d2;
+  --muted: #9aa3af;
+  --accent: #7db0ff;
+  --accent-solid: #5b9bff;
+  --on-accent: #0b1220;
+  --accent-ink: #0b1220;
+  --accent-soft: rgba(125, 176, 255, 0.16);
+  --ring: #7db0ff;
+  --ok: #6ee7a0;       --ok-soft: rgba(110, 231, 160, 0.14);
+  --warn: #fbbf24;     --warn-soft: rgba(251, 191, 36, 0.14);
+  --orange: #fdba74;   --orange-soft: rgba(251, 146, 60, 0.16);
+  --danger: #fca5a5;   --danger-soft: rgba(252, 165, 165, 0.14);
+  --info: #7db0ff;     --info-soft: rgba(125, 176, 255, 0.16);
+  --danger-solid: #dc2626; --on-danger: #ffffff;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+@media (max-width: 959px) {
+  :root { --toast-offset: calc(var(--tabbar) + 12px + env(safe-area-inset-bottom, 0px)); }
+}

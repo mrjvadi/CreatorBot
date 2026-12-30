@@ -1,0 +1,78 @@
+# Overlay for «requests from edge servers»: instances of the configured
+# products run on a network with no route out and reach their owners' panels
+# through an edge server (edge/SPEC-FLEET.md, "Requests out"). Add it to
+# COMPOSE_FILE after compose.edge.yml. Steps: edge/README.md.
+#
+# Nothing changes for any bot until the operator switches it on. Applying it
+# recreates the services that join the network, postgres, nats and redis
+# included: a short interruption.
+#
+# Needs Docker 28 or newer (gateway_mode_ipv4: isolated).
+services:
+  postgres:
+    networks: [restricted]
+  nats:
+    networks: [restricted]
+  redis:
+    networks: [restricted]
+  # The services below join only to call into instances (or, edged, to be their
+  # proxy): RESTRICTED_SUBNET makes them refuse everything else from there.
+  paneld:
+    environment:
+      RESTRICTED_SUBNET: ${RESTRICTED_SUBNET:-10.213.0.0/20}
+    networks:
+      restricted: {}
+  agentd:
+    environment:
+      PRODUCT_RESTRICTED_NETWORK: cb-restricted
+      RESTRICTED_SUBNET: ${RESTRICTED_SUBNET:-10.213.0.0/20}
+    networks: [restricted]
+  edged:
+    environment:
+      RESTRICTED_SUBNET: ${RESTRICTED_SUBNET:-10.213.0.0/20}
+      # Both empty until OUTGOING_KEY is in .env.
+      OUTGOING_ADDR: ${OUTGOING_KEY:+:8094}
+      OUTGOING_KEY: ${OUTGOING_KEY:-}
+      # Panels standing on this very server, which no edge may reach:
+      # instance@host:port, separated by commas.
+      OUTGOING_HERE: ${OUTGOING_HERE:-}
+    networks: [restricted]
+
+  creatord:
+    environment:
+      OUTGOING_KEY: ${OUTGOING_KEY:-}
+      # The first product release that knows how to use the proxy; older bots
+      # stay direct. Empty = nothing can be switched on.
+      OUTGOING_MIN_VERSION: ${OUTGOING_MIN_VERSION:-}
+
+  # Telegram only, and apart from edged so restarting that does not stop bots.
+  tgproxy:
+    image: creatorbot/tgproxy:${IMAGE_TAG:-prod}
+    container_name: cb-tgproxy
+    restart: unless-stopped
+    labels:
+      platform.creatorbot: "true"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    environment:
+      LISTEN_ADDR: ":8095"
+      TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
+    networks: [products, restricted]
+    mem_limit: 64m
+    cpus: 0.5
+
+networks:
+  restricted:
+    name: cb-restricted
+    internal: true
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: ${RESTRICTED_SUBNET:-10.213.0.0/20}

@@ -1,0 +1,82 @@
+.tc-overview { display: grid; gap: 14px; }
+.tc-overview .page-head { margin: 0; align-items: center; }
+.tc-overview .page-head h1 { font-size: 20px; }
+.tc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tc-panel, .tc-metric {
+  min-width: 0;
+  background: color-mix(in srgb, var(--surface) 91%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(10px, 1.15vw, 15px);
+  backdrop-filter: blur(16px);
+}
+.tc-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--text); }
+.tc-metric:hover { border-color: var(--accent); text-decoration: none; }
+.tc-metric-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-block-end: 5px; border-radius: 9px; color: var(--metric-ink); background: color-mix(in srgb, var(--metric-color) 17%, transparent); }
+.tc-sky { --metric-ink: var(--accent); --metric-color: #0ea5e9; }
+.tc-indigo { --metric-ink: var(--accent); --metric-color: #6366f1; }
+.tc-violet { --metric-ink: var(--accent); --metric-color: #a855f7; }
+.tc-emerald { --metric-ink: var(--ok); --metric-color: #10b981; }
+.tc-metric-label { font-size: var(--fs-sm); color: var(--muted); }
+.tc-metric strong { font-size: clamp(1rem, 1.6vw, 1.3rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tc-monitoring { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 12px; }
+.tc-chart { margin: 6px 0; color: var(--accent); }
+.tc-chart svg { display: block; width: 100%; max-height: 184px; }
+.tc-chart-grid { stroke: var(--line); stroke-width: 1; }
+.tc-feed-title { display: flex; align-items: center; gap: 8px; }
+.tc-feed-title svg { color: var(--accent); }
+.tc-feed { list-style: none; padding: 0; display: grid; gap: 6px; margin-block: 8px; }
+.tc-feed li { padding: 7px 9px; border-radius: 9px; background: var(--surface-2); border-inline-end: 2px solid var(--accent); }
+.tc-feed li > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.tc-feed small { color: var(--muted); }
+.tc-feed-link { display: grid; place-items: center; min-height: 44px; margin-top: 8px; border-radius: 9px; background: var(--surface-2); }
+@media (max-width: 760px) {
+  .tc-overview { gap: 10px; }
+  .tc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tc-monitoring { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+.tc-metric-icon svg { width: 17px; height: 17px; }
+.tc-overview .bot-card { padding: 12px; gap: 8px; }
+
+.tc-chart-label { fill: var(--muted); font: 10px var(--font); }
+.tc-feed li { border-inline-end-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.tc-feed li strong { display: block; font-size: var(--fs-sm); line-height: 1.5; }
+.tc-overview .bot-card .bot-handle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.tc-overview .bot-card .bot-foot { align-items: flex-start; }
+@media (min-width: 1000px) {
+  .tc-chart svg { max-height: 173px; }
+}
+
+.tc-metric {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 9px;
+  row-gap: 1px;
+  align-items: center;
+}
+.tc-metric-icon { grid-row: span 2; margin-block-end: 0; }
+.tc-metric strong { line-height: 1.25; }
+.tc-feed-link { display: inline-flex; align-items: center; margin: 0; background: none; font-size: var(--fs-sm); }
+.tc-feed li > div { margin-block-end: 1px; }
+.tc-overview .bot-card .avatar { width: 32px; height: 32px; border-radius: 9px; }
+.tc-overview .bot-card .avatar svg { width: 16px; height: 16px; }
+.tc-overview .bot-card .bot-id h3 { font-size: var(--fs-md); }
+.tc-overview .bot-card .bot-handle, .tc-overview .bot-card .bot-plan { font-size: var(--fs-xs); }
+.tc-overview .bot-card .bot-term { min-height: 0; }
+@media (min-width: 960px) {
+  .tc-overview .bot-card .bot-panel,
+  .tc-overview .cloud-page-actions .btn { min-height: 34px; padding-inline: 10px; font-size: var(--fs-sm); }
+  .tc-overview .bot-panel svg, .tc-overview .cloud-page-actions .btn svg { width: 16px; height: 16px; }
+  .tc-overview .cloud-range button, .tc-feed-link { min-height: 34px; }
+}
+
+@media (max-width: 760px) {
+  .tc-overview { gap: 12px; }
+  .tc-overview .page-head { align-items: stretch; }
+  .tc-overview .page-head .ph-action { align-self: stretch; }
+  .tc-overview .cloud-page-actions > a { flex: 1 1 0; }
+  .tc-overview .cloud-page-actions > a svg { width: 16px; height: 16px; }
+  .tc-bot-preview .bots-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tc-bot-preview .bot-foot .bot-panel { min-height: 44px; }
+}

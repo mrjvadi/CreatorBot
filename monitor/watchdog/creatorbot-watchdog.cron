@@ -1,0 +1,2 @@
+# /etc/cron.d/creatorbot-watchdog
+* * * * * root /opt/creatorbot/bin/watchdog.sh >>/var/log/creatorbot-watchdog.log 2>&1

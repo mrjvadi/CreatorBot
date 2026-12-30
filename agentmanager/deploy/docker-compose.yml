@@ -1,0 +1,119 @@
+# agentmanager on one server. NATS is central and is NOT part of this file:
+# NATS_URL points at it (deploy/env/base.env is for the products, not for the
+# agent; the agent reads NATS_URL from deploy/.env).
+#
+#   cp deploy/.env.example deploy/.env      # fill in
+#   docker network create "$PRODUCT_NETWORK" # once per server
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+
+name: agentmanager
+
+services:
+  # The agent never talks to the Docker socket itself. The proxy lets through
+  # only the calls the agent makes: list/create/start/stop/remove containers
+  # and list images. Everything else is refused before it reaches the daemon.
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:0.2
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      IMAGES: "1"
+      POST: "1"
+      EXEC: "0"
+      BUILD: "0"
+      VOLUMES: "0"
+      NETWORKS: "0"
+      SYSTEM: "0"
+      SWARM: "0"
+      PLUGINS: "0"
+      AUTH: "0"
+      SECRETS: "0"
+      SERVICES: "0"
+      TASKS: "0"
+      NODES: "0"
+      CONFIGS: "0"
+      DISTRIBUTION: "0"
+      SESSION: "0"
+      INFO: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    # No published ports: only agentd, on the internal network, can reach it.
+    mem_limit: 128m
+    cpus: 0.5
+
+  agentd:
+    image: ${AGENTD_IMAGE:-registry.example/agentd:dev}
+    restart: unless-stopped
+    depends_on:
+      - docker-socket-proxy
+    environment:
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      SERVER_ID: ${SERVER_ID:?set SERVER_ID}
+      REGION: ${REGION:-}
+      CAPACITY: ${CAPACITY:-0}
+      DRAINING: ${DRAINING:-false}
+      NATS_URL: ${NATS_URL:?set NATS_URL}
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET:-}
+      ALLOWED_CALLERS: ${ALLOWED_CALLERS:-creator}
+      # May read container states and scrubbed error lines; commands nothing.
+      MONITOR_CALLERS: ${MONITOR_CALLERS:-monitor}
+      ALLOWED_IMAGES: ${ALLOWED_IMAGES:-}
+      # Optional: a file inside ENV_DIR (mounted below), e.g.
+      # /etc/agentd/env/allowed-images. `docker kill -s HUP <agentd>` re-reads
+      # it without a restart (UPGRADE.md §9).
+      ALLOWED_IMAGES_FILE: ${ALLOWED_IMAGES_FILE:-}
+      DATA_ROOT: ${DATA_ROOT:?set DATA_ROOT}
+      ENV_DIR: /etc/agentd/env
+      PRODUCT_NETWORK: ${PRODUCT_NETWORK:?set PRODUCT_NETWORK}
+      PRODUCT_USER: ${PRODUCT_USER:-65532:65532}
+      PRODUCT_PLATFORM_KEY: ${PRODUCT_PLATFORM_KEY:-}
+      DEFAULT_MEMORY_MB: ${DEFAULT_MEMORY_MB:-256}
+      MAX_MEMORY_MB: ${MAX_MEMORY_MB:-2048}
+      MEMORY_BUDGET_MB: ${MEMORY_BUDGET_MB:-0}
+      CPUS: ${CPUS:-1.0}
+      PIDS_LIMIT: ${PIDS_LIMIT:-256}
+      MAX_RESTARTS: ${MAX_RESTARTS:-5}
+      TICK_EVERY: ${TICK_EVERY:-5s}
+      STARTUP_GRACE: ${STARTUP_GRACE:-2m}
+      HEALTH_PROBE: ${HEALTH_PROBE:-true}
+      UPGRADE_MONITOR: ${UPGRADE_MONITOR:-120s}
+      UPGRADE_STABLE: ${UPGRADE_STABLE:-15s}
+      UPGRADE_PROBE_EVERY: ${UPGRADE_PROBE_EVERY:-1s}
+      UPGRADE_ROLLBACK_WAIT: ${UPGRADE_ROLLBACK_WAIT:-60s}
+      JOB_RETENTION: ${JOB_RETENTION:-1h}
+      CHOWN_DATA: ${CHOWN_DATA:-true}
+      HEALTH_ADDR: ${HEALTH_ADDR:-:8089}
+    volumes:
+      # The same path on both sides. The agent hands this path to Docker as a
+      # bind source, and Docker resolves it on the HOST, not inside the
+      # agent's container. A different path inside would make every product
+      # mount a directory the agent cannot see.
+      - ${DATA_ROOT}:${DATA_ROOT}
+      - ${ENV_DIR}:/etc/agentd/env:ro
+    networks:
+      - docker-api
+      # The existing network products run on, so the agent can probe
+      # http://inst-<id>:8080/healthz. Created once by the operator.
+      - products
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    # No healthcheck: the image is distroless, there is no shell or curl to
+    # run one. Use GET /healthz and /readyz on HEALTH_ADDR from outside.
+
+networks:
+  docker-api:
+    internal: true
+  products:
+    external: true
+    name: ${PRODUCT_NETWORK}

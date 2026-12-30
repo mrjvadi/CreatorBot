@@ -1,0 +1,33 @@
+/* Wallet (lane A) */
+.wal { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }
+.wal > * { min-width: 0; }
+.wal-a-form { display: none; }
+.wal-a-form.open { display: block; }
+.wal-big { font-size: var(--fs-3xl); font-weight: 700; line-height: 1.2; margin: var(--sp-1) 0 var(--sp-3); }
+.wal-big .unit { font-size: var(--fs-md); font-weight: 500; }
+.wal-others { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin: 0 0 var(--sp-3); }
+@media (min-width: 960px) {
+  .wal { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: 'form bal' 'form hist'; align-items: start; gap: var(--sp-4); }
+  .wal-a-bal { grid-area: bal; } .wal-a-hist { grid-area: hist; } .wal-a-form { grid-area: form; display: block; }
+  .wal-open { display: none; }
+}
+.wal-quick { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.wal-list { list-style: none; margin: 0; padding: 0; }
+.wal-row { padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+.wal-row:last-child { border-bottom: 0; }
+.wal-row.hot { background: var(--accent-soft); margin-inline: calc(var(--sp-2) * -1); padding-inline: var(--sp-2); border-radius: var(--radius-sm); animation: wal-flash 2.4s ease-out; }
+@keyframes wal-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
+.wal-row-main { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; }
+.wal-amt { font-size: var(--fs-lg); }
+.wal-row-meta { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.wal-reason { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
+.wal-done { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.wal-done svg { color: var(--ok); width: 24px; height: 24px; flex: none; }
+.wal-done h2 { margin: 0; }
+.pay { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-4); width: 100%; }
+.pay-total { margin: 0; font-size: var(--fs-lg); }
+.pay-steps { margin: 0; padding-inline-start: var(--sp-5); color: var(--text-2); display: flex; flex-direction: column; gap: var(--sp-1); }
+.wal-credit { margin: 0 0 var(--sp-3); display: flex; gap: var(--sp-2); align-items: baseline; flex-wrap: wrap; }
+.wal-bot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); margin-top: var(--sp-3); }
+.wal-bot p { margin: 0; }
+.wal-stmt { margin-top: var(--sp-4); }

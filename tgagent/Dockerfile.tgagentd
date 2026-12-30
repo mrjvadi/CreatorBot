@@ -1,0 +1,33 @@
+# Build from the repository root, because the module replaces
+# platform-contracts and platform-sdk-go with sibling directories:
+#
+#   docker build -f tgagent/Dockerfile.tgagentd -t registry/tgagentd:<version> .
+#
+# No secrets are baked in; everything comes from the environment.
+#
+# Required:  TGAGENT_KEY (64 hex; AES-256-GCM key for sessions at rest. It must
+#              NOT be stored on the same volume as TGAGENT_DATA),
+#            TGAGENT_DATA (mount a persistent, private volume),
+#            SERVICE_HMAC_SECRET (service keys derive from it)
+# NATS:      NATS_URL, NATS_NKEY_SEED (secret) or NATS_NKEY_SEED_FILE,
+#            NATS_INBOX_PREFIX (not needed: tgagent only responds); role "tgagent".
+#            Use TLS on the NATS connection in production: the login subjects
+#            carry phone numbers, codes and 2FA passwords from the panel.
+# Optional:  HEALTH_ADDR (:8088), TGAGENT_IDLE (10m), TGAGENT_LOGIN_IDLE (5m),
+#            ADMIN_SERVICES (panel)
+#
+# One replica per data volume: an account's session is held by one process.
+
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY platform-contracts/ platform-contracts/
+COPY platform-sdk-go/ platform-sdk-go/
+COPY tgagent/ tgagent/
+WORKDIR /src/tgagent
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /tgagentd ./cmd/tgagentd
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /tgagentd /tgagentd
+USER nonroot:nonroot
+ENTRYPOINT ["/tgagentd"]

@@ -1,0 +1,11 @@
+{
+  "home": "منوی اصلی", "balance": "موجودی", "help": "راهنما", "statement": "صورت‌حساب", "topup_or_home": "بدون گردش یا شارژ",
+  "nav": "فقط منوی اصلی", "nav_back": "بازگشت و منوی اصلی", "topup": "شارژ: انتخاب مبلغ", "topup_confirm": "شارژ: تأیید",
+  "deposit": "شارژ: واریز", "to_topups": "شارژ: برگشت به فهرست", "topup_list": "شارژهای من", "wd_menu": "برداشت",
+  "fix_withdraw": "خطای برداشت", "wd_list": "برداشت‌های من", "wd_list_empty": "بدون درخواست برداشت",
+  "wd_memo": "برداشت: کامنت", "wd_confirm": "برداشت: تأیید", "wd_created": "برداشت ثبت شد",
+  "wd_cancel_ask": "لغو برداشت: تأیید", "wd_cancel_done": "برداشت لغو شد", "send_confirm": "انتقال: تأیید",
+  "statement_home": "نتیجهٔ انتقال", "notify_recipient": "اعلان به گیرنده", "fix_topup": "موجودی کافی نیست",
+  "fix_wdlist": "برداشت در انتظار", "fix_send": "انتقال ناموفق", "uncertain": "نتیجه نامشخص",
+  "notice_sent": "اعلان: برداشت ارسال شد", "notice_wd": "اعلان: برداشت", "join": "عضویت اجباری"
+}

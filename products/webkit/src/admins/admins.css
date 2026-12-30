@@ -1,0 +1,12 @@
+/* The admins page. Tokens only. */
+.admin-block { display: flex; flex-direction: column; gap: 12px; }
+.admin-head { display: flex; align-items: center; gap: 12px; }
+.admin-head .grow { flex: 1; min-width: 0; }
+.admin-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; color: var(--muted); font-size: var(--fs-xs); }
+.admin-block .perm-grid { border-block-start: 1px solid var(--line); }
+.add-admin { display: flex; gap: 8px; }
+.add-admin input { flex: 1; min-width: 0; }
+@media (max-width: 599px) {
+  .add-admin { flex-direction: column; }
+  .add-admin button { width: 100%; justify-content: center; }
+}

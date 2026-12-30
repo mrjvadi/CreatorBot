@@ -1,0 +1,16 @@
+/* Advertise (lane A) */
+.ad-act { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.ad-bal { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); min-height: 44px; }
+.ad-how summary { cursor: pointer; font-weight: 500; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+.ad-how p { color: var(--text-2); max-width: 70ch; }
+.ad-form { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 640px; }
+.ad-form h2 { margin: 0; }
+.ad-btns { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.ad-name { display: inline-flex; flex-direction: column; }
+.ad-name.hot { box-shadow: -3px 0 0 var(--accent); padding-inline-start: var(--sp-2); }
+.ad-note { color: var(--danger); font-size: var(--fs-sm); font-weight: 400; }
+.ad-budget { display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.ad-budget .bar-track { margin-top: 0; }
+@media (max-width: 959px) { .dt-card { flex-wrap: wrap; } .dt-card-actions { width: 100%; } .ad-btns { justify-content: flex-start; } }
+.ad-budget .bar-track, .ad-budget .bar-fill { display: block; }
+@media (min-width: 960px) { .dt td.dt-actions .ad-btns { flex-wrap: nowrap; } }

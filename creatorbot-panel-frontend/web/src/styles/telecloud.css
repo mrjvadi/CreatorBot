@@ -1,0 +1,328 @@
+/* Panel visual system derived from the TeleCloud reference. */
+.telecloud-shell {
+  --bg: #f8fafc;
+  --surface: #fff;
+  --surface-2: #eef2ff;
+  --line: #e2e8f0;
+  --accent: #4338ca;
+  --accent-solid: #4338ca;
+  --accent-soft: #e0e7ff;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --sidebar: 252px;
+  --topbar: 64px;
+  background: var(--bg);
+}
+:root[data-theme='dark'] .telecloud-shell {
+  --bg: #060911;
+  --surface: #0b0f19;
+  --surface-2: #151c2d;
+  --line: #263145;
+  --accent: #a5b4fc;
+  --accent-solid: #4f46e5;
+  --on-accent: #fff;
+  --accent-ink: #fff;
+  --accent-soft: #1d234a;
+}
+.telecloud-shell .brand-mark { width: 38px; height: 38px; background: linear-gradient(140deg, #4338ca, #0369a1); }
+.telecloud-shell .sidebar { padding-inline: 14px; }
+.telecloud-shell .nav a { margin-block: 2px; border-inline-start: 0; }
+.telecloud-shell .nav a[aria-current='page'] { box-shadow: inset 0 0 0 1px var(--accent-soft); }
+.telecloud-shell .topbar {
+  display: flex;
+  background: color-mix(in srgb, var(--surface) 91%, transparent);
+  backdrop-filter: blur(14px);
+}
+@media (min-width: 960px) {
+  .telecloud-shell .topbar .brand { visibility: hidden; }
+}
+.telecloud-shell .content > .page-head { border: 0; padding-block-end: 0; }
+.telecloud-shell .content .page-head h1 { font-weight: 850; }
+.telecloud-shell .tabbar a[aria-current='page'] { background: var(--accent-soft); }
+
+.cloud-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.cloud-kpi {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: start;
+  padding: clamp(12px, 2vw, 22px);
+  font: inherit;
+  cursor: pointer;
+}
+.cloud-kpi:hover, .cloud-kpi[aria-pressed='true'] { border-color: var(--accent); }
+.cloud-kpi-icon { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: var(--accent); background: var(--accent-soft); }
+.cloud-green .cloud-kpi-icon { color: var(--ok); background: var(--ok-soft); }
+.cloud-amber .cloud-kpi-icon { color: var(--warn); background: var(--warn-soft); }
+.cloud-sky .cloud-kpi-icon { color: var(--info); background: var(--info-soft); }
+.cloud-kpi-label { grid-column: 1; grid-row: 1; color: var(--text-2); font-weight: 600; font-size: var(--fs-sm); }
+.cloud-kpi strong { grid-column: 1 / -1; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; font-weight: 850; font-variant-numeric: tabular-nums; }
+.cloud-bots { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(12px, 2vw, 24px); }
+.cloud-bots-head, .cloud-bots-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin-block-end: var(--sp-3); }
+.cloud-bots-head h2 { margin: 0; font-size: var(--fs-lg); }
+.cloud-bots .bots-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.cloud-bots .bot-card { box-shadow: none; }
+.cloud-bots .bot-card:hover { border-color: var(--accent); }
+.cloud-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  min-width: 0;
+  flex: 0 1 320px;
+  padding-inline: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+.cloud-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.cloud-search svg { flex: none; }
+.cloud-search input { font: inherit; color: var(--text); background: transparent; border: 0; min-width: 0; width: 100%; }
+.cloud-search input:focus-visible { outline: none; }
+@media (max-width: 680px) {
+  .cloud-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cloud-search { flex-basis: 100%; }
+}
+.telecloud-shell .cloud-search input[type='search'] {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 40px;
+}
+
+.cloud-health { padding: clamp(14px, 2vw, 24px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.cloud-health-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cloud-health-head a { display: inline-flex; align-items: center; min-height: 44px; }
+.cloud-health-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cloud-health-item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.cloud-health-item:hover { border-color: var(--accent); text-decoration: none; }
+.cloud-health-item strong { font-size: var(--fs-sm); }
+.cloud-health-track { grid-column: 1 / -1; height: 8px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.cloud-health-track div { height: 100%; background: var(--ok); border-radius: inherit; }
+.cloud-health-item.unhealthy .cloud-health-track div { background: var(--danger); }
+@media (max-width: 640px) {
+  .cloud-health-meters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Shared admin list surfaces and responsive records. */
+.telecloud-shell .dt-wrap {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+  min-width: 0;
+}
+.telecloud-shell .dt thead th { background: var(--surface-2); }
+.telecloud-shell .dt-loading { padding: var(--sp-3); }
+.telecloud-shell .dt-card {
+  display: grid;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.telecloud-shell .dt-card:last-child { border-bottom: 1px solid var(--line); }
+.telecloud-shell .dt-cards { gap: var(--sp-2); padding: var(--sp-3); }
+.telecloud-shell .dt-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+}
+.telecloud-shell .dt-meta > * + *::before { content: none; }
+.telecloud-shell .dt-meta dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.telecloud-shell .dt-meta dt { margin-block-end: 2px; }
+.telecloud-shell .dt-card-actions { flex-wrap: wrap; }
+.telecloud-shell .dt-card-actions .btn { min-height: 44px; }
+.telecloud-shell .searchbox .searchbox-clear { min-width: 44px; min-height: 44px; }
+
+/* The approved overview: chart and recent activity above bot cards. */
+.telecloud-shell { --sidebar: 266px; }
+:root[data-theme='dark'] .telecloud-shell {
+  --bg: #080c14;
+  --surface: #0e1420;
+  --surface-2: #172335;
+  --accent: #6bd4ff;
+  --accent-soft: #172b45;
+  background: radial-gradient(ellipse at 12% 0%, #161a324d, transparent 53%), var(--bg);
+}
+.telecloud-shell .brand-mark, .telecloud-shell .cloud-top-create {
+  background: linear-gradient(115deg, #006b9c, #4338ca);
+  color: #fff;
+}
+.cloud-top-search { min-width: 0; width: min(460px, 40vw); display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.cloud-top-search input[type='search'] { min-width: 0; width: 100%; padding-inline: 0 10px; background: transparent; border: 0; box-shadow: none; }
+.cloud-top-search .btn { flex: none; }
+.cloud-page-actions, .cloud-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cloud-section-head { margin-block-end: 10px; }
+.cloud-section-head h2, .cloud-section-head p { margin: 0; }
+.cloud-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--sp-3); }
+.cloud-dashboard-panel { min-width: 0; }
+.cloud-dashboard-kpis .tile {
+  background: var(--surface);
+  min-height: 112px;
+  border-radius: var(--radius);
+}
+.cloud-dashboard-kpis .tile-label svg:first-child { color: var(--accent); }
+.cloud-range { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius-sm); padding: 3px; }
+.cloud-range button { min-height: 44px; padding-inline: 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font: inherit; cursor: pointer; }
+.cloud-range button[aria-pressed='true'] { background: var(--surface); color: var(--accent); font-weight: 700; }
+.cloud-chart { display: flex; align-items: stretch; gap: clamp(2px, 0.6vw, 10px); padding: 0; list-style: none; min-height: 164px; height: 164px; border-block-end: 1px solid var(--line); background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 41px); }
+.cloud-chart li { flex: 1; display: flex; align-items: flex-end; min-width: 0; }
+.cloud-chart li span[aria-hidden] { width: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(to top, var(--accent-solid), var(--accent)); }
+.cloud-chart-labels { display: flex; justify-content: space-between; }
+.cloud-chart-empty { min-height: 164px; display: grid; place-items: center; }
+.cloud-order-list { padding: 0; margin: 0; list-style: none; }
+.cloud-order-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-block: 10px; }
+.cloud-order-list li + li { border-block-start: 1px solid var(--line); }
+.cloud-order-list svg { color: var(--accent); }
+.cloud-order-list small { display: block; color: var(--muted); }
+.cloud-order-list strong { overflow-wrap: anywhere; }
+@media (min-width: 960px) { .telecloud-shell .topbar .brand { display: none; } }
+@media (max-width: 760px) {
+  .cloud-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .cloud-top-search, .telecloud-shell .cloud-top-create { display: none; }
+}
+
+/* Common frame for customer flows and operator management screens. */
+.telecloud-shell .dt-wrap, .telecloud-shell .content .card,
+.telecloud-shell .ov-work-card, .telecloud-shell .cloud-health {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+.telecloud-shell .nav a[aria-current='page'] {
+  background: linear-gradient(110deg, var(--accent-soft), var(--surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.telecloud-shell .users-directory {
+  --directory-surface: var(--cloud-surface);
+  --directory-text: var(--cloud-text);
+  --directory-muted: var(--cloud-muted);
+  --directory-line: var(--cloud-line);
+  --directory-accent: var(--cloud-accent);
+  --directory-tint: var(--cloud-tint);
+  --directory-canvas: transparent;
+  padding: 0;
+}
+:root .telecloud-shell .users-directory {
+  --cloud-surface: #fff;
+  --cloud-text: #111827;
+  --cloud-muted: #566070;
+  --cloud-line: #e2e8f0;
+  --cloud-accent: #4338ca;
+  --cloud-tint: #e0e7ff;
+}
+:root[data-theme='dark'] .telecloud-shell .users-directory {
+  --cloud-surface: #0e1420;
+  --cloud-text: #e7edf7;
+  --cloud-muted: #a7b5ca;
+  --cloud-line: #263145;
+  --cloud-accent: #6bd4ff;
+  --cloud-tint: #172b45;
+}
+:root[data-theme='dark'] .login-page {
+  --surface: #0e1420;
+  --accent: #6bd4ff;
+  --accent-solid: #4338ca;
+  --on-accent: #fff;
+  --line: #263145;
+  background: radial-gradient(ellipse at 50% 0%, #161a32, transparent 56%), #080c14;
+}
+@media (min-width: 961px) {
+  .cloud-page-actions a[href='#/new'] { display: none; }
+}
+:root[data-theme='dark'] .telecloud-shell .users-directory {
+  --directory-surface: var(--cloud-surface);
+  --directory-text: var(--cloud-text);
+  --directory-muted: var(--cloud-muted);
+  --directory-line: var(--cloud-line);
+  --directory-accent: var(--cloud-accent);
+  --directory-tint: var(--cloud-tint);
+  --directory-canvas: transparent;
+}
+
+/* Compact density for the platform workspace. */
+.telecloud-shell {
+  --sp-3: 10px;
+  --sp-4: 14px;
+  --sp-5: 18px;
+  --sidebar: 228px;
+  --topbar: 56px;
+}
+.telecloud-shell .content { padding-inline: clamp(12px, 2.2vw, 26px); }
+.telecloud-shell .content .page-head h1 { font-size: clamp(18px, 2vw, 22px); }
+.telecloud-shell .brand-mark { width: 32px; height: 32px; }
+.telecloud-shell .nav a, .telecloud-shell .tabbar a { font-size: var(--fs-sm); }
+.telecloud-shell .nav a svg { width: 17px; height: 17px; }
+@media (min-width: 960px) {
+  .telecloud-shell .nav a { min-block-size: 36px; margin-block: 1px; }
+  .telecloud-shell .dt th, .telecloud-shell .dt td { padding-block: 8px; }
+}
+
+.telecloud-shell .cloud-mobile-menu { display: none; }
+.cloud-drawer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  color: var(--text);
+  background: transparent;
+}
+.cloud-drawer::backdrop { background: var(--overlay); }
+.cloud-drawer-inner {
+  width: min(320px, 88vw);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--line);
+}
+.cloud-drawer-head { display: flex; align-items: center; justify-content: space-between; border-block-end: 1px solid var(--line); }
+@media (max-width: 959px) {
+  .telecloud-shell .cloud-mobile-menu { display: inline-flex; }
+  .telecloud-shell:has(.cloud-drawer[open]) .tabbar { visibility: hidden; }
+}
+
+/* Phone navigation and work surfaces follow the compact dashboard. */
+@media (max-width: 760px) {
+  .telecloud-shell .tabbar {
+    inset-inline: max(8px, env(safe-area-inset-left));
+    inset-block-end: max(7px, env(safe-area-inset-bottom));
+    min-height: 53px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--surface) 93%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .telecloud-shell .tabbar a {
+    min-height: 46px;
+    font-size: 11px;
+    border-radius: 10px;
+    padding: 4px 1px;
+    line-height: 1.2;
+  }
+  .telecloud-shell .tabbar a svg { width: 18px; height: 18px; }
+  .telecloud-shell .tabbar a[aria-current='page']::before { content: none; }
+  .telecloud-shell .tabbar .nav-count { inset-block-start: 1px; }
+  .telecloud-shell .topbar { gap: 4px; padding-inline: 8px; }
+  .telecloud-shell .topbar .brand { gap: 6px; font-size: var(--fs-sm); }
+  .telecloud-shell .topbar .brand-mark { width: 28px; height: 28px; }
+  .telecloud-shell .content { padding-block-start: 12px; }
+}
+
+.admin-servers .dt-card-actions .row, .users-directory .dt-card-actions .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

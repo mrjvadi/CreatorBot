@@ -102,3 +102,5 @@ curl http://localhost:8080/health
 
 جزئیاتِ کاملِ هر قانون، مدلِ دادهٔ هر سرویس، و نقشه‌ی کاملِ subject های NATS در
 **[CLAUDE.md](CLAUDE.md)**.
+
+[Platform services and product repositories](PLATFORM.md)

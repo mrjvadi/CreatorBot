@@ -1,0 +1,25 @@
+/* Login (lane A) */
+.login-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--sp-6) var(--sp-4); position: relative; }
+.login-corner { position: absolute; inset-block-start: var(--sp-3); inset-inline-end: var(--sp-3); display: flex; align-items: center; gap: var(--sp-2); }
+.login-main { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--sp-5); }
+.login-brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.login-brand .brand-mark { width: 52px; height: 52px; border-radius: 16px; }
+.login-brand h1 { font-size: var(--fs-2xl); }
+.login-brand p { margin: 0; color: var(--text-2); }
+.login-card { display: flex; flex-direction: column; gap: var(--sp-4); }
+.login-card h2 { margin: 0; text-align: center; }
+.login-slot { position: relative; min-height: 48px; display: flex; justify-content: center; align-items: center; }
+.login-slot .login-skel { position: absolute; inset: 0; margin: auto; width: 240px; height: 48px; border-radius: var(--radius); }
+.login-widget { min-height: 48px; display: flex; justify-content: center; align-items: center; position: relative; }
+.login-widget.ready { background: #fff; border-radius: var(--radius); padding: 4px 8px; }
+.login-skel { height: 48px; width: 240px; margin: 0 auto; border-radius: var(--radius); }
+.login-alt { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+.login-foot { margin: 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); max-width: 50ch; align-self: center; }
+@media (max-width: 599px) {
+  .login-page { justify-content: flex-start; padding-top: 15vh; }
+  .login-card { background: transparent; border: 0; padding: 0; }
+}
+@media (min-width: 600px) {
+  .login-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--sp-5); }
+}
+.login-card-fields { display: flex; flex-direction: column; gap: var(--sp-3); }

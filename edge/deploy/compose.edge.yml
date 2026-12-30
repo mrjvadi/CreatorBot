@@ -1,0 +1,50 @@
+# Overlay for the MAIN server's stack (devstack/deploy-prod/docker-compose.yml):
+# copy next to it as compose.edge.yml and add it to COMPOSE_FILE after the files
+# already there. Steps and DNS: edge/README.md.
+#
+# edged publishes no port and is on no outside network: it dials the edge
+# servers and serves them inside those tunnels only. The shared Caddy is not
+# involved.
+services:
+  edged:
+    image: creatorbot/edged:${IMAGE_TAG:-prod}
+    container_name: cb-edged
+    restart: unless-stopped
+    labels:
+      platform.creatorbot: "true"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    depends_on:
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/edge.env
+    environment:
+      TLS_MODE: tunnel
+      CERT_DIR: /data
+      NATS_URL: nats://cb-nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: edge
+      HEALTH_ADDR: ":8092"
+      INSTANCE_ID: cb-edged
+    volumes:
+      # The tunnel key and every edge's certificates. Back it up like a secret.
+      # Make it first: install -d -m 700 -o 65532 -g 65532 edged-data
+      - ./edged-data:/data
+    networks: [products]
+    mem_limit: 128m
+    cpus: 0.5
+
+  # These only seed the «edge servers» page the first time; after that the
+  # operator changes them there.
+  creatord:
+    environment:
+      BOTS_DOMAIN: ${BOTS_DOMAIN:-}
+      EDGE_IMAGE: ${EDGE_IMAGE:-}
+      EDGE_ACME_EMAIL: ${EDGE_ACME_EMAIL:-}
+      DOMAIN_PRODUCTS: ${DOMAIN_PRODUCTS:-vpn}
+      PANEL_DOMAIN: ${PANEL_DOMAIN:-c.panel.example.org}
+      DNS_RESOLVERS: ${DNS_RESOLVERS:-1.1.1.1:53,8.8.8.8:53}

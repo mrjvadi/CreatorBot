@@ -1,0 +1,26 @@
+# Build from the repository root (the module replaces platform-contracts and
+# platform-sdk-go with sibling directories):
+#
+#   docker build -f ads/Dockerfile.adsbot -t registry/adsbot:<version> .
+#
+# Required env: BOT_TOKEN, REDIS_URL, SERVICE_HMAC_SECRET, NATS_URL (default
+#   nats://127.0.0.1:4222), NATS_NKEY_SEED or NATS_NKEY_SEED_FILE and
+#   NATS_INBOX_PREFIX=_INBOX.adsbot (platform-nats role "adsbot").
+# Optional: SERVICE_ID (adsbot), ADS_ASSET (TON), HEALTH_ADDR (:8091),
+#   WALLET_BOT_USERNAME, ADS_BOT_USERNAME, CREATOR_BOT_USERNAME.
+# No secret is baked into the image.
+
+FROM golang:1.24-alpine AS build
+WORKDIR /src
+COPY platform-contracts/ platform-contracts/
+COPY platform-sdk-go/ platform-sdk-go/
+COPY products/kit/ products/kit/
+COPY ads/ ads/
+WORKDIR /src/ads
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /adsbot ./cmd/adsbot
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /adsbot /adsbot
+USER nonroot:nonroot
+ENTRYPOINT ["/adsbot"]

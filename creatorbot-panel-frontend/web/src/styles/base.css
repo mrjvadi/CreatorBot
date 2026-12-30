@@ -1,0 +1,47 @@
+/* ── base: reset, typography, focus, motion ───────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar) + 16px); }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 400 var(--fs-md)/1.6 var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4 { margin: 0; line-height: 1.35; }
+h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: 0; }
+h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0 0 var(--sp-1); }
+h3 { font-size: var(--fs-md); font-weight: 600; }
+@media (min-width: 960px) { h1 { font-size: var(--fs-2xl); } }
+p { margin: 0 0 var(--sp-3); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+code {
+  font: 400 var(--fs-sm)/1.4 var(--font-mono);
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: 2px 6px; border-radius: 6px; direction: ltr; unicode-bidi: isolate; display: inline-block;
+}
+.mono { font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; word-break: break-all; direction: ltr; unicode-bidi: isolate; }
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-sm); }
+.ltr { direction: ltr; text-align: left; }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+[dir='ltr'] .flip-ltr { transform: scaleX(-1); }
+[dir='rtl'] .flip-rtl { transform: scaleX(-1); }
+
+/* focus: one ring for everything interactive; never removed */
+:where(a, button, input, select, textarea, summary, dialog, [tabindex], [role='tab'], [role='switch']):focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px;
+}
+:where(h1, main)[tabindex='-1']:focus { outline: none; }
+.switch input:focus-visible + .knob { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+::selection { background: var(--accent-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .spin { animation: none; }
+}

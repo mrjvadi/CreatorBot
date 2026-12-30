@@ -1,0 +1,13 @@
+.features { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.features h2 { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); margin: 4px 0 6px; }
+.features .card { padding: 0 16px; }
+.features .search { flex: none; }
+.features .search input { min-height: 44px; width: 100%; }
+.feature-row + .feature-row { border-top: 1px solid var(--line); }
+.feature-row .switch { padding: 10px 0; }
+.feature-state { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: var(--fs-xs); color: var(--muted); }
+.feature-state svg { width: 14px; height: 14px; }
+.feature-state.field-error { color: var(--danger); }
+.features .notice button { min-height: 44px; }
+.feature-row[data-depth='1'] { padding-inline-start: 20px; }
+.feature-row[data-depth='2'] { padding-inline-start: 40px; }

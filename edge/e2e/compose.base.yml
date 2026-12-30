@@ -1,0 +1,109 @@
+# The main server's stack as far as the proof of requests out needs it
+# (edge/e2e-out.sh). The overlays under edge/deploy are applied on top of it
+# unchanged. paneld is only a placeholder: the overlay names it.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: {POSTGRES_PASSWORD: zz, POSTGRES_DB: creator_test}
+    volumes: ["zz-pgdata:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:${ZZ_PG_PORT}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+    networks: [products]
+  nats:
+    image: nats:2.10-alpine
+    ports: ["127.0.0.1::4222"]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4222"]
+      interval: 2s
+      retries: 30
+    networks: [products]
+  redis:
+    image: redis:7-alpine
+    networks: [products]
+  creatord:
+    image: creatorbot/creatord:${IMAGE_TAG}
+    restart: unless-stopped
+    user: "${ZZ_USER}"
+    environment:
+      POSTGRES_DSN: postgres://postgres:zz@postgres:5432/creator_test?sslmode=disable
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: creator
+      OPERATOR_SERVICES: panel
+      SETTINGS_KEY: ${SETTINGS_KEY}
+      EDGE_IPS: ${ZZ_EDGE_IP}
+    networks: [products]
+  agentd:
+    image: creatorbot/agentd:${IMAGE_TAG}
+    restart: unless-stopped
+    user: "${ZZ_USER}"
+    environment:
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      SERVER_ID: srv_e2e
+      CAPACITY: "4"
+      MEMORY_BUDGET_MB: "768"
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      ALLOWED_CALLERS: creator
+      ALLOWED_IMAGES: ${ZZ_PRODUCT_IMAGE}
+      DATA_ROOT: ${ZZ_WORK}/data
+      ENV_DIR: /etc/agentd/env
+      PRODUCT_NETWORK: cb-products
+      PRODUCT_USER: "${ZZ_USER}"
+      CHOWN_DATA: "false"
+      HEALTH_PROBE: "true"
+      HEALTH_ADDR: ":8089"
+    volumes:
+      - ${ZZ_WORK}/data:${ZZ_WORK}/data
+      - ./env:/etc/agentd/env:ro
+    networks: [docker-api, products]
+  docker-socket-proxy:
+    image: creatorbot/dockerfilter:${IMAGE_TAG}
+    restart: unless-stopped
+    user: "0:0"
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [docker-api]
+  paneld:
+    image: redis:7-alpine
+    command: ["sleep", "infinity"]
+    networks: [products]
+  faketg:
+    image: creatorbot/faketg:${IMAGE_TAG}
+    environment: {LISTEN_ADDR: ":8081", FAKETG_BOTS: "zz_e2e_bot=${ZZ_BOT_TOKEN}"}
+    ports: ["127.0.0.1::8081"]
+    networks: [products]
+  tgstub:
+    image: creatorbot/e2estub:${IMAGE_TAG}
+    command: ["tlsfront", "http://faketg:8081", "/tls/leaf.crt", "/tls/leaf.key"]
+    user: "${ZZ_USER}"
+    volumes: ["${ZZ_WORK}/tls:/tls:ro"]
+    networks: [products]
+  # The customer's panel: on the outside network the edge is on, and reachable
+  # directly from the main side too, so a request that leaves by itself shows.
+  panel:
+    image: creatorbot/e2estub:${IMAGE_TAG}
+    command: ["panel"]
+    ports: ["127.0.0.1::8001"]
+    networks:
+      products: {aliases: [panel.e2e.test]}
+      wan: {aliases: [panel.e2e.test], ipv4_address: "${ZZ_PANEL_IP}"}
+
+volumes:
+  zz-pgdata:
+
+networks:
+  products:
+    name: cb-products
+    # A public-looking range: a bot that connects directly refuses private
+    # addresses, as it would for a real panel.
+    ipam:
+      config:
+        - subnet: 192.0.2.12/24
+  docker-api:
+    internal: true
+  wan:
+    name: zz-edge-wan
+    external: true

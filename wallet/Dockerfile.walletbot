@@ -1,0 +1,27 @@
+# Build from the repository root (the module replaces platform-contracts and
+# platform-sdk-go with sibling directories):
+#
+#   docker build -f wallet/Dockerfile.walletbot -t registry/walletbot:<version> .
+#
+# No secrets are baked in. Environment (see wallet/README.md "walletbot"):
+# Required: BOT_TOKEN, NATS_URL, REDIS_URL, SERVICE_HMAC_SECRET
+# NATS auth: NATS_NKEY_SEED or NATS_NKEY_SEED_FILE, NATS_INBOX_PREFIX
+# Optional: SERVICE_ID (walletbot), HEALTH_ADDR (:8088), TON_DEPOSIT_ADDRESS,
+#           NOTICE_INTERVAL (15s), CREATOR_BOT_USERNAME, ADS_BOT_USERNAME, TELEGRAM_API_URL
+# Limits and the withdrawal fee come from walletd (svc.v1.wallet.limits), not env.
+# Not built here: Docker Hub pulls were unreliable in the build environment.
+
+FROM golang:1.24-alpine AS build
+WORKDIR /src
+COPY platform-contracts/ platform-contracts/
+COPY platform-sdk-go/ platform-sdk-go/
+COPY products/kit/ products/kit/
+COPY wallet/ wallet/
+WORKDIR /src/wallet
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /walletbot ./cmd/walletbot
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /walletbot /walletbot
+USER nonroot:nonroot
+ENTRYPOINT ["/walletbot"]

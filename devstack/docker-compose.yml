@@ -1,0 +1,529 @@
+# Local dev stack for the first end-to-end purchase. Driven by scripts/up.sh,
+# which writes .env (secrets, generated once) before anything starts.
+name: devstack
+
+x-labels: &labels
+  platform.devstack: "true"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devstack-postgres
+    restart: unless-stopped
+    labels: *labels
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?run scripts/up.sh}
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${PG_PORT:-55450}:5432"
+    healthcheck:
+      # Over TCP: the image's first-start init runs a temporary server that
+      # listens on the socket only and then shuts down; a socket check passes
+      # on it and up.sh used to migrate into a server that was about to stop.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d uploader"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [products]
+    mem_limit: 512m
+    cpus: 1.0
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: devstack-nats
+    restart: unless-stopped
+    labels: *labels
+    # Authorization is on: nats.conf (+ auth.conf) come from natsauth. Only the
+    # public config directory is mounted; the seeds stay on the host.
+    command: ["-c", "/etc/nats/nats.conf", "-m", "8222"]
+    volumes:
+      - ./nats-auth/server:/etc/nats:ro
+    ports:
+      - "127.0.0.1:${NATS_PORT:-54222}:4222"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8222/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [products]
+    mem_limit: 128m
+    cpus: 0.5
+
+  redis:
+    image: redis:7-alpine
+    container_name: devstack-redis
+    restart: unless-stopped
+    labels: *labels
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [products]
+    mem_limit: 128m
+    cpus: 0.5
+
+  faketg:
+    image: devstack/faketg:dev
+    container_name: devstack-faketg
+    restart: unless-stopped
+    labels: *labels
+    environment:
+      # username=token for the three platform bots; the control API
+      # (/_ctl/...) lets the e2e driver act as a user. Loopback only.
+      FAKETG_BOTS: devstack_wallet_bot=${WALLETBOT_TOKEN:-},devstack_creator_bot=${CREATORBOT_TOKEN:-},devstack_ads_bot=${ADSBOT_TOKEN:-}
+    ports:
+      - "127.0.0.1:${FAKETG_PORT:-58092}:8080"
+    networks: [products]
+    mem_limit: 64m
+    cpus: 0.25
+
+  # A fake TON indexer (toncenter API v3 shape) for the deposit watcher. The
+  # e2e driver posts transfers to it on the loopback port.
+  faketon:
+    image: devstack/faketon:dev
+    container_name: devstack-faketon
+    restart: unless-stopped
+    labels: *labels
+    environment:
+      DEPOSIT_RAW: ${TON_DEPOSIT_RAW:-0:7d7c806a6e3db6466e088b4f7234f4f2e6ebba551cb84b676b67a501f4d2d43c}
+    ports:
+      - "127.0.0.1:${FAKETON_PORT:-58091}:8080"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 32m
+    cpus: 0.25
+
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:0.2
+    container_name: devstack-docker-socket-proxy
+    restart: unless-stopped
+    labels: *labels
+    environment:
+      CONTAINERS: "1"
+      IMAGES: "1"
+      POST: "1"
+      EXEC: "0"
+      BUILD: "0"
+      VOLUMES: "0"
+      NETWORKS: "0"
+      SYSTEM: "0"
+      SWARM: "0"
+      PLUGINS: "0"
+      AUTH: "0"
+      SECRETS: "0"
+      SERVICES: "0"
+      TASKS: "0"
+      NODES: "0"
+      CONFIGS: "0"
+      DISTRIBUTION: "0"
+      SESSION: "0"
+      INFO: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker-api]
+    mem_limit: 128m
+    cpus: 0.5
+
+  walletd:
+    image: devstack/walletd:dev
+    container_name: devstack-walletd
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/wallet.env
+    environment:
+      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/wallet?sslmode=disable
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      HEALTH_ADDR: ":8087"
+    networks: [products]
+    mem_limit: 128m
+    cpus: 0.5
+
+  creatord:
+    image: devstack/creatord:dev
+    container_name: devstack-creatord
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/creator.env
+    environment:
+      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/creator?sslmode=disable
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: creator
+      OPERATOR_SERVICES: panel,ads
+      SETTINGS_KEY: ${SETTINGS_KEY}
+      SWEEP_EVERY: 5s
+      MAX_SILENCE: 1m
+      HEALTH_ADDR: ":8088"
+      # Custom domains (edge DESIGN). Short timers so the e2e finishes fast.
+      BOTS_DOMAIN: bots.test
+      EDGE_TARGET: edge.bots.test
+      EDGE_IPS: 10.99.53.3
+      DNS_RESOLVERS: 10.99.53.2:53
+      DOMAIN_RECHECK: ${DOMAIN_RECHECK:-20s}
+      DOMAIN_PENDING_RECHECK: ${DOMAIN_PENDING_RECHECK:-10s}
+      DANGLING_GRACE: ${DANGLING_GRACE:-120s}
+      DOMAIN_SALT: ${DOMAIN_SALT:?run scripts/up.sh}
+      # Automatic TON deposits against faketon (a testnet-flagged address).
+      # The same account walletbot and the panel show. A mainnet-form address:
+      # walletbot (like the wallet) refuses testnet addresses, and the two
+      # must agree. faketon serves it; nothing real is behind it.
+      TON_DEPOSIT_ADDRESS: ${TON_DEPOSIT_ADDRESS}
+      TON_NETWORK: mainnet
+      # Expiry notices go out with creatorbot's token (send only), to faketg.
+      CREATOR_BOT_TOKEN: ${CREATORBOT_TOKEN:?run scripts/up.sh}
+      # Top-up notices go out with walletbot's token (send only).
+      TOPUP_NOTICE_BOT_TOKEN: ${WALLETBOT_TOKEN:?run scripts/up.sh}
+      CREATOR_BOT_USERNAME: devstack_creator_bot
+      WALLET_BOT_USERNAME: devstack_wallet_bot
+      TELEGRAM_API_URL: http://faketg:8080
+      EXPIRY_NOTICE_INTERVAL: 3s
+      TOPUP_NOTICE_INTERVAL: 2s
+      TON_API_BASE: http://faketon:8080/api/v3
+      TON_POLL_INTERVAL: 2s
+      TON_CONFIRM_AFTER: 1s
+      # The balance check against faketon's addressInformation, often enough for the e2e.
+      TON_RECONCILE_INTERVAL: 3s
+      # Version rollouts: tick fast; resend/deadline stay clear of the agent's
+      # own windows (monitor 45s + rollback wait 30s) so an item is never
+      # declared silent while agentd is still working.
+      ROLLOUT_EVERY: ${ROLLOUT_EVERY:-2s}
+      ROLLOUT_ITEM_RESEND: ${ROLLOUT_ITEM_RESEND:-20s}
+      ROLLOUT_ITEM_DEADLINE: ${ROLLOUT_ITEM_DEADLINE:-4m}
+      ROLLOUT_JOB_RESEND: ${ROLLOUT_JOB_RESEND:-20s}
+      ROLLOUT_JOB_DEADLINE: ${ROLLOUT_JOB_DEADLINE:-4m}
+    networks: [products, dns]
+    mem_limit: 256m
+    cpus: 0.5
+
+  agentd:
+    image: devstack/agentd:dev
+    container_name: devstack-agentd
+    restart: unless-stopped
+    labels: *labels
+    user: "0:0"
+    depends_on:
+      - docker-socket-proxy
+      - nats
+    env_file: ./nats-auth/env/agent-${SERVER_ID:-dev1}.env
+    environment:
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      SERVER_ID: ${SERVER_ID:-dev1}
+      CAPACITY: "12"
+      MEMORY_BUDGET_MB: "2560"
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      ALLOWED_CALLERS: creator
+      ALLOWED_IMAGES: ${ALLOWED_IMAGES:-}
+      # More images, re-read on SIGHUP (docker kill -s HUP devstack-agentd).
+      ALLOWED_IMAGES_FILE: /etc/agentd/env/allowed-images.txt
+      # Upgrade gate: the semantics are the ADR's (a continuous healthy
+      # window inside a monitor window), only the clock is shorter than prod's
+      # 15 s / 120 s so the e2e finishes. Probe the real /healthz.
+      UPGRADE_MONITOR: ${UPGRADE_MONITOR:-45s}
+      UPGRADE_STABLE: ${UPGRADE_STABLE:-8s}
+      UPGRADE_PROBE_EVERY: ${UPGRADE_PROBE_EVERY:-1s}
+      UPGRADE_ROLLBACK_WAIT: ${UPGRADE_ROLLBACK_WAIT:-30s}
+      JOB_RETENTION: ${JOB_RETENTION:-10m}
+      DATA_ROOT: ${DATA_ROOT:?run scripts/up.sh}
+      ENV_DIR: /etc/agentd/env
+      PRODUCT_NETWORK: platform-products
+      # The public half of the panel's key: products verify the hub's signed
+      # identity with it (panel/v1). Derived from PLATFORM_PRIVATE_KEY by up.sh.
+      PRODUCT_PLATFORM_KEY: ${PRODUCT_PLATFORM_KEY:-}
+      HEALTH_PROBE: "true"
+      CHOWN_DATA: "true"
+      HEALTH_ADDR: ":8089"
+    volumes:
+      # Same path on both sides: Docker resolves bind sources on the host.
+      - ${DATA_ROOT}:${DATA_ROOT}
+      - ${ENV_DIR}:/etc/agentd/env:ro
+    networks: [docker-api, products]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+
+  # Authoritative DNS for the tests ONLY (cmd/fakedns). The zone file is in
+  # ./dns/, which the e2e driver rewrites; mounted read-only here.
+  fakedns:
+    image: devstack/fakedns:dev
+    container_name: devstack-fakedns
+    restart: unless-stopped
+    labels: *labels
+    environment:
+      ZONE_FILE: /dns/zone.json
+      DNS_ADDR: ":53"
+    volumes:
+      - ./dns:/dns:ro
+    networks:
+      dns: {ipv4_address: 10.99.53.2}
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 32m
+    cpus: 0.25
+
+  # The public HTTPS edge, with a local CA instead of Let's Encrypt. Published
+  # on loopback only. /certs is a named volume (chowned by up.sh).
+  edged:
+    image: devstack/edged:dev
+    container_name: devstack-edged
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      creatord: {condition: service_started}
+    env_file: ./nats-auth/env/edge.env
+    environment:
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: edge
+      ACME_MODE: local
+      BOTS_DOMAIN: bots.test
+      CERT_DIR: /certs
+      HTTP_ADDR: ":8080"
+      HTTPS_ADDR: ":8443"
+      HEALTH_ADDR: ":8092"
+      LOG_LEVEL: debug
+      INSTANCE_ID: devstack-edged
+    volumes:
+      - edge-certs:/certs
+    ports:
+      - "127.0.0.1:58443:8443"
+      - "127.0.0.1:58080:8080"
+    networks:
+      products: {}
+      dns: {ipv4_address: 10.99.53.3}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+
+  memberbotd:
+    image: devstack/memberbotd:dev
+    container_name: devstack-memberbotd
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/memberbot.env
+    environment:
+      BOT_TOKEN: ${MEMBERBOT_TOKEN:?run scripts/up.sh}
+      NATS_URL: nats://nats:4222
+      TELEGRAM_API_BASE: http://faketg:8080
+      POLL_UPDATES: "true"
+      # ads asks in bulk; give it room, as production would.
+      CALLER_RATES: ads:50
+      HEALTH_ADDR: ":8091"
+      INSTANCE_ID: devstack-memberbotd
+      PUBLISHER_STATE_DIR: /data
+    volumes:
+      - memberbot-data:/data
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+
+  # The web hub and customer console (panel/cmd/paneld). Login is the Telegram
+  # widget, which cannot run on 127.0.0.1; scripts/login-url.sh signs the
+  # same callback with the fake hub bot's token instead.
+  paneld:
+    image: devstack/paneld:dev
+    container_name: devstack-paneld
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/panel.env
+    environment:
+      LISTEN_ADDR: ":8090"
+      PUBLIC_URL: http://127.0.0.1:${PANEL_PORT:-58090}
+      HUB_BOT_TOKEN: ${HUB_BOT_TOKEN:?run scripts/up.sh}
+      HUB_BOT_USERNAME: devstack_hub_bot
+      PLATFORM_PRIVATE_KEY: ${PLATFORM_PRIVATE_KEY:?run scripts/up.sh}
+      SESSION_SECRET: ${SESSION_SECRET:?run scripts/up.sh}
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: panel
+      PLATFORM_ADMINS: "900000001"
+      TELEGRAM_API_URL: http://faketg:8080
+      HUB_BOT_POLL: "true"
+      TON_DEPOSIT_ADDRESS: ${TON_DEPOSIT_ADDRESS}
+      WALLET_BOT_USERNAME: devstack_wallet_bot
+      CREATOR_BOT_USERNAME: devstack_creator_bot
+      ADS_BOT_USERNAME: devstack_ads_bot
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-58090}:8090"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.5
+
+  # ── the three Telegram bots and the ads service ──────────────────────────
+  walletbot:
+    image: devstack/walletbot:dev
+    container_name: devstack-walletbot
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/walletbot.env
+    environment:
+      BOT_TOKEN: ${WALLETBOT_TOKEN:?run scripts/up.sh}
+      NATS_URL: nats://nats:4222
+      REDIS_URL: redis://redis:6379/1
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      TELEGRAM_API_URL: http://faketg:8080
+      TON_DEPOSIT_ADDRESS: ${TON_DEPOSIT_ADDRESS}
+      CREATOR_BOT_USERNAME: devstack_creator_bot
+      ADS_BOT_USERNAME: devstack_ads_bot
+      NOTICE_INTERVAL: 2s
+      HEALTH_ADDR: ":8093"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+
+  creatorbot:
+    image: devstack/creatorbot:dev
+    container_name: devstack-creatorbot
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/creatorbot.env
+    environment:
+      BOT_TOKEN: ${CREATORBOT_TOKEN:?run scripts/up.sh}
+      NATS_URL: nats://nats:4222
+      REDIS_URL: redis://redis:6379/2
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      TELEGRAM_API_URL: http://faketg:8080
+      PANEL_URL: http://127.0.0.1:${PANEL_PORT:-58090}
+      WALLET_BOT_USERNAME: devstack_wallet_bot
+      CREATOR_BOT_USERNAME: devstack_creator_bot
+      ADS_BOT_USERNAME: devstack_ads_bot
+      HEALTH_ADDR: ":8094"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+
+  adsbot:
+    image: devstack/adsbot:dev
+    container_name: devstack-adsbot
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      nats: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/adsbot.env
+    environment:
+      BOT_TOKEN: ${ADSBOT_TOKEN:?run scripts/up.sh}
+      NATS_URL: nats://nats:4222
+      REDIS_URL: redis://redis:6379/3
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      TELEGRAM_API_URL: http://faketg:8080
+      WALLET_BOT_USERNAME: devstack_wallet_bot
+      ADS_BOT_USERNAME: devstack_ads_bot
+      CREATOR_BOT_USERNAME: devstack_creator_bot
+      HEALTH_ADDR: ":8095"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+
+  # The ads service. Its NATS identity is the `ads` role. Decision notices to
+  # advertisers go out with adsbot's token (send only), to faketg.
+  adsd:
+    image: devstack/adsd:dev
+    container_name: devstack-adsd
+    restart: unless-stopped
+    labels: *labels
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+      faketg: {condition: service_started}
+    env_file: ./nats-auth/env/ads.env
+    environment:
+      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/ads?sslmode=disable
+      NATS_URL: nats://nats:4222
+      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
+      SERVICE_ID: ads
+      OPERATOR_SERVICES: panel
+      PLATFORM_PRIVATE_KEY: ${PLATFORM_PRIVATE_KEY:?run scripts/up.sh}
+      BOT_TOKEN: ${ADSBOT_TOKEN:?run scripts/up.sh}
+      ADS_BOT_USERNAME: devstack_ads_bot
+      TELEGRAM_API_URL: http://faketg:8080
+      HEALTH_ADDR: ":8096"
+    networks: [products]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.25
+
+volumes:
+  pgdata:
+  edge-certs:
+  memberbot-data:
+
+networks:
+  products:
+    name: platform-products
+    driver: bridge
+  docker-api:
+    internal: true
+  # fakedns, edged and creatord: fixed addresses for DNS and EDGE_IPS.
+  dns:
+    name: platform-dns
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.99.53.0/24
+          # Dynamic addresses stay out of the fixed .2 (fakedns) and .3 (edged).
+          ip_range: 10.99.53.128/25

@@ -1,0 +1,36 @@
+# The whole of an EDGE server. Normally the panel's «edge servers» page gives
+# one command that does all of this; this file is for doing it by hand.
+# The whole of an EDGE server: one program, holding no platform secret. Its
+# settings name the main server's PUBLIC key and nothing about where it is.
+#
+#   install -d -m 700 -o 65532 -g 65532 state
+#   MAIN_PUBLIC_KEY=... ACME_EMAIL=... EDGE_IMAGE=... docker compose up -d
+#   docker compose exec edge /edgenode joincode     # public key and port
+#
+# Open in the firewall: 22, 80, 443/tcp and 443/udp.
+services:
+  edge:
+    image: ${EDGE_IMAGE:?the edgenode image loaded on this machine}
+    container_name: cb-edgenode
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MAIN_PUBLIC_KEY: ${MAIN_PUBLIC_KEY:?the main server's public tunnel key}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      STATE_DIR: /state
+      TUNNEL_PORT: "443"
+    volumes:
+      # Also keeps state/inbox: payment calls not yet delivered. Do not delete
+      # it on an update.
+      - ./state:/state
+    ports:
+      - "80:8080"
+      - "443:8443"
+      - "443:443/udp"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    mem_limit: 256m

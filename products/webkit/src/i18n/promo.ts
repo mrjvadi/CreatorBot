@@ -1,0 +1,30 @@
+// Persian for the «تبلیغات» card (ad bots connected to a bot, and its cap).
+const dict: Record<string, string> = {
+  'Ads': 'تبلیغات',
+  'An ad bot adds join buttons to this bot at the days and hours you choose there. Your own locks always come first.': 'ربات تبلیغات در روز و ساعتی که همان‌جا تعیین می‌کنید، دکمهٔ عضویت به این ربات اضافه می‌کند. قفل‌های خودتان همیشه اول می‌آیند.',
+  'Ad bot': 'ربات تبلیغات',
+  'No ad bot is connected': 'ربات تبلیغاتی وصل نیست',
+  'To connect one, open the ad bot’s panel and connect this bot from there.': 'برای اتصال، از پنل ربات تبلیغات، این ربات را وصل کنید.',
+  'Last plan pulled {when}': 'آخرین دریافت برنامه: {when}',
+  'Disconnect the ad bot?': 'ربات تبلیغات جدا شود؟',
+  'Its ad buttons disappear from this bot at once. Nothing else changes.': 'دکمه‌های تبلیغ آن فوراً از این ربات برداشته می‌شود. چیز دیگری تغییر نمی‌کند.',
+  'This bot is running without the platform bus, so no ad bot can be asked and no ads are shown.': 'این ربات بدون ارتباط با پلتفرم اجرا شده است؛ پس نمی‌شود از ربات تبلیغات پرسید و تبلیغی نشان داده نمی‌شود.',
+  'Right now {n} ad buttons are on': 'الان {n} دکمه فعال است',
+  'No ad button is on right now': 'الان دکمهٔ تبلیغی فعال نیست',
+  'An ad shows only inside its days and hours, and only while the plan from the ad bot is valid.': 'هر تبلیغ فقط در روز و ساعت خودش و تا وقتی برنامهٔ ربات تبلیغات معتبر است نشان داده می‌شود.',
+  'Required': 'اجباری',
+  'Optional': 'اختیاری',
+  'Priority {n}': 'اولویت {n}',
+  'Most ad buttons at once': 'حداکثر دکمهٔ تبلیغ',
+  'From 0 to {n}. Zero turns ads off in this bot.': 'از ۰ تا {n}. صفر یعنی تبلیغ در این ربات خاموش است.',
+  'the number of ad buttons is 0 to 10': 'تعداد دکمهٔ تبلیغ بین ۰ تا ۱۰ است',
+  'The ad bot did not answer. It may be stopped, or the connection is down.': 'ربات تبلیغات جواب نداد. ممکن است خاموش باشد یا اتصال قطع باشد.',
+  'The ad bot answered, but the answer could not be trusted. Connect it again from its panel.': 'ربات تبلیغات جواب داد ولی پاسخ قابل اعتماد نبود. از پنل خودش دوباره وصلش کنید.',
+  'This bot asks the ad bot too fast; it will slow down by itself.': 'این ربات بیش از حد از ربات تبلیغات می‌پرسد؛ خودش آهسته‌تر می‌شود.',
+  'The ad bot did not understand the question.': 'ربات تبلیغات سؤال را نفهمید.',
+  'The ad bot is an older version that cannot answer this.': 'ربات تبلیغات نسخهٔ قدیمی است و نمی‌تواند به این جواب بدهد.',
+  'The ad bot had a problem answering.': 'ربات تبلیغات در پاسخ دادن مشکل داشت.',
+  'Something is wrong with the connection to the ad bot.': 'اتصال به ربات تبلیغات مشکل دارد.',
+}
+
+export default dict

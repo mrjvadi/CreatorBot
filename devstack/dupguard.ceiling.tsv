@@ -1,0 +1,11 @@
+# Lines copied between two products (devstack/cmd/dupguard). Numbers only go down.
+guardian	member	31
+guardian	promo	8
+guardian	uploader	0
+guardian	vpn	8
+member	promo	247
+member	uploader	0
+member	vpn	19
+promo	uploader	23
+promo	vpn	150
+uploader	vpn	8

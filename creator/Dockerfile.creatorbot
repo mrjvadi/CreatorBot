@@ -1,0 +1,26 @@
+# creatorbot, the Telegram bot customers buy and manage rented bots with.
+# Build from the repository root (the module replaces platform-contracts and
+# platform-sdk-go with sibling directories):
+#
+#   docker build -f creator/Dockerfile.creatorbot -t registry/creatorbot:<version> .
+#
+# No secrets are baked in; everything comes from the environment.
+# Required:  BOT_TOKEN, NATS_URL, REDIS_URL, SERVICE_HMAC_SECRET
+# NATS auth: NATS_NKEY_SEED (or _FILE) and NATS_INBOX_PREFIX=_INBOX.creatorbot
+# Optional:  PANEL_URL, WALLET_BOT_USERNAME, SERVICE_ID (default creatorbot),
+#            HEALTH_ADDR (default :8089, /healthz)
+
+FROM golang:1.24-alpine AS build
+WORKDIR /src
+COPY platform-contracts/ platform-contracts/
+COPY platform-sdk-go/ platform-sdk-go/
+COPY products/kit/ products/kit/
+COPY creator/ creator/
+WORKDIR /src/creator
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /creatorbot ./cmd/creatorbot
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /creatorbot /creatorbot
+USER nonroot:nonroot
+ENTRYPOINT ["/creatorbot"]

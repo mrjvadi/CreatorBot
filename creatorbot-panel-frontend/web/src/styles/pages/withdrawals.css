@@ -1,0 +1,48 @@
+/* Operator withdrawals (docs: design-system/.../pages/operator-withdrawals.md) */
+.wd-steps { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: 0; list-style: none; color: var(--text-2); font-size: var(--fs-sm); }
+.wd-steps li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.wd-step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--fs-xs); }
+
+.wd-list { margin-top: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); max-width: 880px; }
+.wd-list.is-refreshing { opacity: 0.6; transition: opacity 150ms; }
+.wd-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.wd-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.wd-card.wd-processing { border-color: var(--accent); }
+.wd-card.wd-late { border-inline-start: 4px solid var(--warn); }
+.wd-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.wd-id { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+.wd-when { margin-inline-start: auto; }
+.wd-user { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.wd-sum { grid-template-columns: auto minmax(0, 1fr); }
+.wd-strong { font-weight: 700; font-size: var(--fs-lg); }
+.wd-note { display: flex; align-items: center; gap: var(--sp-2); margin: 0; color: var(--warn); font-size: var(--fs-sm); font-weight: 500; }
+.wd-note svg { width: 16px; height: 16px; flex: none; }
+
+/* the block the operator copies from */
+.wd-pay { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--accent); }
+.wd-pay .cf-label { color: var(--text); font-weight: 600; font-size: var(--fs-sm); }
+.wd-pay .cf-box { background: var(--surface); }
+.wd-pay .cf-value { font-family: var(--font-mono, 'JetBrains Mono Variable', monospace); font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; word-break: break-all; min-width: 0; text-align: start; }
+.wd-pay .cf-btn { min-width: 48px; min-height: 48px; }
+.wd-nomemo { margin: 0; padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-2); }
+.wd-claimer { margin: 0; }
+
+.wd-risk { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; }
+.wd-risk svg { width: 14px; height: 14px; flex: none; margin-top: 4px; }
+
+.wd-stmt-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.wd-stmt-btn svg { width: 16px; height: 16px; transition: transform 150ms; }
+.wd-stmt-btn[aria-expanded='true'] svg { transform: rotate(180deg); }
+.wd-stmt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wd-stmt-rows li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.wd-stmt-rows li > :nth-child(3), .wd-stmt-rows li > :nth-child(4) { grid-column: 1 / -1; }
+.wd-stmt-a { font-weight: 600; text-align: end; }
+.wd-stmt-a.neg { color: var(--danger); }
+.wd-stmt-a.pos { color: var(--ok); }
+
+.wd-actions { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); }
+.wd-actions .btn { min-height: 48px; justify-content: center; }
+@media (min-width: 640px) { .wd-actions { display: flex; flex-wrap: wrap; } .wd-actions .btn { min-width: 180px; } }
+.wd-more { display: flex; justify-content: center; }
+.wd-sure { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: 44px; font-weight: 500; }
+.wd-sure input { width: 20px; height: 20px; margin-top: 2px; flex: none; }

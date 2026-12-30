@@ -1,0 +1,65 @@
+{
+  "/api/config": {
+    "bot_username": "negarfile_example_bot",
+    "public_url": "https://panel.example.com",
+    "password_login": true
+  },
+  "/api/me": {
+    "telegram_id": 1000000001,
+    "admin": true,
+    "console": true,
+    "ads": false
+  },
+  "/api/catalog": {
+    "products": [
+      {
+        "id": "prod_uploader",
+        "slug": "uploader",
+        "title": "آپلودر فایل",
+        "description": "ارسال فایل و آلبوم تلگرام با کد دریافت",
+        "plans": [
+          {
+            "id": "plan_upload_monthly",
+            "title": "آپلودر ۳۰ روزه",
+            "free": false,
+            "price": {
+              "asset": "TON",
+              "minor": 1000000000
+            },
+            "term_days": 30,
+            "renewable": true,
+            "grace_days": 3,
+            "version": "1.0.1",
+            "platform_slots": 1,
+            "max_domains": 1
+          }
+        ]
+      }
+    ]
+  },
+  "/api/wallet": {
+    "balance": {
+      "per_asset": [
+        {
+          "asset": "TON",
+          "minor": "1500000000"
+        }
+      ],
+      "spendable": {
+        "asset": "TON",
+        "minor": "1500000000"
+      }
+    },
+    "topups": []
+  },
+  "/api/admin/users": {
+    "items": [
+      {
+        "user": "user:1000000001",
+        "first_activity": "2026-12-01T10:00:00Z",
+        "last_activity": "2026-12-07T12:25:00Z"
+      }
+    ],
+    "total": 1
+  }
+}

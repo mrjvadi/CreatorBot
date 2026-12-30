@@ -1,0 +1,38 @@
+# Overlay for the production stack (devstack/deploy-prod/docker-compose.yml):
+# copy next to it as compose.emojisearch.yml and add it to COMPOSE_FILE after
+# the files already there. Steps, in order: emojisearch/README.md. It stops
+# every compose command until nats-auth/env/emojisearch.env and
+# EMOJISEARCH_CALLER_KEY exist.
+# It publishes no port and holds no data.
+services:
+  emojisearchd:
+    image: creatorbot/emojisearchd:${IMAGE_TAG:-prod}
+    container_name: cb-emojisearchd
+    restart: unless-stopped
+    labels:
+      platform.creatorbot: "true"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    depends_on:
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/emojisearch.env
+    environment:
+      NATS_URL: nats://cb-nats:4222
+      # The derived key of the caller emoji-search only, never the master secret.
+      TGAGENT_CALLER_KEY: ${EMOJISEARCH_CALLER_KEY:?see emojisearch/README.md}
+      HEALTH_ADDR: ":8094"
+    healthcheck:
+      # The image has no shell: the binary asks its own /readyz.
+      test: ["CMD", "/emojisearchd", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks: [products]
+    mem_limit: 64m
+    cpus: 0.25

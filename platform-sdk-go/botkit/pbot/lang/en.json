@@ -1,0 +1,11 @@
+{
+  "messages": {
+    "pbot.off": "This section is turned off for now.",
+    "pbot.stopped": "The bot is stopped for now. Work already under way continues.",
+    "pbot.again": "✅ Confirm again",
+    "pbot.join": "To go on, first join these channels, then press “I joined”.",
+    "pbot.joined": "✅ I joined",
+    "pbot.not_joined": "You have not joined all the channels yet.",
+    "pbot.thanks": "Thank you, you are in."
+  }
+}

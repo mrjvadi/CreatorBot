@@ -1,0 +1,84 @@
+# Owner «حساب‌های تلگرام» (`#/admin/tg-accounts`, `#/admin/tg-accounts/<name>`) — audit + spec
+
+> Written before the UI code (2026-11-07). Follows MASTER.md and reuses the primitives of `operator-withdrawals.md` / `admin-topups.md` (Dialog, Field, Notice, StatusChip, Badge, DataTable, Pagination, CopyField, `useLive`, `useHashQuery`, `useFail`). Backend: `platform-contracts/tgagent/v1/tgagent.go`, `tgagent/README.md`, hub `internal/hub/tgaccounts.go`.
+> ui-ux-pro-max searches run (`--domain ux`): "multi-step progress back navigation" -> *Progress Indicators* (step indicator) + *Back Button*; "confirm destructive type name to delete" -> *Confirmation Dialogs*; "countdown timer retry error recovery" -> *Error Recovery* (clear next step), *Error Messages* (`role=alert`), *Error Placement* (inline, `aria-describedby`); "qr code login" -> no relevant match (only Code Splitting). The QR step, the countdown and the owner-only gating are therefore **project reasoning**, not a verified skill match; the rest below cites the matched rules.
+
+## 1. Audit (what exists, what is missing)
+
+| # | Finding | Evidence | Rule |
+|---|---|---|---|
+| 1 | There is no way to add or manage a Telegram user account from the panel. `tgagent` can only be logged in from a terminal (`tgagent login`), so adding one means shell access to the server. | `tgagent/README.md` §3 | `empty-nav-state`, `content-priority` |
+| 2 | Every other operator page is open to all `PLATFORM_ADMINS`. This page is a *full* Telegram identity (read every chat, write as the person), so reusing the operator guard would hand it to people who only approve top-ups. It needs its own, stricter gate and its own nav visibility (owner only; nothing for others, not even a disabled item). | `console.go admin()` | `destructive-nav-separation`, `nav-hierarchy` |
+| 3 | The model page (Withdrawals) is a queue of cards with 3 ordered steps. This is the opposite: a small, mostly-static list of long-lived objects plus one multi-step *wizard* whose steps depend on server state (QR, code, password, errors that move the flow back). The Withdrawals dialogs are one-shot; a wizard needs a step indicator and back/cancel on every step. | `Withdrawals.tsx` | `multi-step-progress`, `escape-routes` |
+| 4 | Secrets (api_hash, phone, code, 2FA password) pass through this UI. Existing forms use `autoComplete="off"` only on some fields, store drafts (`NEWBOT_DRAFT` in `lib.tsx` persists the new-bot form) and rely on the browser's defaults. Copying that pattern would put an api_hash in storage. Nothing here may be persisted: no localStorage / sessionStorage / URL / hash query; state lives in component memory and is dropped on close or refresh. | `lib.tsx NEWBOT_DRAFT` | `accessible-authentication` (paste allowed; no cognitive test), `form-autosave` explicitly **not** applied for secrets |
+| 5 | The QR login URL (`tg://login?token=…`) must be drawn in the browser. The panel has no QR library; fetching an image from a third-party QR service would leak a live login token. A small in-bundle encoder + SVG is required. | `web/package.json` | `image-optimization` (vector), privacy |
+| 6 | Recoverable errors come as an OK reply with `error{reason,message,retry_after_seconds,fatal}`, not as HTTP errors. The shared `useFail` toast path would miss them entirely. They belong on the field (or at the step), with a live countdown when `retry_after_seconds` is set, and `code_expired` must step back to the phone field. | contract `StepError` | `error-placement`, `error-recovery`, `aria-live-errors` |
+| 7 | Policy `write_allow` is free text in the daemon. `bots` and `*` look harmless but, because *reads are unrestricted*, a tricked agent can leak private chats to any bot (or anyone with `*`). An un-annotated list invites `*`. The risk must be said in words beside those two values, and `*` must need a conscious act. | contract `Policy`, README | `color-not-only`, `confirmation-dialogs` |
+| 8 | Removing an account logs it out on Telegram and deletes the session; it can be refused (`in_use`, `account_busy`). Top-ups/withdrawals have no type-to-confirm; `Confirm` in `ui.tsx` already has `typeToConfirm`. | `ui.tsx Confirm` | `confirmation-dialogs`, `destructive-emphasis` |
+| 9 | The shell's operator group and phone sub-nav list every platform item. A new item that only owners may use must be filtered by `me.tg_accounts`, not `me.admin`, or the phone "Manage" tab would show a link to a 403/501 page. | `Shell.tsx navModel` | `empty-nav-state` |
+| 10 | Dates in the audit/last-used columns exist as `DateText`; the audit has no message text by design, so the table can show `tool`, `peer`, `caller`, `actor`, `outcome` only. Outcome codes are machine words (`ok`, `flood_wait`, `policy_refused`, …) and must be read in plain Persian, with an icon, not by colour. | contract `AuditEntry`, tool error codes | `color-not-only` |
+
+## 2. Spec
+
+### 2.1 Access and navigation
+- `GET /api/me` gives `tg_accounts: true` only for an owner when the feature is on. The nav entry «حساب‌های تلگرام» (icon `UserRoundCog`, falls back to `Smartphone`) is rendered in the operator group **only when** `me.tg_accounts`; the phone `Manage` sub-nav follows the same flag. No dashboard count.
+- The route renders `Forbidden`-style «این صفحه برای شما نیست» if `!me.tg_accounts` (direct URL). A 501 from the API shows the calm «این قابلیت روشن نیست» with the one-line fix («TG_ACCOUNTS_OWNERS را در پنل تنظیم کنید و سرویس tgagentd را بالا بیاورید»).
+- A quiet, always-visible line under the page lead (not a warning banner): «این حساب‌ها دسترسی کامل به تلگرام شما می‌دهند. برای خودکارسازی بهتر است یک حساب جدا بسازید، نه حساب اصلی‌تان.»
+
+### 2.2 List (`#/admin/tg-accounts`)
+- Header: h1 «حساب‌های تلگرام», lead «حساب‌های کاربری تلگرام که پلتفرم و عامل‌ها از طریق آن‌ها کار می‌کنند.» Primary action «افزودن حساب» (top, one per section).
+- `DataTable` (table from 960 px, cards below). Columns: **نام** (primary, Mono ltr, links to the account page), **نام نمایشی / @username** (display + `@username` ltr), **وضعیت** (status chip: متصل [ok] · قطع [neutral] · در حال ورود [info] · وارد نشده [warn]), **آخرین استفاده** (relative), **پراکسی** (چک/«ندارد»), **فراخوان‌ها** (count; 0 = «هیچ‌کس»), plus the flood notice under the status: «محدودیت تلگرام تا ۴ دقیقهٔ دیگر» (live remaining time, ticking each second, hidden when over). Status word mapping: `login_in_progress` -> در حال ورود; else `!logged_in` -> وارد نشده; else `connected` -> متصل; else قطع. (Connection is lazy: «قطع» is normal for an idle logged-in account; a tooltip-free hint line under the table explains «اتصال هنگام نیاز برقرار می‌شود».)
+- Empty state (plain fa): «هنوز حسابی اضافه نشده» + «یک حساب تلگرام (نه ربات) که پلتفرم می‌تواند به‌جای شما با آن کار کند: خواندن کانال‌ها، فرستادن پیام، تست رباتی که می‌سازید. هر حساب سیاست جدا دارد و تا اجازه ندهید هیچ سرویسی نمی‌تواند از آن استفاده کند.» + button «افزودن حساب».
+- Loading: `Skeleton.List`; error: `ErrorState` with retry; refresh every 30 s (`useLive`) without flash.
+
+### 2.3 Add account — one dialog, one thing per step
+A single `Dialog` with a step indicator («مرحله ۲ از ۳», `aria-current="step"` list) on top. Close (X / Esc / backdrop / «انصراف») on any step after `login.start` calls `login.cancel` (best effort, errors ignored) and discards all state. `beforeunload` while a flow is open sends the cancel with `keepalive`. A page refresh simply loses the flow; the daemon expires the abandoned one on its own and the next «افزودن» starts fresh. **No storage, no URL state.**
+
+**Step 1 — اطلاعات اپ** (one screen, 4 fields; progressive disclosure for the proxy):
+1. «نام حساب» (Mono ltr, `[a-z0-9_-]{1,32}`, hint «فقط حروف کوچک انگلیسی، عدد، - و _»; inline validation on blur).
+2. «api_id» (numeric, `inputmode=numeric`, ltr).
+3. «api_hash» (password-type input with show/hide toggle, `autocomplete="off"`, paste allowed, ltr). Under both: two lines: «این دو مقدار را از my.telegram.org -> API development tools بردارید؛ اپ را فقط برای خودتان بسازید.» with link «باز کردن my.telegram.org» (`target=_blank rel="noopener noreferrer"`, `https://my.telegram.org`).
+4. «پراکسی» (optional; collapsed under «افزودن پراکسی (اختیاری)»), `socks5://[user:pass@]host:port`, ltr; hint says credentials are stored encrypted and shown masked.
+5. «روش ورود»: radio cards, **QR preselected**, labelled «پیشنهادی»: «اسکن QR — با گوشی‌تان اسکن می‌کنید؛ نه کدی تایپ می‌شود نه رمزی، پس چیزی در راه لو نمی‌رود.» / «شماره و کد — شمارهٔ حساب، کدی که تلگرام می‌فرستد، و اگر دارید رمز دومرحله‌ای.»
+Button «ادامه» (calls `login.start`; busy state; `bad_name`/`exists`/`busy`/`bad_api` map onto the field: «این نام قبلاً استفاده شده», «برای این نام ورودی در جریان است»).
+
+**Step 2a — QR** (default): `qr_url` rendered as an inline SVG QR (encoder in the bundle; ecc M, quiet zone 4, `shape-rendering=crispEdges`, black on white regardless of theme so scanners work, in a white rounded frame, 232 px, `role="img"` + `aria-label`). Beside/below it, numbered how-to: «۱. تلگرام را روی گوشی باز کنید ۲. تنظیمات -> دستگاه‌ها -> اتصال دستگاه ۳. این کد را اسکن کنید». Poll `login.qr` every 2 s (pausing when the tab is hidden); when `qr_url` changes the SVG re-renders (a token refreshes about every 30 s; a quiet «کد خودکار تازه می‌شود»); `step === "done"` -> success state; `step === "password"` (account has 2FA) -> switches to the password step. Poll errors: three in a row show an inline error with «تلاش دوباره». There is no switch to the phone method from here (the contract only defines phone -> QR); a user who wants it cancels and starts again with «شماره و کد».
+
+**Step 2b — Phone:** 
+- *phone*: a quiet link «به‌جای آن QR اسکن می‌کنم» (calls `login.qr` on the same flow) sits under the field. «شمارهٔ تلفن» (`type="tel"`, ltr, placeholder `+98…` only as an example, `autocomplete="off"`); button «ارسال کد».
+- *code*: «کدی که تلگرام فرستاد» (`inputmode=numeric`, `autocomplete="one-time-code"` is **not** used — the brief says `off` on all; ltr, 5-6 digits); button «تأیید کد». Hint «کد داخل خود اپ تلگرام (چت «Telegram») می‌آید، نه پیامک.»
+- *password*: «رمز دومرحله‌ای» (password input + show/hide, `autocomplete="off"`); button «ورود».
+- Reply `step` drives which field shows; never the client’s guess.
+
+**Recoverable errors** (reply 200 with `error`): the `message` (already Persian, from the daemon) goes on the field of the step it concerns (`role="alert"`, linked by `aria-describedby`) and that field is re-focused. `retry_after_seconds > 0`: the action button is disabled and shows «تلاش دوباره تا ۲۸ ثانیه» counting down to 0 (text, not only a ring; announced politely every 10 s only, not every tick). `code_expired` (and `reason == "code_expired"`) returns to the phone step with the message «کد منقضی شد؛ شماره را دوباره بفرستید.» regardless of the `step` echoed. `fatal: true` -> the flow is gone: step 3 «ناموفق» with the message and a «شروع دوباره» button (back to step 1, fields kept in memory except the api_hash field which is cleared). HTTP errors: 429 -> countdown from `Retry-After`; 409 `wrong_step`/`no_flow` -> «این ورود منقضی شده؛ دوباره شروع کنید» + restart; others -> `useFail` toast + stay on the step.
+
+**Step 3 — پایان:** «حساب <display/@username> اضافه شد» (ok icon), note «حالا هیچ سرویسی اجازهٔ استفاده از آن را ندارد؛ در صفحهٔ حساب «فراخوان‌ها» را تعیین کنید.» Buttons: primary «باز کردن حساب», secondary «بستن». List reloads.
+
+### 2.4 Account page (`#/admin/tg-accounts/<name>`)
+Header: back link «حساب‌های تلگرام», h1 = display name or `name`, status chip, `@username`. Quiet full-access line (same as list). Sections (each a `Card`):
+1. **وضعیت و تست** — kv: نام, نام نمایشی, @username, آخرین استفاده, پراکسی (masked value from `Proxy`), وضعیت. Button «تست اتصال» (`account.test`, loading up to 20 s): result chip «اتصال برقرار است · @user · ۱۲۰ میلی‌ثانیه» or the error in a Notice (reason mapped: `not_logged_in` «حساب وارد نشده», `account_busy` «حساب در دست فرایند دیگری است», `telegram_unreachable` «به تلگرام نرسید», `in_use` «حساب مشغول است»). Flood notice if active.
+2. **سیاست** (policy editor, own «ذخیره» button, dirty tracking; unsaved changes show a chip and the browser asks before the tab closes (in-app hash navigation is not blocked)):
+   - «اجازهٔ نوشتن به» (`write_allow`): list of chips/rows with remove (× with accessible name «حذف <value>»), an add field + «افزودن», and quick-add buttons for `me` (پیام‌های ذخیره‌شده) and `bots`. Hint: values `@username`, شناسهٔ عددی, `+invitehash`, `me`, `bots`. Empty list = «هیچ‌جا نمی‌نویسد (فقط خواندن)». **Warnings**, as a `Notice warn` shown beside the entry whenever the value is present, and as a confirm when adding: `bots` -> «با bots، هر رباتی می‌تواند گیرنده باشد. خواندن چت‌ها محدود نیست، پس یک عامل فریب‌خورده می‌تواند محتوای چت‌های خصوصی را برای هر ربات بفرستد.»; `*` -> «با *، هر کسی می‌تواند گیرنده باشد؛ همان خطر، برای همهٔ تلگرام. جز برای تست کوتاه‌مدت استفاده نکنید.» Adding either needs a second explicit click in a small confirm (checkbox-free `Confirm`, danger).
+   - «فراخوان‌ها» (`callers`): same list control (service ids, `[a-z0-9._-]`), hint «شناسهٔ سرویس‌هایی که حق استفاده از این حساب را دارند. خالی = هیچ‌کس.»
+   - «حداکثر گیرندهٔ جدید در روز» (number 0-1000; the daemon treats 0 as its default, so the hint says «۰ تا ۱۰۰۰؛ ۰ یعنی پیش‌فرض سرویس (۱۰)» (10 is tgagent's `DefaultMaxNewRecipients`; the contract does not expose it)).
+   - «سقف انتظار flood-wait (ثانیه)» (number 0-600; 0 = پیش‌فرض ۶۰ ثانیه) with hint «اگر تلگرام بیش از این مدت انتظار بخواهد، درخواست رد می‌شود به‌جای صبر کردن.»
+   - A badge «پیش‌فرض» when `is_default`.
+3. **گزارش استفاده** (audit): `DataTable`, 50/page via `Pagination` driven by `next_offset` (Prev/Next only, since total unknown: «قبلی / بعدی» buttons, offset kept in component state, not URL). Columns: زمان, ابزار, گیرنده/چت (`peer`, ltr), فراخوان, اجراکننده (`actor`), نتیجه (icon + words), مدت. Footnote: «متن پیام‌ها در این گزارش نگه‌داری نمی‌شود.» Empty: «هنوز استفاده‌ای ثبت نشده».
+   Outcome words: `ok` موفق; `policy_refused` ردشده توسط سیاست; `flood_wait` محدودیت تلگرام; `recipient_cap` سقف گیرندهٔ جدید; `invalid_input` ورودی نامعتبر; `not_found` پیدا نشد; `unsupported` پشتیبانی نمی‌شود; `telegram_error` خطای تلگرام; `timeout` زمان تمام شد; `caller_not_allowed` فراخوان مجاز نیست; other -> shown raw (Mono). Tone: ok = ok, flood/cap = warn, refused/errors = danger/neutral — always icon + text.
+4. **حذف حساب** (danger zone, last, visually separated): button «حذف حساب…» -> `Confirm` with `typeToConfirm = name`: consequence «از تلگرام خارج می‌شود و نشست حذف می‌شود. این کار برگشت ندارد.»; extra checkbox «فقط محلی حذف کن (از تلگرام خارج نشو)» for `logout_failed` (offered after that failure: «خروج از تلگرام انجام نشد. اگر می‌خواهید فقط محلی حذف شود تیک بزنید؛ سپس نشست را از تنظیمات -> دستگاه‌ها ببندید.»). `in_use` -> «حساب همین الان در حال استفاده است؛ چند لحظه بعد دوباره امتحان کنید.»; `account_busy` -> «حساب در دست فرایند دیگری است (مثلاً ترمینال tgagent). آن را ببندید و دوباره امتحان کنید.»; `not_found` -> go to list.
+
+### 2.5 States, a11y, layout
+- Phone 390: single column; table becomes cards; the add dialog is full-width with sticky action row; QR frame 232 px centered; no horizontal scroll (names/usernames/peers wrap with `overflow-wrap:anywhere`).
+- Desktop 1440: content max 1120 px; account page two columns for sections 1+2 only where space allows is **not** used (policy form is long; one column, max 880 px like Withdrawals).
+- Targets >= 44 px; every list-control remove button has a name; focus returns to the add field after an add; dialog initial focus = first empty field; `Esc` closes (cancels the flow).
+- Status/outcome always icon + text. Countdown text is `font-variant-numeric: tabular-nums`. `prefers-reduced-motion`: no animation beyond existing. Both themes use existing tokens only; the QR block is the single fixed black-on-white element.
+- fa-first; en strings exist for every key (the key *is* the English). Digits localised via `n()`; Mono values in `bdi dir=ltr`.
+
+## 3. Acceptance
+390x844 and 1440x900, fa/en, light/dark: empty, list (connected / disconnected / logging in / flood), add step 1, QR, phone, code, wrong-code error, flood countdown, password, done, account page (policy + warnings + audit), remove confirm (incl. `in_use`). Secrets never visible in storage (checked in the mock run: `localStorage`/`sessionStorage`/URL contain nothing from the form).
+
+## 4. As built (deviations from the spec above)
+- Access = owner in `TG_ACCOUNTS_OWNERS` **and** in `PLATFORM_ADMINS` (paneld refuses to start otherwise).
+- Account-page «audit» uses Newer/Older buttons (offset trail in component state), not Pagination.
+- Duration column reads `N ms` in both languages (one line).
+- Add-dialog countdown is shown on the action button; a screen-reader-only live region announces it every 10 s.
