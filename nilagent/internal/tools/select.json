@@ -1,0 +1,335 @@
+{
+ "core": [
+  "web_search"
+ ],
+ "wide": [
+  "web_search",
+  "open_page",
+  "read_file",
+  "keep_request",
+  "calculate",
+  "remember",
+  "set_reminder",
+  "check_claim",
+  "news_latest",
+  "forget",
+  "list_memories",
+  "cancel_reminder",
+  "list_reminders",
+  "screenshot",
+  "market_price"
+ ],
+ "words": {
+  "market_price": [
+   "قیمت",
+   "نرخ",
+   "دلار",
+   "یورو",
+   "طلا",
+   "سکه",
+   "تتر",
+   "بیت کوین",
+   "price",
+   "rate",
+   "dollar",
+   "gold",
+   "bitcoin"
+  ],
+  "screenshot": [
+   "اسکرین",
+   "عکس از صفحه",
+   "عکس از سایت",
+   "screenshot"
+  ],
+  "news_latest": [
+   "خبر",
+   "اخبار",
+   "news",
+   "headline"
+  ],
+  "check_claim": [
+   "درسته",
+   "راسته",
+   "صحت",
+   "شایعه",
+   "واقعیت داره",
+   "true",
+   "fake",
+   "rumor",
+   "fact check"
+  ],
+  "set_reminder": [
+   "یادم بنداز",
+   "یادم بیار",
+   "یادآور",
+   "یاداوری",
+   "دقیقه دیگه",
+   "دقیقه ای دیگه",
+   "دقیقه بعد",
+   "ساعت دیگه",
+   "ساعت بعد",
+   "خبرم کن",
+   "پیامم بده",
+   "remind"
+  ],
+  "list_reminders": [
+   "یادآور",
+   "یادآوری",
+   "reminder"
+  ],
+  "cancel_reminder": [
+   "یادآور",
+   "یادآوری",
+   "reminder"
+  ],
+  "keep_request": [
+   "از این به بعد",
+   "از این پس",
+   "همیشه",
+   "هر موقع",
+   "هر وقت",
+   "هروقت",
+   "هر بار",
+   "دیگه",
+   "صدا بزن",
+   "صدام کن",
+   "صدام بزن",
+   "کوتاه جواب",
+   "مودب",
+   "متن خالی",
+   "from now",
+   "always",
+   "whenever",
+   "every time",
+   "never",
+   "call me"
+  ],
+  "forget_request": [
+   "فراموش",
+   "بی خیال",
+   "بیخیال",
+   "دیگه نکن",
+   "دیگه نده",
+   "حذفش",
+   "لغوش",
+   "forget",
+   "stop doing",
+   "stop calling"
+  ],
+  "remember": [
+   "یادت باشه",
+   "یادت بمونه",
+   "به خاطر بسپار",
+   "remember"
+  ],
+  "forget": [
+   "فراموش",
+   "پاک کن",
+   "forget"
+  ],
+  "list_memories": [
+   "درباره من",
+   "یادته",
+   "حافظه",
+   "memory"
+  ],
+  "calculate": [
+   "حساب کن",
+   "ضربدر",
+   "تقسیم",
+   "درصد",
+   "calculate"
+  ],
+  "weather": [
+   "هوا",
+   "دما",
+   "بارون",
+   "باران",
+   "برف",
+   "آلودگی",
+   "weather",
+   "forecast",
+   "temperature",
+   "rain"
+  ],
+  "translate": [
+   "ترجمه",
+   "به انگلیسی",
+   "به فارسی",
+   "translate"
+  ],
+  "dictionary": [
+   "معنی",
+   "معنای",
+   "مترادف",
+   "واژه",
+   "لغت",
+   "define",
+   "meaning",
+   "synonym"
+  ],
+  "movies": [
+   "فیلم",
+   "سریال",
+   "سینما",
+   "movie",
+   "film",
+   "series"
+  ],
+  "music": [
+   "آهنگ",
+   "اهنگ",
+   "آلبوم",
+   "خواننده",
+   "موسیقی",
+   "song",
+   "album",
+   "singer",
+   "music"
+  ],
+  "hafez": [
+   "حافظ",
+   "فال",
+   "hafez",
+   "fortune"
+  ],
+  "joke": [
+   "جوک",
+   "لطیفه",
+   "بخندون",
+   "joke"
+  ],
+  "price_chart": [
+   "نمودار",
+   "چارت",
+   "chart",
+   "graph"
+  ],
+  "convert": [
+   "تبدیل",
+   "چند تومن",
+   "چند تومان",
+   "چند ریال",
+   "چند کیلو",
+   "چند متر",
+   "چند فارنهایت",
+   "چند دلار",
+   "convert"
+  ],
+  "calendar": [
+   "تاریخ",
+   "تقویم",
+   "شمسی",
+   "میلادی",
+   "قمری",
+   "تعطیل",
+   "مناسبت",
+   "چندمه",
+   "چند شنبه",
+   "date",
+   "holiday",
+   "calendar"
+  ],
+  "world_time": [
+   "ساعت چند",
+   "به وقت",
+   "time in",
+   "timezone"
+  ],
+  "random": [
+   "تاس",
+   "شیر یا خط",
+   "قرعه",
+   "تصادفی",
+   "تیم بندی",
+   "تیم‌بندی",
+   "انتخاب کن",
+   "dice",
+   "coin",
+   "random",
+   "pick one",
+   "teams"
+  ],
+  "poll": [
+   "نظرسنجی",
+   "رای گیری",
+   "رأی‌گیری",
+   "poll",
+   "vote"
+  ],
+  "fetch_file": [
+   "دانلود",
+   "بفرست",
+   "بیار تو تلگرام",
+   "download",
+   "send me",
+   "fetch"
+  ],
+  "file_to_link": [
+   "لینک",
+   "آپلود",
+   "link",
+   "upload"
+  ],
+  "my_files": [
+   "لینک‌های من",
+   "لینکهام",
+   "فایلهام",
+   "فایل‌هام",
+   "my links",
+   "my files"
+  ],
+  "delete_file": [
+   "لینک",
+   "حذف",
+   "پاک",
+   "delete"
+  ],
+  "create_image": [
+   "عکس بساز",
+   "تصویر",
+   "نقاشی",
+   "بکش",
+   "draw",
+   "image",
+   "picture"
+  ],
+  "speak": [
+   "ویس",
+   "بخونش",
+   "با صدا",
+   "صوتی",
+   "voice",
+   "read aloud",
+   "speak"
+  ],
+  "open_page": [
+   "http",
+   "www.",
+   "سایت",
+   "صفحه",
+   "باز کن",
+   "وبگاه",
+   "open ",
+   "website",
+   "page",
+   "url",
+   ".com",
+   ".ir"
+  ],
+  "web_search": [
+   "سرچ",
+   "جستجو",
+   "بگرد",
+   "وب",
+   "اینترنت",
+   "search",
+   "google",
+   "web"
+  ],
+  "read_file": [
+   "فایل",
+   "file"
+  ]
+ }
+}

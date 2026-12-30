@@ -1,0 +1,38 @@
+/* Operator users list + user page (lane P3-a). Tokens only. */
+.p3-uid { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.p3-avatar { inline-size: 32px; block-size: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 700; font-family: var(--font-mono); flex: none; }
+.p3-users .dt-actions .btn { white-space: nowrap; }
+
+.p3-user-hero { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); }
+.p3-user-bal { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+.p3-user-bal .btn { margin-block-start: var(--sp-3); }
+.p3-user-hero .hero-bal { font-size: 30px; }
+.p3-user-extra { font-size: var(--fs-lg); color: var(--hero-text); font-weight: 600; }
+.p3-user-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; align-content: start; }
+.p3-user-facts > div { padding: 10px 12px; border-radius: var(--radius-md); background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); min-inline-size: 0; }
+.p3-user-facts dt { font-size: var(--fs-xs); color: var(--hero-muted); }
+.p3-user-facts dd { margin: 2px 0 0; font-weight: 600; font-size: var(--fs-md); display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.p3-user-facts .mono { font-family: var(--font-mono); }
+.p3-user-facts .btn { color: var(--hero-text); }
+@media (min-width: 960px) {
+  .p3-user-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
+  .p3-user-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+}
+.p3-user-cols { display: flex; flex-direction: column; gap: var(--sp-4); }
+@media (min-width: 960px) { .p3-user-cols { display: grid; } }
+.p3-pad { padding: var(--sp-4) var(--sp-4) 0; }
+.p3-user-bots .dt-wrap { border: 0; box-shadow: none; border-radius: 0; }
+
+.p3-stmt { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.p3-stmt li { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 0; }
+.p3-stmt li + li { border-block-start: 1px solid var(--line); }
+.p3-stmt-ico { inline-size: 32px; block-size: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.p3-stmt-ico.is-in { background: var(--ok-soft); color: var(--ok); }
+.p3-stmt-ico.is-out { background: var(--surface-3); color: var(--text-2); }
+.p3-stmt-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+.p3-stmt strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p3-stmt strong.is-in { color: var(--ok); }
+/* phone: one compact row per user (id + icon, then last activity) */
+.p3-users .dt-card { padding-block: 8px; gap: 0; }
+.p3-users .dt-rows { margin: 0; }
+.p3-users .dt-rows > div { min-height: 20px; }

@@ -1,0 +1,15 @@
+/* Ads reports by id. Compact; nothing scrolls sideways at 390px. */
+.rp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px); margin: 0; }
+.rp-state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rp-id { font-family: var(--font-mono, monospace); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+@media (max-width: 420px) { .rp-tiles { grid-template-columns: 1fr 1fr; } }
+.rp-tiles .tile-value { white-space: nowrap; }
+.rp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin: 0; }
+.rp-facts dt { color: var(--text-2); font-size: var(--fs-sm); }
+.rp-facts dd { margin: 0; }
+.rp-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60ch; }
+.rp-gaps { margin: 8px 0 0; padding-inline-start: 18px; color: var(--text-2); font-size: var(--fs-sm); }
+.rp-ticks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 20px; }
+.rp-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: start; }
+.rp .card > * + * { margin-block-start: 10px; }

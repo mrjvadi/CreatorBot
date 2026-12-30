@@ -1,0 +1,8 @@
+.pbots { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pbots-item { display: flex; flex-direction: column; gap: 12px; }
+.pbots-head { display: flex; align-items: center; gap: 10px; }
+.pbots-head h2 { margin: 0; font-size: 15px; }
+.pbots-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.pbots-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--primary-soft, var(--line)); }
+.pbots-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.pbots-note { margin-top: 12px; font-size: 13px; color: var(--muted); }

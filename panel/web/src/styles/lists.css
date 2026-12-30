@@ -1,0 +1,4 @@
+/* bots list + list controls (Bots, Purchases pages): the filter tiles, search and bar.
+   Kept small: the look comes from components.css. */
+.cloud-list-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3); margin-bottom: var(--sp-4); }
+.nav-mobile-section { margin-inline: var(--sp-2); min-block-size: 44px; }

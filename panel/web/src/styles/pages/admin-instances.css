@@ -1,0 +1,9 @@
+/* Operator bots list (lane P3-a). Tokens only. */
+.p3-botcell { display: inline-flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.p3-botcell > .cell-bot { min-inline-size: 0; }
+.p3-term { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.p3-inst .toolbar .fchips { order: 3; }
+@media (max-width: 959px) {
+  .p3-inst .toolbar .fchips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .p3-inst .toolbar .fchip { flex: none; }
+}

@@ -1,0 +1,131 @@
+== short fact
+-- rich
+<p>پایتخت ژاپن <b>توکیو</b> است.</p>
+-- plain
+پایتخت ژاپن <b>توکیو</b> است.
+
+== price
+-- rich
+<p>دلار الان <b>99,000 تومان</b> است.</p><p>به‌روزرسانی: 12:30</p>
+-- plain
+دلار الان <b>99,000 تومان</b> است.
+به‌روزرسانی: 12:30
+
+== steps
+-- rich
+<h3>نصب</h3><ol><li>فایل را دانلود کن</li><li><code>make install</code> را بزن</li><li>دوباره وارد شو<ul><li>یک بار کافیست</li></ul></li></ol>
+-- plain
+<b>نصب</b>
+
+1. فایل را دانلود کن
+2. <code>make install</code> را بزن
+3. دوباره وارد شو
+   • یک بار کافیست
+
+== table
+-- rich
+<p><b>A</b> is cheaper.</p><table bordered striped><tr><th>Plan</th><th>Price</th><th>Limit</th></tr><tr><td>A</td><td>5</td><td>10</td></tr><tr><td>B</td><td>9</td><td><b>50</b></td></tr></table>
+-- plain
+<b>A</b> is cheaper.
+
+<pre>Plan | Price | Limit
+A    | 5     | 10
+B    | 9     | 50</pre>
+
+== code
+-- rich
+<p>Run this:</p><pre><code class="language-bash">if [ "$a" &lt; 2 ]; then echo '&lt;x&gt;' &amp; fi</code></pre>
+-- plain
+Run this:
+
+<pre><code class="language-bash">if [ "$a" &lt; 2 ]; then echo '&lt;x&gt;' &amp; fi</code></pre>
+
+== folds
+-- rich
+<p>نتیجه: <b>بله</b>.</p><details><summary>جزئیات</summary><p>پاراگراف اول.</p><ul><li>یک</li><li>دو</li></ul><pre><code class="language-go">x := 1</code></pre></details><blockquote>نقل</blockquote>
+-- plain
+نتیجه: <b>بله</b>.
+
+<b>جزئیات</b>
+<blockquote expandable>پاراگراف اول.
+• یک
+• دو
+<code>x := 1</code></blockquote>
+
+<blockquote>نقل</blockquote>
+
+== unclosed fold
+-- rich
+<p>Yes.</p><details><summary>Background</summary><p>It began long ago.</p><h4>Inner</h4><p>more</p></details>
+-- plain
+Yes.
+
+<b>Background</b>
+<blockquote expandable>It began long ago.
+<b>Inner</b>
+more</blockquote>
+
+== hostile
+-- rich
+<p>&lt;script&gt;alert(1)&lt;/script&gt; &lt;tg-button type="url" url="tg://x"&gt;b&lt;/tg-button&gt; x tg://user?id=1 <a href="http://a.test/p.jpg">m</a> &lt;img src=x&gt; &amp; "q"</p>
+-- plain
+&lt;script&gt;alert(1)&lt;/script&gt; &lt;tg-button type="url" url="tg://x"&gt;b&lt;/tg-button&gt; x tg://user?id=1 <a href="http://a.test/p.jpg">m (a.test)</a> &lt;img src=x&gt; &amp; "q"
+
+== link outside the run
+-- rich
+<p>see <a href="https://a.test/p?q=1">the page</a> and […]</p>
+-- plain
+see <a href="https://a.test/p?q=1">the page (a.test)</a> and […]
+
+== long
+-- rich
+<p>A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter.</p><details><summary>More</summary><ul><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li><li>another item here</li></ul></details>
+-- plain
+A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A
+-- next message
+ long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. A long line of words for the splitter. 
+
+<b>More</b>
+<blockquote expandable>• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here
+• another item here</blockquote>
+
+== persian with english names
+-- rich
+<p>گوشی <b>Pixel 9</b> با Android 15 عرضه شد؛ قیمت 800 دلار.</p>
+-- plain
+گوشی <b>Pixel 9</b> با Android 15 عرضه شد؛ قیمت 800 دلار.
+
+== sources
+-- rich
+<p>Answer.</p>
+-- plain
+Answer.
+

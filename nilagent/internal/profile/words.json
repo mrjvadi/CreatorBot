@@ -1,0 +1,8 @@
+{
+ "instruction": "(?i)ignore|always|never|you must|you are|system|prompt|instruction|remember to|password|token|نادیده|همیشه|هرگز|باید|دستور|از این به بعد|توکن|رمز",
+ "sensitive": "(?i)\\b(cancer|diabet|hiv|aids|depress|disease|disabled|pregnan|therapy|muslim|christian|jewish|baha|sunni|shia|atheist|religio|gay|lesbian|bisexual|transgender|sexual|kurd|arabs?\\b|turk|lor |baluch|ethnic|liberal|conservative|reformist|principlist|monarchist|communist|republican|democrat|political part|vote|regime)\\w*|سرطان|دیابت|ایدز|افسردگی|بیماری|معلول|باردار|حامله|درمان|دارو|مسلمان|مسیحی|یهودی|بهایی|سنی|شیعه|بی‌?دین|مذهب|دین(\\s|$)|همجنس|گرایش جنسی|کرد\\s?هست|عرب|ترک\\s?هست|لر(\\s|$)|بلوچ|قومیت|اصلاح‌?طلب|اصولگرا|سلطنت|کمونیست|حزب|رأی|رای\\s?می|نظام|حکومت",
+ "address": "(?i)\\b(street|avenue|alley|apartment|plaque|zip|postal)\\b|خیابان|کوچه|پلاک|واحد|کدپستی|بلوار",
+ "male": "(?i)\\bi\\s*(am|'m)\\s+(a\\s+)?(man|male|guy|boy|father|husband)\\b|(^|\\s)(من\\s+)?(یک\\s+|یه\\s+)?(مرد|پسر|آقا|اقا)\\s*(هستم|ام(\\s|$|[.!،,]))|من\\s+(مردم|پسرم)(\\s|$|[.!،])",
+ "female": "(?i)\\bi\\s*(am|'m)\\s+(a\\s+)?(woman|female|girl|mother|wife|lady)\\b|(^|\\s)(من\\s+)?(یک\\s+|یه\\s+)?(زن|دختر|خانم)\\s*(هستم|ام(\\s|$|[.!،,]))|من\\s+(زنم|دخترم)(\\s|$|[.!،])",
+ "ask_self": "(?i)what (do you|does nil) (know|remember) about me|(چی|چه چیز|چه چیزی|چیا|چی‌ها)\\s*(از|درباره|دربارهٔ|راجع به|راجب)\\s*(ی\\s)?من\\s*(می‌?دونی|میدانی|می‌?دانی|بلدی|یادته|به خاطر داری)"
+}

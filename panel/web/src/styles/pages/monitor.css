@@ -1,0 +1,61 @@
+/* Operator monitoring */
+.mon-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.mon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--sp-3); align-items: start; }
+.mon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.mon-services { gap: 0; }
+.mon-services li { min-height: 44px; border-block-end: 1px solid var(--line); }
+.mon-services li:last-child { border-block-end: 0; }
+.mon-server { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mon-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.mon-line > * { min-width: 0; }
+.mon-end { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.mon-sub { display: block; font-size: var(--fs-xs); opacity: .75; margin: 0; }
+.mon-note { font-size: var(--fs-sm); opacity: .75; margin: var(--sp-3) 0 0; }
+.mon-lead { margin-bottom: var(--sp-3); }
+.mon-lead .mon-note { margin: 0; }
+.mon-ltr { overflow-wrap: anywhere; unicode-bidi: isolate; }
+.mon-bots { margin-top: var(--sp-4); }
+.mon-h { font-size: var(--fs-md, 1rem); margin: 0 0 var(--sp-2); }
+.mon-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); }
+.mon-filters > * { flex: 1 1 160px; max-width: 320px; min-height: 44px; }
+.mon-msg { display: inline-block; max-width: 46ch; text-align: start; overflow-wrap: anywhere; }
+.mon-facts { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.mon-facts > div { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.mon-facts dt { opacity: .75; font-size: var(--fs-sm); }
+.mon-facts dd { margin: 0; text-align: end; min-width: 0; }
+.mon-detail { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.mon-detail p { margin: 0; }
+.mon-detail summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); cursor: pointer; }
+.mon-detail pre { margin: 0; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-xs); text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: var(--sp-2); }
+.mon-tools, .mon-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-3); }
+.mon-actions { margin: var(--sp-2) 0 0; }
+.mon-mute { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.mon-mute svg { width: 18px; height: 18px; opacity: .7; }
+.mon-mute select { width: auto; min-height: 44px; }
+.mon-alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.mon-alert { border: 1px solid var(--line); border-radius: 12px; padding: var(--sp-3); }
+.mon-alert.is-over { opacity: .8; }
+.mon-what { overflow-wrap: anywhere; flex: 1 1 200px; }
+.mon-switches { display: flex; flex-direction: column; }
+.mon-switches .switch { width: 100%; text-align: start; }
+.mon-switches .switch .text { flex: 1; }
+.mon-groups { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.mon-groups .mon-note { margin: 0; }
+.mon-bot { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.mon-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; font-size: var(--fs-sm); }
+.mon-who a { display: inline-flex; align-items: center; min-height: 28px; }
+.mon-id { font-size: var(--fs-xs); opacity: .7; }
+@media (max-width: 959px) {
+  .mon-who a { min-height: 44px; margin-block: -8px; }
+  .mon-what a { display: inline-block; padding-block: 8px; margin-block: -8px; }
+}
+.mon-people { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+.mon-people > :not(button) { width: 100%; }
+.mon-bots .dt-card-actions button { min-height: 44px; }
+.mon-bots .dt-line1 { align-items: flex-start; }
+.mon-bots .dt td { vertical-align: middle; }
+@media (max-width: 600px) {
+  .mon-filters > * { flex-basis: 100%; max-width: none; }
+  .mon-stats { gap: var(--sp-2); }
+  .mon-stats > * { padding: var(--sp-2); }
+}

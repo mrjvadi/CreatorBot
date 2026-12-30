@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="none" width="800" height="360" viewBox="0 0 800 360" fill="none">
+  <defs>
+    <linearGradient id="silk" x1="70" y1="340" x2="735" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#54d9d4" stop-opacity="0"/><stop offset=".35" stop-color="#75e9df" stop-opacity=".65"/><stop offset=".7" stop-color="#9ffbf0" stop-opacity=".62"/><stop offset="1" stop-color="#54d9d4" stop-opacity=".08"/></linearGradient>
+    <path id="thread" d="M-100 374C85 406 155 350 245 264S360 138 469 167 618 205 708 96 828-28 900-42"/>
+  </defs>
+  <g stroke="url(#silk)" stroke-width="1.25">
+    <use xlink:href="#thread" transform="translate(0 -57)" opacity=".28"/>
+    <use xlink:href="#thread" transform="translate(0 -51)" opacity=".38"/>
+    <use xlink:href="#thread" transform="translate(0 -45)" opacity=".48"/>
+    <use xlink:href="#thread" transform="translate(0 -39)" opacity=".58"/>
+    <use xlink:href="#thread" transform="translate(0 -33)" opacity=".68"/>
+    <use xlink:href="#thread" transform="translate(0 -27)" opacity=".78"/>
+    <use xlink:href="#thread" transform="translate(0 -21)" opacity=".88"/>
+    <use xlink:href="#thread" transform="translate(0 -15)"/>
+    <use xlink:href="#thread" transform="translate(0 -9)"/>
+    <use xlink:href="#thread" transform="translate(0 -3)"/>
+    <use xlink:href="#thread" transform="translate(0 3)"/>
+    <use xlink:href="#thread" transform="translate(0 9)"/>
+    <use xlink:href="#thread" transform="translate(0 15)"/>
+    <use xlink:href="#thread" transform="translate(0 21)" opacity=".88"/>
+    <use xlink:href="#thread" transform="translate(0 27)" opacity=".78"/>
+    <use xlink:href="#thread" transform="translate(0 33)" opacity=".68"/>
+    <use xlink:href="#thread" transform="translate(0 39)" opacity=".58"/>
+    <use xlink:href="#thread" transform="translate(0 45)" opacity=".48"/>
+    <use xlink:href="#thread" transform="translate(0 51)" opacity=".38"/>
+    <use xlink:href="#thread" transform="translate(0 57)" opacity=".28"/>
+  </g>
+</svg>

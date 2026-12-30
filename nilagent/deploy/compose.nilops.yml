@@ -1,0 +1,43 @@
+# Management by asking Nil (SPEC-4, stage E1). Overlay for the production
+# stack, after compose.monitor.yml and compose.nilagent.yml in COMPOSE_FILE.
+# Steps: nilagent/README.md.
+services:
+  nilopsd:
+    image: creatorbot/nilopsd:${IMAGE_TAG:-prod}
+    container_name: cb-nilopsd
+    restart: unless-stopped
+    labels:
+      platform.creatorbot: "true"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    env_file: ./nats-auth/env/nilops.env
+    # No master secret, no token and no web: only its own derived key.
+    environment:
+      NATS_URL: nats://cb-nats:4222
+      NILOPS_DSN: postgres://nilops_svc:${NILOPS_DB_PASSWORD:?see nilagent/README.md}@postgres:5432/nilops?sslmode=disable
+      NILOPS_SERVICE_KEY: ${NILOPS_SERVICE_KEY:?see nilagent/README.md}
+      # Empty: everything is refused.
+      OPS_OWNERS: ${OPS_OWNERS:-}
+      HEALTH_ADDR: ":8102"
+    networks: [products]
+    mem_limit: 64m
+    cpus: 0.25
+
+  nilagentd:
+    # Only the seed and inbox of its own role: it may publish the broker's two
+    # subjects and nothing else.
+    env_file: ./nats-auth/env/nilagent.env
+    environment:
+      OPS_NATS_URL: nats://cb-nats:4222
+      OPS_OWNERS: ${OPS_OWNERS:-}
+      PANEL_URL: ${PUBLIC_URL:-}
+      # Opens the tokens the operator saves for the platform's bots; empty = env only.
+      PLATFORMBOT_TOKEN_KEY: ${PLATFORMBOT_TOKEN_KEY:-}

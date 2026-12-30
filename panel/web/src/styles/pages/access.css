@@ -1,0 +1,23 @@
+/* Panel admins, audit log and user notes */
+.acc-owners { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
+.acc-owners li, .acc-id { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.acc-badges, .acc-actions { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); }
+.acc-perms { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.acc-perms legend { font-weight: 600; padding: 0; margin-bottom: var(--sp-2); }
+.acc-perms label { display: flex; gap: var(--sp-3); align-items: flex-start; min-height: 44px; padding-block: var(--sp-1); cursor: pointer; }
+.acc-perms label > span { display: flex; flex-direction: column; }
+.acc-perms input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.acc-perms .is-locked { opacity: .55; cursor: default; }
+.acc-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: end; margin-bottom: var(--sp-4); }
+.acc-filters > * { margin: 0; flex: 1 1 180px; }
+.acc-filters > button { flex: 0 0 auto; }
+.acc-action { font-size: var(--fs-sm); }
+.acc-result { display: inline-flex; flex-direction: column; gap: var(--sp-1); align-items: flex-start; }
+.acc-change { display: inline-flex; flex-direction: column; gap: var(--sp-1); max-width: 34ch; text-align: start; overflow-wrap: anywhere; }
+.acc-change summary { color: var(--muted); font-size: var(--fs-xs); cursor: pointer; }
+.acc-change code { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.acc-bad { box-shadow: inset -3px 0 0 var(--danger); }
+.acc-notes { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.acc-notes li { border-inline-start: 3px solid var(--line); padding-inline-start: var(--sp-3); }
+.acc-notes p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acc-error { color: var(--danger); margin: 0; }

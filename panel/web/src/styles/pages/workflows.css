@@ -1,0 +1,15 @@
+/* Shared spacing and states for the operational pages. */
+.cloud-list-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cloud-list-controls .searchbox { flex: 1 1 230px; max-width: 380px; }
+@media (max-width: 599px) {
+  .cloud-list-controls .searchbox { max-width: none; }
+}

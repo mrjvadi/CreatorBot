@@ -1,0 +1,36 @@
+/* Operator finance pages */
+.fin-period { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fin-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--sp-4); }
+.fin-h { margin: 0 0 var(--sp-3); font-size: var(--fs-md); font-weight: 600; }
+.fin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--sp-3); }
+.fin-split { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: var(--sp-3) 0 0; }
+.fin-split > div { display: flex; align-items: baseline; gap: var(--sp-2); }
+.fin-split dt { color: var(--muted); font-size: var(--fs-sm); }
+.fin-split dd { margin: 0; }
+.fin-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--sp-3); align-items: end; margin-bottom: var(--sp-4); }
+.fin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.fin-filters > * { margin: 0; }
+.fin-sum { font-weight: 600; }
+.fin-csv { margin-inline-start: auto; }
+.fin-accounts, .fin-type { overflow-wrap: anywhere; }
+.fin-transit { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.fin-tx ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.fin-tx li { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-3); }
+.fin-tx-name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); font-weight: 600; }
+.fin-tx-name code { font-weight: 400; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.fin-tx dl { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: var(--sp-2) 0 0; }
+.fin-tx dl div { display: flex; gap: var(--sp-2); align-items: baseline; }
+.fin-tx dt { color: var(--muted); font-size: var(--fs-sm); }
+.fin-tx dd { margin: 0; }
+.fin-out { color: var(--danger); }
+.fin-in { color: var(--ok); }
+.fin-refunds { display: flex; flex-direction: column; gap: var(--sp-3); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.fin-refunds h3 { margin: 0; font-size: var(--fs-md); }
+.fin-refunds dl { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0; }
+.fin-refunds dl div { display: flex; gap: var(--sp-2); align-items: baseline; }
+.fin-refunds dt { color: var(--muted); font-size: var(--fs-sm); }
+.fin-refunds dd { margin: 0; }
+.fin-refunds li span { display: block; overflow-wrap: anywhere; }
+.fin-confirm { border: 1px solid var(--danger); border-radius: var(--radius-sm); padding: var(--sp-3); }
+.fin-confirm p { margin: 0 0 var(--sp-3); }
+.fin-error { color: var(--danger); margin: 0; }

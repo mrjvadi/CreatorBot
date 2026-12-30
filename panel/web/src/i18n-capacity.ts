@@ -1,0 +1,21 @@
+// Persian for the servers page: host facts and the capacity suggestion. Merged in i18n.tsx.
+export const faCapacity: Record<string, string> = {
+  '{free} free of {total}': '{free} آزاد از {total}',
+  '{n} GB': '{n} گیگ',
+  '{n} MB': '{n} مگابایت',
+  'CPU load': 'بار CPU',
+  '{load} on {cores} cores': '{load} روی {cores} هسته',
+  'Unknown': 'نامشخص',
+  'Tags': 'تگ‌ها',
+  'All tags': 'همهٔ تگ‌ها',
+  'No tags': 'بدون تگ',
+  'Server tags': 'تگ‌های سرور',
+  'Add a tag': 'افزودن تگ',
+  'Plans without tags also install here': 'پلن‌های بدون تگ هم اینجا نصب شوند',
+  '{free} free of {total}, {n} servers': '{free} جای خالی از {total}، {n} سرور',
+  'Changing tags moves no installed bot; only the next installs.': 'عوض کردن تگ ربات‌های نصب‌شده را جابه‌جا نمی‌کند؛ فقط نصب‌های بعدی.',
+  'Suggested capacity': 'ظرفیت پیشنهادی',
+  'Apply {n}': 'اعمال {n}',
+  'Applied the suggested capacity': 'ظرفیت پیشنهادی اعمال شد',
+  'Your number is the real limit; the agent refuses above its own ceiling of {n}': 'عدد شما سقف واقعی است؛ عامل سرور بالاتر از سقف فنی خودش ({n}) نمی‌پذیرد',
+}

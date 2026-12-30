@@ -1,0 +1,88 @@
+/* Nil analytics. Grid follows document order, with no display:contents wrappers. */
+:root[data-theme='dark'] {
+  --bg:#081d2d; --surface:#142f43; --surface-2:#19394f; --surface-3:#21485e;
+  --line:#2b4a60; --text:#f6fafc; --text-2:#dcebf0; --muted:#aac3cf;
+  --c1:#87c5d5; --c2:#51cabb; --c3:#ffb365; --c4:#f6dec1; --c5:#ff8565;
+  --c-bar:#83bdd0; --c-hot:#ffb66d; --c-grid:#305164; --c-track:#2b4d60;
+}
+.dash { --gutter:16px; gap:var(--gutter); }
+.dash .page-head { align-items:center; }
+.dash .page-head h1 { font-size:22px; }
+.dash .page-head .ph-action { align-self:center; }
+.nil-grid { gap:var(--gutter); }
+.nil-grid > * { grid-column:1/-1; min-width:0; }
+.dash .card, .dash-kpis .tile {
+  background:var(--surface); border:1px solid var(--line); border-radius:15px;
+  box-shadow:0 2px 6px #19396405,0 8px 18px -15px #19396424;
+}
+.dash .card-head { margin-bottom:14px; align-items:center; }
+.dash .card-head h2 { font-size:16px; font-weight:750; }
+.dash-kpis { gap:var(--gutter); }
+.dash-kpis .tile { align-content:center; padding:16px; column-gap:12px; }
+.dash-kpis .tile-icon {
+  align-self:center; width:44px; height:44px; border-radius:50%;
+  color:#fff; background:var(--signal,#3169e8);
+}
+.tile-amber { --signal:#d66b09; }
+.tile-danger { --signal:#dc3d56; }
+.tile-teal { --signal:#00896b; }
+.tile-violet { --signal:#784bdd; }
+.dash-kpis .tile-icon svg { width:21px; height:21px; }
+.dash-kpis .tile-label { font-weight:600; color:var(--text-2); }
+.dash-kpis .tile-label > span { white-space:normal; }
+.dash-kpis .tile-value { font-size:24px; font-weight:800; }
+.dash-kpis .tile-note { font-size:12px; }
+.dash .dash-hero {
+  --hero-muted:#e0eaff; --hero-line:#86fff5; min-height:0;
+  background:radial-gradient(ellipse at 0% 100%, #08798e,transparent 58%),linear-gradient(125deg,#2c50ba,#102355 88%);
+  border-radius:16px; padding:20px; gap:8px;
+}
+.dash .dash-hero::before {
+  inset:0; inline-size:100%; block-size:100%; border-radius:0;
+  background:url('../flow.svg?inline') center/100% 100% no-repeat;
+  mask-image:linear-gradient(90deg,black,transparent 85%);
+}
+.dash .dash-hero:has(.hero-line) { padding-bottom:68px; }
+.dash .hero-label, .dash .ovx-hero-title { font-size:15px; font-weight:700; color:white; }
+.dash .hero-bal { font-size:34px; font-weight:800; }
+.dash .hero-actions .btn { min-height:42px; }
+.dash .hero-actions .btn-hero-ghost { background:#10285888; border-color:#ffffff69; }
+.operator-grid .hero-bal { font-size:clamp(20px,1.7vw,26px); text-wrap:balance; margin:auto 0; }
+.operator-grid .ovx-hero-grid { gap:4px; }
+.operator-grid .ovx-hero-grid > div { padding:10px 6px; background:#0a1f4980; text-align:center; }
+.operator-grid .ovx-state { font-size:12px; }
+.dash .cb-donut { justify-content:center; gap:12px; }
+.dash .cb-legend li { min-height:28px; padding:3px; }
+.dash .cb-legend i { border-radius:50%; }
+.dash .dash-trend, .dash .dash-spend { --c-bar:var(--c1); }
+.dash .dash-spend .seg button { min-height:34px; }
+.dash .dash-bot { padding:9px 5px; }
+.dash-botlist li:nth-child(3n+2) .dash-bot-ico { color:var(--violet); background:var(--violet-soft); }
+.dash-botlist li:nth-child(3n) .dash-bot-ico { color:var(--teal); background:var(--teal-soft); }
+.dash .ovx-work li + li { border-top:1px solid var(--line); }
+.dash .ovx-work a { padding-inline:4px; }
+@media (min-width:760px) {
+  .customer-grid .dash-spend { grid-column:span 7; }
+  .customer-grid .dash-hero { grid-column:span 5; }
+  .customer-grid .dash-q { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .operator-grid > .stack { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+}
+@media (min-width:1140px) {
+  .dash-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .customer-grid .dash-attn { grid-column:span 5; }
+  .customer-grid .dash-bots { grid-column:span 7; }
+  .operator-grid > .card:not(.dash-orders), .operator-grid .dash-hero { grid-column:span 4; }
+  .operator-grid .dash-health .cb-donut { gap:6px; }
+  .operator-grid .dash-health .card-head { margin-bottom:6px; }
+}
+@media (min-width:760px) and (max-width:1139px) {
+  .operator-grid > .card:not(.dash-orders), .operator-grid .dash-hero { grid-column:span 6; }
+}
+@media (max-width:599px) {
+  .dash { --gutter:12px; }
+  .dash-kpis .tile { padding:12px; grid-template-columns:1fr; }
+  .dash-kpis .tile-icon { grid-row:auto; width:34px; height:34px; }
+  .dash-kpis .tile-value { font-size:21px; }
+  .dash .dash-spend .seg button { min-height:44px; }
+  .dash .hero-actions .btn { min-height:44px; }
+}

@@ -1,0 +1,35 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import Muse from './Muse'
+import { App } from './App'
+import 'vazirmatn/Vazirmatn-Variable-font-face.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
+import './styles/utilities.css'
+import './styles/tokens.css'
+import './styles/base.css'
+import './styles/components.css'
+import './styles/pages/login.css'
+import './styles/pages/bots.css'
+import './styles/pages/new-bot.css'
+import './styles/pages/admin.css'
+import './styles/pages/admin-ads.css'
+import './styles/pages/publishers.css'
+import './styles/pages/bot-domains.css'
+import './styles/pages/bot.css'
+import './styles/pages/wallet.css'
+import './styles/pages/purchases.css'
+import './styles/pages/advertise.css'
+import './styles/lists.css'
+import './styles/pages/workflows.css'
+import './styles/shell.css'
+import './chart.css'
+import './styles/pages/dash.css'
+import './styles/nil.css'
+import './styles/nav-refresh.css'
+import './styles/pages/dashboard-refresh.css'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    {location.pathname === '/muse' ? <Muse /> : <App />}
+  </StrictMode>,
+)

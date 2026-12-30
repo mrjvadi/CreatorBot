@@ -1,0 +1,2 @@
+If the same answer is right for whoever asks this, end with one last line, never shown: `:::keep {"minutes":60,"kind":"news","topic":"a few words","keywords":["names","places","numbers"],"next":[]}`
+kind: news, weather, schedule, sport, claim or fact. minutes: how long it stays true. Add "known":false when it is not out yet. next: usually empty; one short follow-up question only when most people would ask it next.

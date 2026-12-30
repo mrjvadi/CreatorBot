@@ -1,0 +1,114 @@
+# Overlay for the production stack (devstack/deploy-prod/docker-compose.yml):
+# copy next to it as compose.nilagent.yml, copy searxng/ beside it, and add the
+# file to COMPOSE_FILE after the files already there. Steps: nilagent/README.md.
+x-confined: &confined
+  restart: unless-stopped
+  labels:
+    platform.creatorbot: "true"
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  read_only: true
+
+services:
+  nilagentd:
+    <<: *confined
+    image: creatorbot/nilagentd:${IMAGE_TAG:-prod}
+    container_name: cb-nilagentd
+    depends_on:
+      postgres: {condition: service_healthy}
+    # It reads hostile web pages, so it gets no env file and nothing of the
+    # platform's services beyond these.
+    environment:
+      AGENT_BOT_TOKEN: ${NILAGENT_BOT_TOKEN:?see nilagent/README.md}
+      LLM_BASE_URL: http://9router:20128/v1
+      LLM_API_KEY: ${NILAGENT_LLM_API_KEY:?a 9router key for this service only}
+      LLM_MODEL: aiFree
+      # The data hub (prices). Without a key prices say "not connected".
+      BASEPROG_URL: ${NILAGENT_BASEPROG_URL:-http://baseprog-app-1:8090}
+      BASEPROG_API_KEY: ${NILAGENT_BASEPROG_KEY:-}
+      # Public links of files: the CDN's own upload server and the address the
+      # links are written with. Without CDN_URL no link is offered.
+      CDN_UPLOAD_URL: ${NILAGENT_CDN_UPLOAD_URL:-http://baseprog-app-1:8095}
+      CDN_URL: ${NILAGENT_CDN_URL:-}
+      TEMP_DIR: /var/tmp/nil
+      # Seals the providers' keys (64 hex characters); without it none is stored.
+      SEAL_KEY: ${NILAGENT_SEAL_KEY:-}
+      NIL_MUSE_TOKEN: ${NIL_MUSE_TOKEN:-}
+      SEARX_URL: http://nilagent-searxng:8080
+      BROWSER_URL: http://nilagent-browser:9222
+      PROXY_ADDR: ":3128"
+      DATABASE_URL: postgres://nilagent_svc:${NILAGENT_DB_PASSWORD:?see nilagent/README.md}@postgres:5432/nilagent?sslmode=disable
+      PLATFORM_PUBLIC_KEY: ${PRODUCT_PLATFORM_KEY:?the platform public key, as the products get it}
+      PLATFORM_ADMINS: ${PLATFORM_ADMINS}
+      ADMIN_ADDR: ":8101"
+      HEALTH_ADDR: ":8100"
+    volumes:
+      # On /var/tmp, not TEMP_DIR: the volume takes that folder's open mode from
+      # the image, while a path the image lacks would belong to root.
+      - nilagent-files:/var/tmp
+    networks: [products, ninerouter_ai, agent-web, agent-browser, nil-baseprog]
+    mem_limit: 256m
+    cpus: 0.5
+
+  nilagent-searxng:
+    <<: *confined
+    image: searxng/searxng:2026.12.25-06c57d66c@sha256:ebb29dbd750961f44a12c465d132daee7ede630b7bd0de535c4f6a76cac1d544
+    container_name: cb-nilagent-searxng
+    user: "977:977"
+    environment:
+      SEARXNG_SECRET: ${NILAGENT_SEARXNG_SECRET:?any long random string}
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    tmpfs:
+      - /tmp:size=32m
+      - /var/cache/searxng:size=32m,uid=977,gid=977
+    networks: [agent-web]
+    mem_limit: 300m
+    cpus: 0.5
+
+  nilagent-browser:
+    <<: *confined
+    image: chromedp/headless-shell:160.0.8195.45@sha256:4e0b5aa7371da0f37d5aec4287254ee074753ad220a25206332a11459ae2e0b0
+    container_name: cb-nilagent-browser
+    user: "65534:65534"
+    environment:
+      HOME: /tmp
+    # No route out: everything goes through nilagentd's guarded proxy. The
+    # bypass list sends loopback there too. The image's run.sh expands "$@"
+    # unquoted and adds --no-sandbox, so no flag here may hold a space and the
+    # container is the confinement.
+    command:
+      - --proxy-server=http://nilagentd:3128
+      - --proxy-bypass-list=<-loopback>
+      - --force-webrtc-ip-handling-policy=disable_non_proxied_udp
+      - --disable-dev-shm-usage
+    tmpfs:
+      - /tmp:size=200m
+    networks: [agent-browser]
+    mem_limit: 600m
+    memswap_limit: 600m
+    pids_limit: 256
+    cpus: 1
+
+  paneld:
+    environment:
+      NILAGENT_ADMIN_URL: http://cb-nilagentd:8101
+
+volumes:
+  # Downloads pass through here; the service keeps it under 2 GB and empties it.
+  nilagent-files:
+
+networks:
+  ninerouter_ai:
+    external: true
+  # Only nilagentd and baseProg's HTTP gateway: nothing else of that host.
+  nil-baseprog:
+    external: true
+  agent-web:
+    driver: bridge
+  agent-browser:
+    internal: true

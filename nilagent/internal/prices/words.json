@@ -1,0 +1,153 @@
+{
+ "assets": [
+  {
+   "id": "dollar",
+   "symbol": "USD",
+   "name": "US dollar (free market, sell)",
+   "words": [
+    "دلار",
+    "dollar",
+    "usd"
+   ]
+  },
+  {
+   "id": "euro",
+   "symbol": "EUR",
+   "name": "euro",
+   "words": [
+    "یورو",
+    "euro"
+   ]
+  },
+  {
+   "id": "pound",
+   "symbol": "GBP",
+   "name": "British pound",
+   "words": [
+    "پوند",
+    "pound",
+    "gbp"
+   ]
+  },
+  {
+   "id": "dirham",
+   "symbol": "AED",
+   "name": "UAE dirham",
+   "words": [
+    "درهم",
+    "dirham",
+    "aed"
+   ]
+  },
+  {
+   "id": "lira",
+   "symbol": "TRY",
+   "name": "Turkish lira",
+   "words": [
+    "لیر",
+    "lira"
+   ]
+  },
+  {
+   "id": "tether",
+   "symbol": "tether",
+   "name": "Tether (USDT)",
+   "words": [
+    "تتر",
+    "tether",
+    "usdt"
+   ]
+  },
+  {
+   "id": "bitcoin",
+   "symbol": "bitcoin",
+   "name": "Bitcoin",
+   "words": [
+    "بیتکوین",
+    "بیت کوین",
+    "bitcoin",
+    "btc"
+   ]
+  },
+  {
+   "id": "ethereum",
+   "symbol": "ethereum",
+   "name": "Ethereum",
+   "words": [
+    "اتریوم",
+    "اتر",
+    "ethereum",
+    "eth"
+   ]
+  },
+  {
+   "id": "gold18",
+   "symbol": "GOLD18",
+   "name": "18-carat gold, one gram",
+   "words": [
+    "طلا",
+    "طلای",
+    "gold"
+   ]
+  },
+  {
+   "id": "gold24",
+   "symbol": "GOLD24",
+   "name": "24-carat gold, one gram",
+   "words": [
+    "طلای 24"
+   ]
+  },
+  {
+   "id": "mesghal",
+   "symbol": "MESGHAL",
+   "name": "gold mesghal",
+   "words": [
+    "مثقال",
+    "mesghal"
+   ]
+  },
+  {
+   "id": "coin_emami",
+   "symbol": "COIN_EMAMI",
+   "name": "Emami gold coin",
+   "words": [
+    "سکه",
+    "سکه امامی",
+    "coin"
+   ]
+  },
+  {
+   "id": "coin_half",
+   "symbol": "COIN_HALF",
+   "name": "half gold coin",
+   "words": [
+    "نیم سکه",
+    "نیمسکه"
+   ]
+  },
+  {
+   "id": "coin_quarter",
+   "symbol": "COIN_QUARTER",
+   "name": "quarter gold coin",
+   "words": [
+    "ربع سکه",
+    "ربعسکه"
+   ]
+  },
+  {
+   "id": "ounce",
+   "symbol": "OUNCE",
+   "name": "world gold ounce",
+   "words": [
+    "انس",
+    "اونس",
+    "ounce"
+   ]
+  }
+ ],
+ "ask": "قیمت|نرخ|چنده|چند\\s*(است|شد|شده|تومن|تومان)|چند\\s*[؟?]|چه\\s*قیمت|چقدره?\\s*(شده|است|می)?\\s*[؟?]?$|price|\\brate\\b|how much|worth",
+ "dollar": "(?i)دلار|dollar|\\busd\\b",
+ "unit": "(?i)تومان|تومن|ریال|toman|rial|\\bIRR\\b|\\bIRT\\b",
+ "rial": "(?i)ریال|rial|\\bIRR\\b"
+}

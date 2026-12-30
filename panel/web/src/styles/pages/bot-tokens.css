@@ -1,0 +1,11 @@
+.btok { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.btok-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; font-size: 13px; }
+.btok-facts dt { color: var(--muted); }
+.btok-facts dd { margin: 0; }
+.btok-services { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.btok-services li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.btok-back { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.btok-form { display: grid; gap: 12px; }
+.btok-form ul, .btok-back ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.btok-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.btok-note { margin: 0; font-size: 12px; color: var(--muted); }

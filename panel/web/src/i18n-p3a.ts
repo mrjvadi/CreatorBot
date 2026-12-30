@@ -1,0 +1,20 @@
+// lane P3 part a: servers, users, bots list (merged by i18n-p3.ts)
+export const faP3a: Record<string, string> = {
+  'Already applied': 'اعمال شده',
+  'Audit': 'ثبت ممیزی',
+  'Bot slots': 'جای ربات',
+  'Ends today': 'امروز تمام می‌شود',
+  'Free slots by tag': 'جای خالی به تفکیک برچسب',
+  'Memory and CPU are not reported yet': 'هنوز گزارشی از رم و CPU نرسیده است',
+  'No transactions yet.': 'هنوز تراکنشی نیست.',
+  'Pick a tag to see its servers': 'یک برچسب را بزنید تا سرورهایش را ببینید',
+  'Running bots stay; only new installs skip this server.': 'ربات‌های در حال اجرا می‌مانند؛ فقط نصب‌های تازه از این سرور رد می‌شوند.',
+  'Tagged plans only': 'فقط پلن‌های برچسب‌دار',
+  'The latest wallet movements': 'آخرین حرکت‌های کیف پول',
+  'Turn off to keep this server for tagged plans only.': 'خاموش کنید تا این سرور فقط برای پلن‌های برچسب‌دار بماند.',
+  'Username': 'نام کاربری',
+  'Which bots go here': 'چه رباتی اینجا نصب شود',
+  '{n} bot': '{n} ربات',
+  '{n} user': '{n} کاربر',
+  '{n} users': '{n} کاربر',
+}

@@ -1,0 +1,37 @@
+# Chosen by trying every engine from the server on 2026-12-25. Bing answers this
+# address with unrelated and adult pages and nothing in Persian; Google, Brave,
+# DuckDuckGo and Qwant refuse it. Google News and DuckDuckGo News answer at times.
+# The secret comes from
+# SEARXNG_SECRET. No limiter: only nilagentd can reach this instance.
+use_default_settings:
+  engines:
+    keep_only:
+      - yandex
+      - yahoo
+      - bing news
+      - google news
+      - duckduckgo news
+general:
+  instance_name: nilagent
+search:
+  safe_search: 2
+  formats:
+    - html
+    - json
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+outgoing:
+  request_timeout: 6.0
+engines:
+  - name: yandex
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: bing news
+    disabled: false
+  - name: google news
+    disabled: false
+  - name: duckduckgo news
+    disabled: false

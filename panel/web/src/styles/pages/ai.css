@@ -1,0 +1,17 @@
+/* AI service: the operator's page and the bot's AI tab. Tokens only. */
+.ai-page { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }
+.ai-page > * { min-inline-size: 0; }
+.ai-page .card, .bot-pane .card:has(.ai-limit) { display: grid; gap: var(--sp-3); grid-template-columns: minmax(0, 1fr); }
+.ai-page .card-head, .bot-pane .card:has(.ai-limit) .card-head { margin: 0; }
+.ai-form { display: grid; gap: var(--sp-3); }
+.ai-grid { display: grid; gap: 0 var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.ai-model { display: grid; overflow-wrap: anywhere; }
+.ai-tiles { margin: 0; }
+.ai-sub { margin: 0; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+.ai-prices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ai-prices li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-variant-numeric: tabular-nums; }
+.ai-prices li > :first-child { flex: 1 1 8rem; min-inline-size: 0; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .ai-prices li > :first-child { flex-basis: 100%; } }
+.ai-limit { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); }
+.ai-limit .field { flex: 1 1 220px; max-inline-size: 360px; margin: 0; }
+.ai-page .card-head select { inline-size: auto; min-inline-size: 160px; }

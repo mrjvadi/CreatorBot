@@ -1,0 +1,23 @@
+// Persian for the platform bots page. Merged at the end of i18n.tsx.
+export const faPlatformBots: Record<string, string> = {
+  'Platform bots': 'ربات‌های پلتفرم',
+  'Settings of the platform’s own Telegram bots.': 'تنظیمات ربات‌های تلگرامی خود پلتفرم.',
+  'Creator bot': 'ربات سازنده',
+  'Wallet bot': 'ربات کیف پول',
+  'Ads bot': 'ربات تبلیغات',
+  'Renting and renewing bots': 'اجاره و تمدید ربات',
+  'Top-ups, transfers and withdrawals': 'شارژ، انتقال و برداشت',
+  'Advertising campaigns': 'کمپین‌های تبلیغاتی',
+  'Open settings': 'باز کردن تنظیمات',
+  'Bring in earlier users': 'وارد کردن کاربران قبلی',
+  'The platform bots service is not set up': 'سرویس ربات‌های پلتفرم راه‌اندازی نشده',
+  'Set PLATFORMBOTS_ADMIN_URL on the panel to open these settings.': 'برای باز شدن تنظیمات، PLATFORMBOTS_ADMIN_URL را در پنل بگذارید.',
+  'Only platform admins can open these for now. Separate admins for each bot come with the admins section.': 'فعلاً فقط مدیران پلتفرم دسترسی دارند. ادمین جدا برای هر ربات همراه بخش ادمین‌ها می‌آید.',
+  'Bring in earlier users?': 'کاربران قبلی وارد شوند؟',
+  'People the platform already knows for this bot are added under “from history”. It does not mean the bot can message them.': 'کسانی که پلتفرم از قبل برای این ربات می‌شناسد زیر «از سابقه» ثبت می‌شوند. معنایش این نیست که ربات می‌تواند به آن‌ها پیام بدهد.',
+  'Bring in': 'وارد کن',
+  '{found} found, {added} new': '{found} نفر پیدا شد، {added} نفر تازه',
+  'The platform’s assistant: the buttons of its menus': 'دستیار پلتفرم: دکمه‌های منوهایش',
+  'Off: the buttons you added to the menus are not sent; the layout stays.': 'خاموش: دکمه‌هایی که به منوها اضافه کرده‌اید فرستاده نمی‌شوند؛ چیدمان می‌ماند.',
+  'Worked on the agent’s menu buttons': 'روی دکمه‌های منوی ایجنت کار کرد',
+}

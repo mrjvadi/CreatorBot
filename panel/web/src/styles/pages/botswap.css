@@ -1,0 +1,8 @@
+/* «تعویض ربات» dialog */
+.sw-steps { list-style-type: persian; margin: 0; padding-inline-start: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); }
+.sw-token { display: flex; gap: var(--sp-2); align-items: center; }
+.sw-token input { flex: 1; min-width: 0; font-family: var(--font-mono, monospace); font-size: 16px; }
+.sw-sum p { margin: 0 0 var(--sp-1); }
+.sw-notes, .sw-locks { margin: 0; padding-inline-start: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); }
+.sw-ack { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; cursor: pointer; }
+.sw-live { display: flex; flex-direction: column; gap: var(--sp-2); }

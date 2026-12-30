@@ -1,0 +1,11 @@
+{
+  "bots": [
+    {
+      "instance": "inst-7f3a",
+      "product": "uploader",
+      "title": "ربات فایل کانال من",
+      "admin_url": "http://192.0.2.7:8081",
+      "admins": [123456789]
+    }
+  ]
+}

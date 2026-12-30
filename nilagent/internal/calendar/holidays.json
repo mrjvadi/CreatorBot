@@ -1,0 +1,34 @@
+{
+  "source": "https://en.wikipedia.org/wiki/Public_holidays_in_Iran",
+  "solar": [
+    {"m": 1, "d": 1, "name": "Nowruz (Iranian New Year)"},
+    {"m": 1, "d": 2, "name": "Nowruz holiday"},
+    {"m": 1, "d": 3, "name": "Nowruz holiday"},
+    {"m": 1, "d": 4, "name": "Nowruz holiday"},
+    {"m": 1, "d": 12, "name": "Islamic Republic Day"},
+    {"m": 1, "d": 13, "name": "Sizdah Bedar (Nature Day)"},
+    {"m": 3, "d": 14, "name": "Anniversary of Khomeini's death"},
+    {"m": 3, "d": 15, "name": "15 Khordad uprising"},
+    {"m": 11, "d": 22, "name": "Anniversary of the 1979 revolution"},
+    {"m": 12, "d": 29, "name": "Oil Nationalization Day"}
+  ],
+  "lunar": [
+    {"m": 1, "d": 9, "name": "Tasua"},
+    {"m": 1, "d": 10, "name": "Ashura"},
+    {"m": 2, "d": 20, "name": "Arbaeen"},
+    {"m": 2, "d": 28, "name": "Death of the Prophet and of Imam Hasan"},
+    {"m": 2, "d": 30, "name": "Martyrdom of Imam Reza (last day of Safar)"},
+    {"m": 3, "d": 8, "name": "Martyrdom of Imam Hasan al-Askari"},
+    {"m": 3, "d": 17, "name": "Birth of the Prophet and of Imam Sadiq"},
+    {"m": 6, "d": 3, "name": "Martyrdom of Fatima"},
+    {"m": 7, "d": 13, "name": "Birth of Imam Ali"},
+    {"m": 7, "d": 27, "name": "Mabath (the Prophet's mission)"},
+    {"m": 8, "d": 15, "name": "Birth of Imam Mahdi"},
+    {"m": 9, "d": 21, "name": "Martyrdom of Imam Ali"},
+    {"m": 10, "d": 1, "name": "Eid al-Fitr"},
+    {"m": 10, "d": 2, "name": "Eid al-Fitr holiday"},
+    {"m": 10, "d": 25, "name": "Martyrdom of Imam Sadiq"},
+    {"m": 12, "d": 10, "name": "Eid al-Adha (Ghorban)"},
+    {"m": 12, "d": 18, "name": "Eid al-Ghadir"}
+  ]
+}

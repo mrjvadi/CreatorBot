@@ -1,0 +1,7 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(nil);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(nil) source(none);
+@source "../components/ui";
+@source "../pages/Dashboard.tsx";
+@source "../pages/admin/Overview.tsx";
+@source "../ui.tsx";

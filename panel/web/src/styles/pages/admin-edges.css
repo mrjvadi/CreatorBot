@@ -1,0 +1,49 @@
+/* Operator edge servers: one card per server and the DNS table. Tokens only. */
+.eg-domain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-block-end: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.eg-domain > svg { inline-size: 20px; block-size: 20px; color: var(--accent); flex: none; }
+.eg-domain-text { flex: 1 1 180px; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.eg-domain-text strong { overflow-wrap: anywhere; }
+
+.eg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: var(--sp-3); align-items: start; }
+.eg-card { display: flex; flex-direction: column; gap: var(--sp-3); min-inline-size: 0; }
+.eg-card.is-not_answering { border-inline-start: 3px solid var(--danger-solid); }
+.eg-card.is-paused, .eg-card.is-draining { border-inline-start: 3px solid var(--warn); }
+.eg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.eg-title { min-inline-size: 0; display: flex; flex-direction: column; }
+.eg-title h2 { margin: 0; font-size: var(--fs-md, 1rem); overflow-wrap: anywhere; }
+.eg-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-3); margin: 0; }
+.eg-facts dt { font-size: var(--fs-sm); color: var(--muted); }
+.eg-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.eg-switches { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-block-start: var(--sp-3); border-block-start: 1px solid var(--line); }
+.eg-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.eg-actions .eg-remove { margin-inline-start: auto; color: var(--danger); }
+.eg-stale { margin: var(--sp-1, 4px) 0 0; padding-inline-start: 1.2em; overflow-wrap: anywhere; }
+
+.eg-cmd { min-inline-size: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+.eg-cmd-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 4px 4px 4px 4px; padding-inline-start: 12px; }
+.eg-cmd pre { margin: 0; max-block-size: 160px; overflow: auto; padding: 0 12px 12px; font-size: 12px; line-height: 1.6; text-align: left; }
+.eg-join { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.eg-join > :first-child { flex: 1; min-inline-size: 0; }
+.eg-join > button { margin-block-start: 26px; }
+.eg-form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.eg-agree { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 44px; }
+
+.eg-records { margin-block-start: var(--sp-3); }
+.eg-records table { inline-size: 100%; border-collapse: collapse; }
+.eg-records th, .eg-records td { text-align: start; padding: 8px 10px 8px 0; border-block-end: 1px solid var(--line); vertical-align: top; }
+.eg-records th { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+.eg-records tr:last-child td { border-block-end: 0; }
+.eg-values { display: flex; flex-direction: column; align-items: flex-start; overflow-wrap: anywhere; }
+
+@media (max-width: 719px) {
+  .eg-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eg-join { flex-direction: column; align-items: stretch; }
+  .eg-join > button { margin-block-start: 0; }
+  .eg-records thead { display: none; }
+  .eg-records table, .eg-records tbody, .eg-records tr, .eg-records td { display: block; }
+  .eg-records tr { padding-block: var(--sp-2); border-block-end: 1px solid var(--line); }
+  .eg-records tr:last-child { border-block-end: 0; }
+  .eg-records td { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 4px 0; border: 0; }
+  .eg-records td::before { content: attr(data-label); color: var(--muted); font-size: var(--fs-sm); flex: none; }
+  .eg-values { align-items: flex-end; min-inline-size: 0; }
+}

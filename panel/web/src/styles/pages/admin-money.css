@@ -1,0 +1,46 @@
+/* Operator money pages: purchases, top-ups, deposits + the shared queue card */
+
+.mn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-1); }
+.mn-bar .searchbox { flex: 1 1 240px; max-width: 420px; }
+.mn-bar .toolbar-count { margin-inline-start: auto; }
+.mn-gap { margin-top: var(--sp-4); }
+.mn-sum { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* queue cards */
+.qc-grid { list-style: none; margin: var(--sp-4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--sp-4); }
+.qc-grid > li { min-width: 0; display: flex; }
+.qc { flex: 1; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-1); }
+.qc-t-warn { border-inline-start: 4px solid var(--warn); }
+.qc-t-accent { border-color: var(--accent); }
+.qc-t-ok { border-inline-start: 4px solid var(--ok); }
+.qc-t-danger { border-inline-start: 4px solid var(--danger); }
+.qc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.qc-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.qc-amount { margin: 0; font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.qc-when { margin-inline-start: auto; }
+.qc-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); margin: 0; padding: var(--sp-3); background: var(--surface-2); border-radius: var(--radius-sm); }
+.qc-facts dt { color: var(--muted); font-size: var(--fs-sm); }
+.qc-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.qc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: auto; padding-top: var(--sp-1); }
+.qc-actions .btn { flex: 1 1 140px; min-height: 44px; justify-content: center; }
+.qc-late { display: flex; align-items: center; gap: var(--sp-2); margin: 0; color: var(--warn); font-size: var(--fs-sm); font-weight: 500; }
+.qc-late svg { width: 16px; height: 16px; flex: none; }
+
+/* three-step progress: start, send, hash */
+.qc-steps { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--muted); }
+.qc-step { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.qc-step + .qc-step::before { content: ''; width: 22px; height: 2px; background: var(--line-strong); border-radius: 2px; }
+.qc-step.qc-done + .qc-step::before { background: var(--ok); }
+.qc-step-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); font-size: var(--fs-xs); font-weight: 700; flex: none; }
+.qc-step-dot svg { width: 13px; height: 13px; stroke-width: 2.5; }
+.qc-current { color: var(--text); font-weight: 600; }
+.qc-current .qc-step-dot { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent); }
+.qc-done { color: var(--text-2); }
+.qc-done .qc-step-dot { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.admin-topups .qc-grid { margin-top: 0; }
+
+/* the refuse action on a queue card is a visible outline button, not a bare red word */
+.qc .btn-danger { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+/* phone cards: a status cell that carries extra chips (held reasons) takes its own line */
+.dt-line1 > .cell-bot { min-inline-size: 0; }
+.dep-asked { display: block; }

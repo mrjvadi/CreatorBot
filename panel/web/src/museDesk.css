@@ -1,0 +1,52 @@
+.muse [hidden]{display:none!important}
+.md-pages,.md-pills{display:flex;flex-wrap:wrap;gap:6px;margin-block:0 18px}
+.md-pages button,.md-pills button{border-radius:10px;padding:8px 14px;background:white;color:#425962;font-weight:600}
+.md-pages button:hover,.md-pills button:hover{background:#e2eeed}
+.md-pages button[aria-pressed=true],.md-pills button[aria-pressed=true]{background:#12645f;color:white}
+.md-inbox{display:grid;grid-template-columns:clamp(245px,27%,340px) minmax(0,1fr);height:clamp(515px,70dvh,950px);box-shadow:0 8px 30px #153d4510}
+.md-rail,.md-room{min-height:0;min-width:0;display:flex;flex-direction:column;position:relative}
+.md-rail{border-left:1px solid #d5e0e0}
+.md-find{display:flex;align-items:center;gap:8px;border-radius:12px;background:#f2f5f6;padding:10px 12px;color:#577077;margin:14px}
+.md-find input{min-width:0;width:100%;border:0;background:transparent;color:inherit}
+.md-pills{margin:0 10px 10px;gap:3px}
+.md-pills button{font-size:13px;border-radius:20px;padding:5px 10px}
+.md-list,.md-log{overflow:auto;overscroll-behavior:contain}
+.md-list button{display:grid;width:100%;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:right;padding:16px 10px;border-top:1px solid #edf1f1;background:white;color:#182f3a}
+.md-list button[aria-pressed=true]{background:#e3f2ef;box-shadow:inset -4px 0 #14766c}
+.md-list button:hover{background:#f0f7f6}
+.md-list small,.md-log blockquote{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-list small,.md-inbox time,.md-room small,.md-room footer{color:#526a73;font-size:12px}
+.md-avatar{background:#c9e6ef;color:#235a73;border-radius:50%;display:grid;place-items:center;height:42px}
+.md-list button:nth-child(even) .md-avatar{background:#e5ddfa;color:#62548d}
+.md-room header,.md-room footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:12px 18px}
+.md-log{flex:1;background-color:#e4efea;background-image:radial-gradient(#82aaa535 1px,transparent 1px);background-size:16px 16px;padding:12px clamp(12px,4%,48px)}
+.md-log article,.muse-chat article p{padding:10px 14px;max-width:84%;width:fit-content;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 3px #18342a25;border-radius:16px 16px 4px 16px;background:white;margin:6px 0 10px auto}
+.md-log article strong{font-size:12px;color:#276289}
+.md-log article.md-nil,.muse-chat article p:last-child{margin-inline-start:auto;margin-inline-end:0;background:#d3f8df;border-radius:16px 16px 16px 4px}
+.md-log article.md-nil strong{color:#056740}
+.md-log blockquote{border-inline-start:3px solid #30926f;background:#aee6c575;margin:4px 0 8px;padding:4px 8px;border-radius:5px;font-size:12px;max-width:42ch}
+.md-log time{display:block;text-align:left;font-size:11px}
+.md-log em{font-size:12px;color:#95420a;margin-inline-start:10px}
+.md-date,.md-down{display:flex;align-items:center;gap:4px;margin:12px auto;width:fit-content;border-radius:24px;padding:3px 14px;color:white;background:#49756d;font-size:12px}
+.md-down{position:absolute;bottom:15%;left:20px}
+.md-empty{padding:28px}
+.md-catalog{padding:24px;overflow-wrap:anywhere}
+.md-catalog h2,.md-catalog aside{display:flex;align-items:center;gap:10px}
+.md-catalog .md-find{margin:16px 0}
+.md-catalog h3,.md-catalog aside{background:#eff6f5;color:#165751;padding:12px;border-radius:10px;margin-top:18px}
+.md-catalog article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:14px;border-bottom:1px solid #e6eeee}
+.md-catalog article span{background:#e3edf6;color:#244e6c;padding:3px 10px;border-radius:10px;max-width:32ch}
+.md-catalog p{grid-column:1/-1;color:#4a606a}
+.muse-chat article{display:flex;flex-direction:column}
+.muse-chat article strong:nth-of-type(2){align-self:flex-end}
+@media(max-width:950px){
+.md-inbox{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);height:80dvh;min-height:580px}
+.md-list{display:flex;max-height:86px}
+.md-list button{min-width:210px;padding:8px}
+.md-find{margin:8px}
+.md-pages button{padding:6px 10px;font-size:13px}
+.md-log blockquote{max-width:40vw}
+.md-catalog{padding:12px}
+.md-catalog article{display:flex;flex-wrap:wrap}
+.md-catalog article p{width:100%}
+}
