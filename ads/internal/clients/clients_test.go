@@ -65,7 +65,7 @@ func TestAnAnswerFromBeforeTheReturnIsRefused(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	cl, err := clients.New(connect(), "ads", "key")
+	cl, err := clients.New(connect(), "ads")
 	if err != nil {
 		t.Fatal(err)
 	}

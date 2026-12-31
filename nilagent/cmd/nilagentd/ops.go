@@ -18,7 +18,7 @@ func operations(cfg config, log *slog.Logger) (*bot.Ops, func()) {
 	if cfg.opsURL == "" || len(cfg.owners) == 0 {
 		return nil, func() {}
 	}
-	conn, err := natsx.Connect(cfg.opsURL, "nilagentd", log, natsx.WithEnvAuth(), natsx.WithTimeout(20*time.Second),
+	conn, err := natsx.Connect(cfg.opsURL, "nilagentd", log, natsx.WithEnvAuth(), natsx.WithEnvIdentity(), natsx.WithTimeout(20*time.Second),
 		natsx.WithNATSOptions(nats.RetryOnFailedConnect(true)))
 	if err != nil {
 		// The error can name the address, never the seed.

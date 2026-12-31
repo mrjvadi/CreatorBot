@@ -102,7 +102,7 @@ func TestAnUncoveredCampaignGetsTheBotsAndTheStandingEventActivatesItOnce(t *tes
 	defer st.Close()
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
 	const secret = "e2e-secret"
-	cl, err := clients.New(adsConn, "ads", auth.ComputeServiceKey(secret, "ads"))
+	cl, err := clients.New(adsConn, "ads")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestAnUncoveredCampaignGetsTheBotsAndTheStandingEventActivatesItOnce(t *tes
 		t.Fatal(err)
 	}
 
-	hub := adsv1.Caller{ServiceID: "panel", ServiceKey: auth.ComputeServiceKey(secret, "panel")}
+	hub := adsv1.Caller{ServiceID: "panel"}
 	settings, err := st.Settings(ctx)
 	if err != nil {
 		t.Fatal(err)

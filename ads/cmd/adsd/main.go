@@ -54,17 +54,17 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer st.Close()
-
-	authorizer := auth.New(cfg.ServiceHMACSecret, cfg.Operators...)
-	if !authorizer.Configured() {
-		log.Error("SERVICE_HMAC_SECRET is not set: every management request will be refused")
+	if err := checkRuntimeRole(ctx, st.Pool()); err != nil {
+		return err
 	}
-	conn, err := natsx.Connect(cfg.NATSURL, "adsd/"+version, log, natsx.WithEnvAuth())
+
+	authorizer := auth.New(cfg.Operators...)
+	conn, err := natsx.Connect(cfg.NATSURL, "adsd/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	cl, err := clients.New(conn, cfg.ServiceID, auth.ComputeServiceKey(cfg.ServiceHMACSecret, cfg.ServiceID))
+	cl, err := clients.New(conn, cfg.ServiceID)
 	if err != nil {
 		return err
 	}

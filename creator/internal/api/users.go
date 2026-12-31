@@ -32,7 +32,7 @@ func validOperatorReason(reason string) bool {
 }
 
 func (a *API) AdminUsers(ctx context.Context, req creatorv1.Page) (creatorv1.AdminUserList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.AdminUserList{}, err
 	}
 	if utf8.RuneCountInString(req.Query) > 100 || strings.ContainsRune(req.Query, 0) {
@@ -49,7 +49,7 @@ func (a *API) AdminUsers(ctx context.Context, req creatorv1.Page) (creatorv1.Adm
 }
 
 func (a *API) AdminUser(ctx context.Context, req creatorv1.AdminUserRequest) (creatorv1.AdminUserDetail, error) {
-	if err := a.nilopsOr(req.Caller, a.operator); err != nil {
+	if err := a.nilopsOr(ctx, req.Caller, a.operator); err != nil {
 		return creatorv1.AdminUserDetail{}, err
 	}
 	if !telegramUserID(req.User) {
@@ -72,7 +72,7 @@ func (a *API) AdminUser(ctx context.Context, req creatorv1.AdminUserRequest) (cr
 
 func (a *API) AdminUserCredit(ctx context.Context, req creatorv1.AdminUserCreditRequest) (creatorv1.AdminUserCreditReply, error) {
 	var out creatorv1.AdminUserCreditReply
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	reason := strings.TrimSpace(req.Reason)
@@ -120,7 +120,7 @@ func (a *API) AdminUserCredit(ctx context.Context, req creatorv1.AdminUserCredit
 
 func (a *API) AdminUserPanel(ctx context.Context, req creatorv1.AdminUserPanelRequest) (creatorv1.AdminUserPanelReply, error) {
 	var out creatorv1.AdminUserPanelReply
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	digest, err := hex.DecodeString(req.Session)
@@ -163,7 +163,7 @@ func (a *API) AdminUserPanel(ctx context.Context, req creatorv1.AdminUserPanelRe
 
 func (a *API) AdminServerPlacement(ctx context.Context, req creatorv1.SetServerPlacement) (creatorv1.ServerPlacement, error) {
 	out := creatorv1.ServerPlacement{}
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	reason := strings.TrimSpace(req.Reason)
@@ -203,7 +203,7 @@ func (a *API) AdminServerPlacement(ctx context.Context, req creatorv1.SetServerP
 
 func (a *API) UserStart(ctx context.Context, req creatorv1.ForUser) (creatorv1.UserStarted, error) {
 	out := creatorv1.UserStarted{}
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	if req.Caller.ServiceID != "creatorbot" && req.Caller.ServiceID != "walletbot" {

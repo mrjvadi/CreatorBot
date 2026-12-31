@@ -30,7 +30,6 @@ services:
     environment:
       POSTGRES_DSN: postgres://postgres:zz@postgres:5432/creator_test?sslmode=disable
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: creator
       OPERATOR_SERVICES: panel
       SETTINGS_KEY: ${SETTINGS_KEY}
@@ -46,7 +45,6 @@ services:
       CAPACITY: "4"
       MEMORY_BUDGET_MB: "768"
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       ALLOWED_CALLERS: creator
       ALLOWED_IMAGES: ${ZZ_PRODUCT_IMAGE}
       DATA_ROOT: ${ZZ_WORK}/data

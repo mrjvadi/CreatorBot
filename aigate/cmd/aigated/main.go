@@ -20,7 +20,6 @@ import (
 	servicev1 "github.com/mrjvadi/platform-contracts/service/v1"
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/products/kit/migrate"
 
 	"github.com/mrjvadi/aigate/internal/api"
@@ -82,7 +81,7 @@ func run(ctx context.Context, cfg config, log *slog.Logger) error {
 		return err
 	}
 	defer st.Close()
-	conn, err := natsx.Connect(cfg.NATSURL, "aigated/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "aigated/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
@@ -102,12 +101,11 @@ func run(ctx context.Context, cfg config, log *slog.Logger) error {
 }
 
 func build(cfg config, st *store.Store, conn *natsx.Conn, log *slog.Logger) *api.Server {
-	key := servicekey.Derive(cfg.HMACSecret, serviceID)
-	wallet := platform.Wallet{Conn: conn, Caller: walletv1.Caller{ServiceID: serviceID, ServiceKey: key}, Revenue: cfg.Revenue}
+	wallet := platform.Wallet{Conn: conn, Caller: walletv1.Caller{ServiceID: serviceID}, Revenue: cfg.Revenue}
 	models := upstream.NewClient(cfg.Upstreams, attemptTimeout, time.Now)
 	svc := chat.New(chat.Deps{
 		Store:    st,
-		Creator:  platform.Creator{Conn: conn, Caller: creatorv1.Caller{ServiceID: serviceID, ServiceKey: key}},
+		Creator:  platform.Creator{Conn: conn, Caller: creatorv1.Caller{ServiceID: serviceID}},
 		Balances: wallet,
 		Keeper: &holds.Keeper{Store: st, Wallet: wallet, Step: cfg.HoldStep, MaxAge: cfg.HoldAge,
 			Now: time.Now, Log: log},

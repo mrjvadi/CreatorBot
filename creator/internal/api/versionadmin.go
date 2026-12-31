@@ -21,13 +21,13 @@ type VersionAdmin interface {
 // asker names who is asking about a bot. The platform-admin claim counts only
 // from an operator service (the panel, which authenticated the person); from
 // any other caller it is ignored, so a bot cannot ask to see dev releases.
-func (a *API) asker(c creatorv1.Caller, user string, platformAdmin bool) store.Asker {
-	return store.Asker{User: user, PlatformAdmin: platformAdmin && a.auth.Operator(c.ServiceID, c.ServiceKey)}
+func (a *API) asker(ctx context.Context, c creatorv1.Caller, user string, platformAdmin bool) store.Asker {
+	return store.Asker{User: user, PlatformAdmin: platformAdmin && a.auth.Operator(ctx, c.ServiceID)}
 }
 
 // AdminVersionState answers svc.v1.creator.admin.version.state.
 func (a *API) AdminVersionState(ctx context.Context, req creatorv1.SetVersionState) (creatorv1.VersionChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionChanged{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -43,7 +43,7 @@ func (a *API) AdminVersionState(ctx context.Context, req creatorv1.SetVersionSta
 
 // AdminVersionLabel answers svc.v1.creator.admin.version.label.
 func (a *API) AdminVersionLabel(ctx context.Context, req creatorv1.SetVersionLabel) (creatorv1.VersionChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionChanged{}, err
 	}
 	req.Label = strings.TrimSpace(req.Label)
@@ -59,7 +59,7 @@ func (a *API) AdminVersionLabel(ctx context.Context, req creatorv1.SetVersionLab
 
 // AdminVersionDelete answers svc.v1.creator.admin.version.delete.
 func (a *API) AdminVersionDelete(ctx context.Context, req creatorv1.DeleteVersion) (creatorv1.VersionChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionChanged{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -75,7 +75,7 @@ func (a *API) AdminVersionDelete(ctx context.Context, req creatorv1.DeleteVersio
 
 // AdminPlanVersion answers svc.v1.creator.admin.plan.version.
 func (a *API) AdminPlanVersion(ctx context.Context, req creatorv1.MovePlanVersion) (creatorv1.VersionChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionChanged{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -91,7 +91,7 @@ func (a *API) AdminPlanVersion(ctx context.Context, req creatorv1.MovePlanVersio
 
 // AdminVersionKind answers svc.v1.creator.admin.version.kind.
 func (a *API) AdminVersionKind(ctx context.Context, req creatorv1.SetVersionKind) (creatorv1.VersionChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionChanged{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -107,7 +107,7 @@ func (a *API) AdminVersionKind(ctx context.Context, req creatorv1.SetVersionKind
 
 // AdminAutoFixes answers svc.v1.creator.admin.product.autofixes.
 func (a *API) AdminAutoFixes(ctx context.Context, req creatorv1.SetAutoFixes) (creatorv1.AutoFixesChanged, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.AutoFixesChanged{}, err
 	}
 	if err := req.Validate(); err != nil {

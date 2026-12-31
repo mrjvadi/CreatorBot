@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/mrjvadi/wallet/internal/ledger"
-	"github.com/mrjvadi/wallet/internal/payapi"
 )
 
 // Which system accounts may go negative is a money decision, so it is pinned:
@@ -15,7 +14,7 @@ import (
 func TestOnlyTheOutsideWorldAndTheTreasuryMayGoNegative(t *testing.T) {
 	allowed := map[ledger.AccountID]bool{
 		"chain:ton":              true,
-		payapi.IssuanceAccount:   true,
+		issuanceAccount:          true,
 		"system:treasury:CREDIT": true,
 		"system:treasury:TON":    true,
 	}

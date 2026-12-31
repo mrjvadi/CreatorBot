@@ -39,22 +39,21 @@ type Member interface {
 type NATS struct {
 	conn      *natsx.Conn
 	serviceID string
-	key       string
 }
 
 // New builds the clients.
-func New(conn *natsx.Conn, serviceID, serviceKey string) (*NATS, error) {
-	if conn == nil || serviceID == "" || serviceKey == "" {
-		return nil, fmt.Errorf("clients: a connection, service id and key are required")
+func New(conn *natsx.Conn, serviceID string) (*NATS, error) {
+	if conn == nil || serviceID == "" {
+		return nil, fmt.Errorf("clients: a connection and service id are required")
 	}
-	return &NATS{conn: conn, serviceID: serviceID, key: serviceKey}, nil
+	return &NATS{conn: conn, serviceID: serviceID}, nil
 }
 
 // Instance asks creator, as an operator: the ads service must be listed in
 // creator's OPERATOR_SERVICES, because it asks about bots it does not own.
 func (n *NATS) Instance(ctx context.Context, instance string) (creatorv1.Instance, error) {
 	return natsx.Request[creatorv1.InstanceRequest, creatorv1.Instance](ctx, n.conn, creatorv1.SubjInstance,
-		creatorv1.InstanceRequest{Caller: creatorv1.Caller{ServiceID: n.serviceID, ServiceKey: n.key}, Instance: instance})
+		creatorv1.InstanceRequest{Caller: creatorv1.Caller{ServiceID: n.serviceID}, Instance: instance})
 }
 
 // Transfer pays.
@@ -68,7 +67,7 @@ func (n *NATS) Transfer(ctx context.Context, key, from, to string, amount moneyv
 		return err
 	}
 	req := walletv1.TransferRequest{
-		Caller: walletv1.Caller{ServiceID: n.serviceID, ServiceKey: n.key}, IdempotencyKey: key,
+		Caller: walletv1.Caller{ServiceID: n.serviceID}, IdempotencyKey: key,
 		From: fromP, To: toP, Amount: amount, Reason: reason,
 	}
 	if err := req.Validate(); err != nil {
@@ -85,7 +84,7 @@ func (n *NATS) Balance(ctx context.Context, who string) (walletv1.BalanceReply, 
 		return walletv1.BalanceReply{}, err
 	}
 	return natsx.Request[walletv1.BalanceRequest, walletv1.BalanceReply](ctx, n.conn, walletv1.SubjBalance,
-		walletv1.BalanceRequest{Caller: walletv1.Caller{ServiceID: n.serviceID, ServiceKey: n.key}, Party: p})
+		walletv1.BalanceRequest{Caller: walletv1.Caller{ServiceID: n.serviceID}, Party: p})
 }
 
 // IsMember asks the member-bot. An unverifiable answer is an error: the

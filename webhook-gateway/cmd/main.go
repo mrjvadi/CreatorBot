@@ -13,7 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
-	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/pkg/config"
 	"github.com/mrjvadi/creatorbot/shared/pkg/logger"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
@@ -23,9 +22,8 @@ import (
 )
 
 type Config struct {
-	Port              int    `mapstructure:"PORT"`
-	InternalKey       string `mapstructure:"INTERNAL_KEY"`
-	ServiceHMACSecret string `mapstructure:"SERVICE_HMAC_SECRET"`
+	Port        int    `mapstructure:"PORT"`
+	InternalKey string `mapstructure:"INTERNAL_KEY"`
 
 	NatsURL  string `mapstructure:"NATS_URL"`
 	NatsUser string `mapstructure:"NATS_USERNAME"`
@@ -48,9 +46,6 @@ func main() {
 	}
 	if cfg.InternalKey == "" {
 		log.Fatal("INTERNAL_KEY is required", ports.F("hint", "set INTERNAL_KEY in .env"))
-	}
-	if cfg.ServiceHMACSecret == "" {
-		log.Fatal("SERVICE_HMAC_SECRET is required for gateway control messages")
 	}
 
 	// ── NATS ─────────────────────────────────────────────
@@ -98,18 +93,15 @@ func main() {
 			NATSSubject string `json:"nats_subject"`
 			Type        string `json:"type"`
 			ServiceID   string `json:"service_id"`
-			ServiceKey  string `json:"service_key"`
 		}
 		if err := unmarshalJSON(data, &req); err != nil || req.Token == "" {
 			return
 		}
-		// اگر HMAC تنظیم شده، ارسال‌کننده باید اثبات کند که secret را می‌داند
-		if cfg.ServiceHMACSecret != "" {
-			if !auth.ValidateServiceKey(cfg.ServiceHMACSecret, req.ServiceID, req.ServiceKey) {
-				log.Warn("gateway.register: invalid service key — ignoring",
-					ports.F("service_id", req.ServiceID))
-				return
-			}
+		// The transport verified the signer and that service_id matches it;
+		// only the managers may register a bot.
+		if req.ServiceID != "botmanager" && req.ServiceID != "apimanager" {
+			log.Warn("gateway.register: caller not allowed", ports.F("service_id", req.ServiceID))
+			return
 		}
 		reg.Register(&registry.BotEntry{
 			Token:       req.Token,
@@ -124,15 +116,14 @@ func main() {
 
 	nc.Subscribe("gateway.unregister", func(data []byte) {
 		var req struct {
-			Token      string `json:"token"`
-			ServiceID  string `json:"service_id"`
-			ServiceKey string `json:"service_key"`
+			Token     string `json:"token"`
+			ServiceID string `json:"service_id"`
 		}
 		if err := unmarshalJSON(data, &req); err != nil || req.Token == "" {
 			return
 		}
-		if !auth.ValidateServiceKey(cfg.ServiceHMACSecret, req.ServiceID, req.ServiceKey) {
-			log.Warn("gateway.unregister: invalid service key — ignoring", ports.F("service_id", req.ServiceID))
+		if req.ServiceID != "botmanager" && req.ServiceID != "apimanager" {
+			log.Warn("gateway.unregister: caller not allowed", ports.F("service_id", req.ServiceID))
 			return
 		}
 		reg.Unregister(req.Token)

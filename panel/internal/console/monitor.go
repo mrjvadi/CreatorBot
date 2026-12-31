@@ -62,7 +62,7 @@ func checkPage(limit, offset int) error {
 
 // monitorCaller is the hub's identity the way monitord's contract spells it.
 func (c *Client) monitorCaller() agentv1.Caller {
-	return agentv1.Caller{ServiceID: c.caller.ServiceID, ServiceKey: c.caller.ServiceKey}
+	return agentv1.Caller{ServiceID: c.caller.ServiceID}
 }
 
 func (c *Client) MonitorOverview(ctx context.Context) (monitorv1.Overview, error) {

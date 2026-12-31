@@ -152,7 +152,7 @@ func setup(t *testing.T) *rig {
 		Revenue: "system:revenue", BotsDomain: "examplebots.com", DomainSalt: []byte("salt"), DomainProducts: domains.Products{"uploader"},
 	}, quiet())
 	must(err)
-	az := auth.New("secret", "panel").WithEdge("edge")
+	az := auth.New("panel").WithEdge("edge")
 	r.api, err = api.New(s, r.runner, r.wallet, az, clock, api.Config{Treasury: "system:treasury"}, quiet())
 	must(err)
 	r.dns, r.reconf = newFakeDNS(), &fakeReconf{}
@@ -160,9 +160,9 @@ func setup(t *testing.T) *rig {
 		r.reconf, clock, domains.Config{BotsDomain: "examplebots.com", PanelDomain: "panel.example.com", Products: domains.Products{"uploader"}}, quiet())
 	must(err)
 	r.api.WithDomains(dsvc)
-	r.edge = creatorv1.Caller{ServiceID: "edge", ServiceKey: auth.ComputeServiceKey("secret", "edge")}
-	r.hub = creatorv1.Caller{ServiceID: "panel", ServiceKey: auth.ComputeServiceKey("secret", "panel")}
-	r.ads = creatorv1.Caller{ServiceID: "ads", ServiceKey: auth.ComputeServiceKey("secret", "ads")}
+	r.edge = creatorv1.Caller{ServiceID: "edge"}
+	r.hub = creatorv1.Caller{ServiceID: "panel"}
+	r.ads = creatorv1.Caller{ServiceID: "ads"}
 	return r
 }
 
@@ -194,7 +194,7 @@ func TestCatalogIsTheShopWindow(t *testing.T) {
 	if !free.Free || free.PlatformSlots != 1 || free.Price.Minor != 0 || free.Version != "1.0.0" {
 		t.Fatalf("free plan: %+v", free)
 	}
-	if _, err := r.api.Catalog(context.Background(), creatorv1.CatalogRequest{Caller: creatorv1.Caller{ServiceID: "panel", ServiceKey: "nope"}}); err == nil {
+	if _, err := r.api.Catalog(context.Background(), creatorv1.CatalogRequest{Caller: creatorv1.Caller{ServiceID: "panel"}}); err == nil {
 		t.Fatal("a wrong key read the catalogue")
 	}
 }

@@ -62,7 +62,7 @@ minutes, memory only) it gets the same answer; otherwise `answer_unavailable` (c
 |---|---|
 | `AIGATE_DSN` | own Postgres database (required; migrated at start) |
 | `NATS_URL` plus the NKey variables of the `aigate` role's env file | |
-| `SERVICE_HMAC_SECRET` or `SERVICE_HMAC_SECRET_FILE` | the platform master secret; aigate's service id is `aigate` |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` or `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)_FILE` | the platform master secret; aigate's service id is `aigate` |
 | `AIGATE_UPSTREAMS_FILE` | JSON file, mode 0600 or stricter (required) |
 | `REVENUE_ACCOUNT` | capture destination, default `system:revenue` |
 | `AIGATE_HOLD_STEP_NANO` | default `100000000` (0.1 TON) |

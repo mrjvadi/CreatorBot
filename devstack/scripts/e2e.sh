@@ -3,7 +3,6 @@
 source "$(dirname "$0")/common.sh"
 cd "$DEV"
 CGO_ENABLED=0 go build -o bin/e2e ./cmd/e2e
-export SERVICE_HMAC_SECRET="$(get_kv SERVICE_HMAC_SECRET)"
 export ARTIFACT_REF="$(get_kv ARTIFACT_REF)"
 export WEBPROBE_REF="$(get_kv WEBPROBE_REF)"
 export FAKETON_URL="http://127.0.0.1:$(get_kv FAKETON_PORT)"

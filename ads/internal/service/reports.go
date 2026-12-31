@@ -41,11 +41,11 @@ func (s *Service) reportRun(ctx context.Context, caller adsv1.Caller, user, id s
 	fail := func(err error) (store.ReportRun, store.Campaign, viewer, error) {
 		return store.ReportRun{}, store.Campaign{}, 0, err
 	}
-	if err := s.service(caller); err != nil {
+	if err := s.service(ctx, caller); err != nil {
 		return fail(err)
 	}
 	if user == "" && !shared {
-		if err := s.operator(caller); err != nil {
+		if err := s.operator(ctx, caller); err != nil {
 			return fail(err)
 		}
 	}
@@ -84,14 +84,14 @@ func (s *Service) reportRun(ctx context.Context, caller adsv1.Caller, user, id s
 // Reports answers svc.v1.ads.report.list.
 func (s *Service) Reports(ctx context.Context, req adsv1.ReportsRequest) (adsv1.ReportList, error) {
 	none := adsv1.ReportList{Items: []adsv1.ReportRow{}}
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return none, err
 	}
 	f := store.RunFilter{Only: req.Campaign, Query: strings.TrimSpace(req.Query), Offset: max(req.Offset, 0), Limit: adsv1.ReportPageSize}
 	var err error
 	switch {
 	case req.User == "":
-		if err := s.operator(req.Caller); err != nil {
+		if err := s.operator(ctx, req.Caller); err != nil {
 			return none, err
 		}
 		f.Instance = req.Instance
@@ -385,7 +385,7 @@ func (s *Service) fillPost(ctx context.Context, out *adsv1.Report, c store.Campa
 // ReportUsers answers svc.v1.ads.report.users: operators only.
 func (s *Service) ReportUsers(ctx context.Context, req adsv1.ReportUsersRequest) (adsv1.ReportUsers, error) {
 	none := adsv1.ReportUsers{Items: []adsv1.ReportStay{}}
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return none, err
 	}
 	run, c, _, err := s.reportRun(ctx, req.Caller, "", req.ID, false)
@@ -590,7 +590,7 @@ func (s *Service) OnEnded(fn func(ctx context.Context, advertiser, title, reason
 
 // ReportSections answers svc.v1.ads.report.sections: operators only.
 func (s *Service) ReportSections(ctx context.Context, req adsv1.AdminRequest) (adsv1.ReportSections, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.ReportSections{Hidden: []string{}}, err
 	}
 	hidden, err := s.store.HiddenSections(ctx)
@@ -602,7 +602,7 @@ func (s *Service) ReportSections(ctx context.Context, req adsv1.AdminRequest) (a
 
 // SaveReportSections answers svc.v1.ads.report.sections.save.
 func (s *Service) SaveReportSections(ctx context.Context, req adsv1.SaveReportSections) (adsv1.ReportSections, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.ReportSections{Hidden: []string{}}, err
 	}
 	if err := req.Validate(); err != nil {

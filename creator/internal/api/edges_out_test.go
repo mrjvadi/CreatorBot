@@ -10,7 +10,6 @@ import (
 	agentv1 "github.com/mrjvadi/platform-contracts/agent/v1"
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
 
-	"github.com/mrjvadi/creator/internal/auth"
 	"github.com/mrjvadi/creator/internal/domains"
 	"github.com/mrjvadi/creator/internal/edges"
 	"github.com/mrjvadi/creator/internal/outgoing"
@@ -89,7 +88,7 @@ func TestTheMonitorReadsWhatIsWrongWithTheEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.api.WithEdges(svc)
-	monitor := creatorv1.Caller{ServiceID: "monitor", ServiceKey: auth.ComputeServiceKey("secret", "monitor")}
+	monitor := creatorv1.Caller{ServiceID: "monitor"}
 	health := func() creatorv1.EdgeHealth {
 		t.Helper()
 		h, err := r.api.EdgeHealth(ctx, creatorv1.AdminRequest{Caller: monitor})
@@ -98,7 +97,7 @@ func TestTheMonitorReadsWhatIsWrongWithTheEdges(t *testing.T) {
 		}
 		return h
 	}
-	for _, c := range []creatorv1.Caller{r.edge, r.ads, {ServiceID: "monitor", ServiceKey: "nope"}} {
+	for _, c := range []creatorv1.Caller{r.edge, r.ads, {ServiceID: "monitor"}} {
 		if _, err := r.api.EdgeHealth(ctx, creatorv1.AdminRequest{Caller: c}); err == nil {
 			t.Fatalf("%s read the edges' health", c.ServiceID)
 		}

@@ -382,14 +382,14 @@ func (s *Service) sharedJoin(ctx context.Context, e publisherv1.Join) error {
 // SetCampaignLink answers svc.v1.ads.campaign.link: the advertiser's own
 // shared link, or empty to let the system make the campaign's one link.
 func (s *Service) SetCampaignLink(ctx context.Context, req adsv1.SetCampaignLink) (adsv1.Campaign, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Campaign{}, err
 	}
 	if err := req.Validate(); err != nil {
 		return adsv1.Campaign{}, fault(CodeInvalidArgument, "%v", err)
 	}
 	if req.User == "" {
-		if err := s.operator(req.Caller); err != nil {
+		if err := s.operator(ctx, req.Caller); err != nil {
 			return adsv1.Campaign{}, err
 		}
 	}

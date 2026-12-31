@@ -61,8 +61,8 @@ type Client struct {
 // standing between a NATS client and the ability to move balances; a client
 // that started up without one and discovered it at the first payment would be
 // finding out at the worst possible moment (G-32).
-func New(conn *natsx.Conn, serviceID, serviceKey string) (*Client, error) {
-	caller := walletv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}
+func New(conn *natsx.Conn, serviceID string) (*Client, error) {
+	caller := walletv1.Caller{ServiceID: serviceID}
 	if err := caller.Validate(); err != nil {
 		return nil, fmt.Errorf("payclient: %w", err)
 	}

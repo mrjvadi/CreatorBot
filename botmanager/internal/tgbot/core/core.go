@@ -20,11 +20,10 @@ import (
 	"github.com/mrjvadi/creatorbot/shared/licenseclient"
 	"github.com/mrjvadi/creatorbot/shared/models"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared/protocol"
-	"github.com/mrjvadi/creatorbot/shared/store"
-	"github.com/mrjvadi/creatorbot/shared/ton"
 	natsadapter "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/store"
+	"github.com/mrjvadi/creatorbot/shared/ton"
 )
 
 // Deps همه‌ی وابستگی‌های مشترک + helperهای پایه.
@@ -94,13 +93,13 @@ func (d *Deps) TxStatusAlert(ctx context.Context, uid int64, r *natspayclient.In
 	switch {
 	case r == nil:
 		text = d.T(ctx, uid, i18n.KeyTxCheckFailed)
-	case r.Status == protocol.InvoiceStatusPaid:
+	case r.Status == "paid":
 		text = d.T(ctx, uid, i18n.KeyTxPaid)
-	case r.Status == protocol.InvoiceStatusPartial:
+	case r.Status == "partial":
 		text = d.T(ctx, uid, i18n.KeyTxPartial, r.PaidTON, r.AmountTON)
-	case r.Status == protocol.InvoiceStatusExpired:
+	case r.Status == "expired":
 		text = d.T(ctx, uid, i18n.KeyTxExpired)
-	case r.Status == protocol.InvoiceStatusNotFound:
+	case r.Status == "not_found":
 		text = d.T(ctx, uid, i18n.KeyTxNotFound)
 	default: // pending یا نامشخص
 		text = d.T(ctx, uid, i18n.KeyTxPending)

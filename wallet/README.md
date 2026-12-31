@@ -100,7 +100,7 @@ Front endِ بدون state: بدون Postgres؛ فقط NATS (به `walletd` و `
 
 | env | |
 |---|---|
-| `BOT_TOKEN`، `NATS_URL`، `REDIS_URL`، `SERVICE_HMAC_SECRET` | الزامی؛ نبودنشان = بالا نیامدن |
+| `BOT_TOKEN`، `NATS_URL`، `REDIS_URL`، `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | الزامی؛ نبودنشان = بالا نیامدن |
 | `NATS_NKEY_SEED` / `NATS_NKEY_SEED_FILE`، `NATS_INBOX_PREFIX` | احرازِ NATS (نقش `walletbot`) |
 | `SERVICE_ID` | پیش‌فرض `walletbot` (walletd فقط همین را برای p2p/withdraw می‌پذیرد) |
 | `TON_DEPOSIT_ADDRESS` | همان مقدارِ creator؛ خالی = دکمهٔ شارژ می‌گوید فعال نیست |

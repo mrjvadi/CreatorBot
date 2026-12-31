@@ -104,8 +104,8 @@ func (d *Daemon) summary(name string) tgagentv1.AccountSummary {
 	return s
 }
 
-func (d *Daemon) adminAccounts(_ context.Context, r tgagentv1.AccountsRequest) (tgagentv1.AccountsReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminAccounts(ctx context.Context, r tgagentv1.AccountsRequest) (tgagentv1.AccountsReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.AccountsReply{}, e
 	}
 	names, err := d.cfg.Store.List()
@@ -127,8 +127,8 @@ func (d *Daemon) existing(name string) (home.Home, *errorsv1.Error) {
 	return h, nil
 }
 
-func (d *Daemon) adminAccount(_ context.Context, r tgagentv1.AccountRequest) (tgagentv1.AccountReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminAccount(ctx context.Context, r tgagentv1.AccountRequest) (tgagentv1.AccountReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.AccountReply{}, e
 	}
 	if r.Validate() != nil {
@@ -143,7 +143,7 @@ func (d *Daemon) adminAccount(_ context.Context, r tgagentv1.AccountRequest) (tg
 }
 
 func (d *Daemon) adminTest(ctx context.Context, r tgagentv1.AccountRequest) (tgagentv1.TestReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.TestReply{}, e
 	}
 	if r.Validate() != nil {
@@ -186,7 +186,7 @@ func (d *Daemon) adminTest(ctx context.Context, r tgagentv1.AccountRequest) (tga
 }
 
 func (d *Daemon) adminRemove(ctx context.Context, r tgagentv1.RemoveRequest) (tgagentv1.RemoveReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.RemoveReply{}, e
 	}
 	if r.Validate() != nil {
@@ -290,8 +290,8 @@ func toContractPolicy(p policy.Policy) tgagentv1.Policy {
 	return tgagentv1.Policy{WriteAllow: allow, Callers: callers, MaxNewRecipientsPerDay: p.MaxRecipients(), FloodWaitCapSeconds: p.FloodCapSeconds()}
 }
 
-func (d *Daemon) adminPolicyGet(_ context.Context, r tgagentv1.AccountRequest) (tgagentv1.PolicyGetReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminPolicyGet(ctx context.Context, r tgagentv1.AccountRequest) (tgagentv1.PolicyGetReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.PolicyGetReply{}, e
 	}
 	if r.Validate() != nil {
@@ -325,8 +325,8 @@ func (d *Daemon) adminPolicyGet(_ context.Context, r tgagentv1.AccountRequest) (
 	return rep, nil
 }
 
-func (d *Daemon) adminPolicySet(_ context.Context, r tgagentv1.PolicySetRequest) (tgagentv1.PolicyGetReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminPolicySet(ctx context.Context, r tgagentv1.PolicySetRequest) (tgagentv1.PolicyGetReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.PolicyGetReply{}, e
 	}
 	if r.Validate() != nil {
@@ -372,8 +372,8 @@ func (d *Daemon) adminPolicySet(_ context.Context, r tgagentv1.PolicySetRequest)
 
 // ── audit ──────────────────────────────────────────────────────────────────
 
-func (d *Daemon) adminAuditPage(_ context.Context, r tgagentv1.AuditRequest) (tgagentv1.AuditReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminAuditPage(ctx context.Context, r tgagentv1.AuditRequest) (tgagentv1.AuditReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.AuditReply{}, e
 	}
 	if r.Validate() != nil {
@@ -491,7 +491,7 @@ func (d *Daemon) flowName(id string) (string, *errorsv1.Error) {
 }
 
 func (d *Daemon) loginStart(ctx context.Context, r tgagentv1.LoginStartRequest) (tgagentv1.LoginReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.LoginReply{}, e
 	}
 	if r.Validate() != nil {
@@ -533,7 +533,7 @@ func (d *Daemon) loginStart(ctx context.Context, r tgagentv1.LoginStartRequest) 
 }
 
 func (d *Daemon) step(a tgagentv1.Admin, flowID string, do func(name string) (login.Status, error)) (tgagentv1.LoginReply, *errorsv1.Error) {
-	if e := d.authAdmin(a); e != nil {
+	if e := d.authAdmin(ctx, a); e != nil {
 		return tgagentv1.LoginReply{}, e
 	}
 	name, e := d.flowName(flowID)
@@ -588,8 +588,8 @@ func (d *Daemon) loginQR(ctx context.Context, r tgagentv1.LoginStepRequest) (tga
 	})
 }
 
-func (d *Daemon) loginCancel(_ context.Context, r tgagentv1.LoginStepRequest) (tgagentv1.LoginReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) loginCancel(ctx context.Context, r tgagentv1.LoginStepRequest) (tgagentv1.LoginReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.LoginReply{}, e
 	}
 	name, e := d.flowName(r.FlowID)

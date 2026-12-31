@@ -24,6 +24,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 )
 
 // DefaultTimeout bounds a request that arrives with no deadline of its own.
@@ -38,6 +39,13 @@ type Conn struct {
 	nc      *nats.Conn
 	log     *slog.Logger
 	timeout time.Duration
+
+	// signer and registry are this process's per-service or per-instance
+	// identity and the public keys it trusts (identity.go). replay remembers
+	// delivered nonces so a captured envelope cannot be sent twice.
+	signer   *identity.Signer
+	registry identity.Registry
+	replay   *identity.ReplayCache
 
 	// dialOpts and setupErr only matter to Connect: they shape the dial, which
 	// has already happened by the time New wraps a ready connection.
@@ -152,10 +160,28 @@ func (c *Conn) Publish(_ context.Context, subject string, payload any) error {
 	if err != nil {
 		return fmt.Errorf("natsx: marshal %s: %w", subject, err)
 	}
+	if data, err = c.sign(subject, data); err != nil {
+		return err
+	}
 	if err := c.nc.Publish(subject, data); err != nil {
 		return fmt.Errorf("natsx: publish %s: %w", subject, err)
 	}
 	return nil
+}
+
+// Subscribe receives verified events: an unsigned, forged, replayed or
+// mis-claimed delivery never reaches the handler, and the verified signer
+// is in the handler context (LAW-SECCLOSE-01/02).
+func (c *Conn) Subscribe(subject string, h func(ctx context.Context, body []byte)) error {
+	_, err := c.nc.Subscribe(subject, func(msg *nats.Msg) {
+		ctx, body, err := c.VerifyDelivery(context.Background(), msg.Subject, msg.Data)
+		if err != nil {
+			c.log.Warn("natsx: refused event", "subject", msg.Subject, "err", err)
+			return
+		}
+		h(ctx, body)
+	})
+	return err
 }
 
 // ── answering ──────────────────────────────────────────────────────────────
@@ -177,7 +203,15 @@ func (c *Conn) QueueRespond(subject, queue string, h Handler) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 
-		reply, err := h(ctx, msg.Data)
+		body, signer, err := c.verify(subject, msg.Data)
+		if err != nil {
+			// Unsigned, forged, replayed or mis-claimed: the handler never
+			// runs and the refusal says nothing about which check failed.
+			c.log.Warn("delivery refused", "subject", subject, "err", err)
+			c.respond(msg, errorsv1.Fail[struct{}](errorsv1.New(errorsv1.CodeUnauthenticated, "unauthenticated")))
+			return
+		}
+		reply, err := h(signerContext(ctx, signer), body)
 		if err != nil {
 			c.log.Error("handler failed", "subject", subject, "err", err)
 			c.respond(msg, errorsv1.Fail[struct{}](errorsv1.New(errorsv1.CodeInternal, "internal error")))
@@ -210,6 +244,10 @@ func (c *Conn) respond(msg *nats.Msg, payload any) {
 		c.log.Error("marshal reply", "subject", msg.Subject, "err", err)
 		return
 	}
+	if data, err = c.sign(identity.ReplySubject(msg.Subject), data); err != nil {
+		c.log.Error("sign reply", "subject", msg.Subject, "err", err)
+		return
+	}
 	if err := msg.Respond(data); err != nil {
 		c.log.Error("respond", "subject", msg.Subject, "err", err)
 	}
@@ -239,12 +277,38 @@ func (c *Conn) respond(msg *nats.Msg, payload any) {
 // Collapsing these two into one "the call failed" is how a caller ends up
 // either retrying a charge that already went through, or refusing to retry one
 // that never left the building.
+// RequestRaw is Request for callers that already hold the encoded body:
+// the delivery is signed and the reply verified the same way.
+func (c *Conn) RequestRaw(ctx context.Context, subject string, data []byte) ([]byte, error) {
+	signed, err := c.sign(subject, data)
+	if err != nil {
+		return nil, err
+	}
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.timeout)
+		defer cancel()
+	}
+	msg, err := c.nc.RequestWithContext(ctx, subject, signed)
+	if err != nil {
+		return nil, err
+	}
+	replyData, _, err := c.verify(identity.ReplySubject(subject), msg.Data)
+	if err != nil {
+		return nil, errorsv1.Wrap(errorsv1.CodeUnauthenticated, "reply from "+subject+" refused", err)
+	}
+	return replyData, nil
+}
+
 func Request[Req any, Res any](ctx context.Context, c *Conn, subject string, req Req) (Res, error) {
 	var zero Res
 
 	data, err := json.Marshal(req)
 	if err != nil {
 		return zero, fmt.Errorf("natsx: marshal %s: %w", subject, err)
+	}
+	if data, err = c.sign(subject, data); err != nil {
+		return zero, err
 	}
 
 	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
@@ -257,6 +321,11 @@ func Request[Req any, Res any](ctx context.Context, c *Conn, subject string, req
 	if err != nil {
 		return zero, transportError(subject, err)
 	}
+	replyData, _, err := c.verify(identity.ReplySubject(subject), msg.Data)
+	if err != nil {
+		return zero, errorsv1.Wrap(errorsv1.CodeUnauthenticated, "reply from "+subject+" refused", err)
+	}
+	msg.Data = replyData
 
 	var reply errorsv1.Reply[Res]
 	if err := json.Unmarshal(msg.Data, &reply); err != nil {

@@ -72,7 +72,7 @@ DeployJob, AuditLog`). Migration با `pg.Conn().AutoMigrate(models.AllModels().
 - ربات تلگرام اختصاصی برای نمایش موجودی/تاریخچه/درخواست برداشت به‌خودِ کاربر.
 - اعلان فوری push به کاربر هنگام واریز تأییدشده.
 - API کامل NATS request/reply برای بقیه‌ی سرویس‌ها (`pay.balance/authorize/deduct/credit/transfer/invoice.create/invoice.status`).
-- (۲۰۲۶-۰۷-۰۲) احراز هویت واقعی سرویس با HMAC (`SERVICE_HMAC_SECRET`)، اعتبارسنجی مبلغ (مثبت/متناهی/سقف‌دار)، و idempotency روی کسر — قبلاً هیچ‌کدام واقعی نبودند (رجوع بخش ۵).
+- (۲۰۲۶-۰۷-۰۲) احراز هویت واقعی سرویس با HMAC (`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`)، اعتبارسنجی مبلغ (مثبت/متناهی/سقف‌دار)، و idempotency روی کسر — قبلاً هیچ‌کدام واقعی نبودند (رجوع بخش ۵).
 
 ### ۳.۲ botmanager — ربات فروش اصلی
 - ثبت‌نام خودکار کاربر با نقش (`user`/`admin`/`owner`).
@@ -210,7 +210,7 @@ DeployJob, AuditLog`). Migration با `pg.Conn().AutoMigrate(models.AllModels().
 ### Request/Reply
 | Subject | مسئول پاسخ | کاربرد |
 |---|---|---|
-| `pay.balance`, `pay.authorize`, `pay.deduct`, `pay.credit`, `pay.transfer`, `pay.invoice.create`, `pay.invoice.status` | botpay | همه‌ی عملیات پولی؛ auth با `ServiceID`+`ServiceKey` (HMAC از `SERVICE_HMAC_SECRET`) |
+| `pay.balance`, `pay.authorize`, `pay.deduct`, `pay.credit`, `pay.transfer`, `pay.invoice.create`, `pay.invoice.status` | botpay | همه‌ی عملیات پولی؛ auth با `ServiceID`+`ServiceKey` (HMAC از `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`) |
 | `license.issue`, `license.verify`, `license.revoke` | license-service | صدور/چک/ابطال لایسنس؛ issue/revoke فقط با ServiceKey، verify با تطبیق خودِ توکن |
 | `member.check` | member-bot | چک عضویت کانال، با کش |
 
@@ -238,7 +238,7 @@ DeployJob, AuditLog`). Migration با `pg.Conn().AutoMigrate(models.AllModels().
 - **تأیید شد، دست نزن**: `TelegramAuth` در apimanager از قبل درست امضای HMAC ویجت لاگین را چک می‌کند
   (`verifyTelegramAuth`, fail-closed، expiry). یک گزارش قدیمی‌تر این را اشتباهاً «ناامن» خوانده بود.
 - **الگوی auth سرویس‌به‌سرویس** که در همین جلسه برای رفع یک باگ critical در `botpay` ساخته شد
-  (`shared/pkg/auth.ComputeServiceKey`/`ValidateServiceKey`, env `SERVICE_HMAC_SECRET`) الان الگوی
+  (`shared/pkg/auth.ComputeServiceKey`/`ValidateServiceKey`, env `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`) الان الگوی
   استانداردِ پلتفرم است — هر subject پولی/حساس جدید باید همین را استفاده کند.
 - **ضعف ریشه‌ای هنوز باز**: NATS هیچ ACL سطح-subject ندارد — همه‌ی سرویس‌ها یک `NATS_USERNAME`/
   `NATS_PASSWORD` مشترک دارند. رفع کامل یعنی تنظیم accounts/permissions واقعی NATS.

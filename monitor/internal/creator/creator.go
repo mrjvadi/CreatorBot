@@ -42,7 +42,7 @@ type Client struct {
 }
 
 func (c Client) caller() creatorv1.Caller {
-	return creatorv1.Caller{ServiceID: c.Caller.ServiceID, ServiceKey: c.Caller.ServiceKey}
+	return creatorv1.Caller{ServiceID: c.Caller.ServiceID}
 }
 
 // Bots returns a person's bots.

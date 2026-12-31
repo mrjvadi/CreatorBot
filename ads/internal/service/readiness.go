@@ -212,14 +212,14 @@ func (s *Service) OnStandingChanged(ctx context.Context, chat int64) {
 // Readiness answers svc.v1.ads.campaign.readiness: the advertiser (User set)
 // on their own campaign, or an operator on any. Recheck skips the cache.
 func (s *Service) Readiness(ctx context.Context, req adsv1.ReadinessRequest) (adsv1.Readiness, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Readiness{}, err
 	}
 	if req.ID <= 0 {
 		return adsv1.Readiness{}, fault(CodeInvalidArgument, "id is required")
 	}
 	if req.User == "" {
-		if err := s.operator(req.Caller); err != nil {
+		if err := s.operator(ctx, req.Caller); err != nil {
 			return adsv1.Readiness{}, err
 		}
 	}
@@ -233,7 +233,7 @@ func (s *Service) Readiness(ctx context.Context, req adsv1.ReadinessRequest) (ad
 
 // MemberPool answers svc.v1.ads.member.pool: the pool's bots for operators.
 func (s *Service) MemberPool(ctx context.Context, req adsv1.AdminRequest) (adsv1.MemberPool, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.MemberPool{}, err
 	}
 	out := adsv1.MemberPool{Bots: []adsv1.PoolBot{}}

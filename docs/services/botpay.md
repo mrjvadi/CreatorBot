@@ -19,7 +19,7 @@
 - PostgreSQL: مدل‌های `Wallet`, `Transaction`, `Invoice`, `WithdrawRequest`.
 
 ## ایرادها و نکات (رفع‌شده در جلسه‌ی ۲۰۲۶-۰۷-۰۲)
-- **بحرانی، رفع شد**: `authorize()` فقط `service_id` را چک می‌کرد، نه `service_key` — یعنی هر کلاینت NATS با دانستن یک `service_id` عمومی (مثلاً `"botmanager"`) می‌توانست جای هر سرویسی را جا بزند و پرداخت/اعتبار/انتقال دلخواه انجام دهد. رفع با یک HMAC واقعی (`SERVICE_HMAC_SECRET`). جزئیات کامل در `docs/security-audit-2026-07-02.md` بخش ۱.
+- **بحرانی، رفع شد**: `authorize()` فقط `service_id` را چک می‌کرد، نه `service_key` — یعنی هر کلاینت NATS با دانستن یک `service_id` عمومی (مثلاً `"botmanager"`) می‌توانست جای هر سرویسی را جا بزند و پرداخت/اعتبار/انتقال دلخواه انجام دهد. رفع با یک HMAC واقعی (`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`). جزئیات کامل در `docs/security-audit-2026-07-02.md` بخش ۱.
 - **رفع شد**: مبلغ منفی در `pay.deduct`/`pay.credit`/`pay.transfer` چک نمی‌شد — یک «کسر» منفی عملاً اعتبار اضافه می‌کرد. الان `validAmount()` مقدار را مثبت/متناهی/زیر سقف نگه می‌دارد.
 - **رفع شد**: `IdempotencyKey` گرفته می‌شد ولی استفاده نمی‌شد؛ retry یا replay می‌توانست پرداخت را دوبار انجام دهد. الان قبل از کسر، چک تکراری‌بودن `(service_id, ref)` انجام می‌شود.
 - **باقی‌مانده (رفع نشد در این جلسه)**: `CreateWithdraw` بین چک موجودی و افزایش `frozen` قفل هم‌زمان ندارد — دو درخواست برداشت هم‌زمان از یک کاربر می‌توانند هر دو رد شوند و `frozen` بیشتر از موجودی واقعی بالا برود (TOCTOU).

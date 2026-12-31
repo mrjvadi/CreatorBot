@@ -26,7 +26,7 @@ func (a *API) TonQuote(ctx context.Context, req walletv1.TonQuoteRequest) (walle
 	if err := req.Validate(); err != nil {
 		return walletv1.TonQuoteReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.TonQuoteReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	allowed := append(append([]string{}, a.access.Readers...), a.access.Totals...)

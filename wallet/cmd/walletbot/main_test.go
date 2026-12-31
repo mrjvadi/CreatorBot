@@ -5,7 +5,7 @@ import "testing"
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 
 func TestConfigFailsClosed(t *testing.T) {
-	full := map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x", "SERVICE_HMAC_SECRET": "s"}
+	full := map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x"}
 	if _, err := loadConfig(env(full)); err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestConfigFailsClosed(t *testing.T) {
 }
 
 func TestNoticeIntervalIsValidated(t *testing.T) {
-	base := map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x", "SERVICE_HMAC_SECRET": "s"}
+	base := map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x"}
 	c, err := loadConfig(env(base))
 	if err != nil || c.noticeEvery.Seconds() != 15 {
 		t.Fatalf("%v %v", c.noticeEvery, err)

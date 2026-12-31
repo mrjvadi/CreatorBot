@@ -1,19 +1,7 @@
-// This file defines the NATS contract between source-service (an internal
-// MTProto/UserBot automation tool — NOT a customer-facing BotInstance like
-// uploader/vpn/archive/member) and botmanager. Only trusted core services
-// hold a ServiceKey and may call source.worker.register — this mirrors the
-// same trust model as SubjLicenseIssue/SubjPayCredit above: a
-// ServiceID/ServiceKey pair authenticates the caller, not a per-message
-// secret embedded in every task call (task subjects like worker.<id>.tasks
-// are expected to be restricted at the NATS-account/permission level
-// instead, since they're called far more often and by fewer distinct
-// callers).
-//
-// Unlike the license.* subjects, this is not anti-clone verification — it's
-// how a source-service worker instance, on startup, learns which Telegram
-// account (phone/app credentials) and worker ID it should operate as, and
-// how it reports results back for botmanager to relay to user-facing bots
-// when relevant (rare — most source-service output stays internal).
+// This file defines the NATS contract between source-service and
+// botmanager. Authentication is the signed per-service identity on the
+// transport (LAW-SECCLOSE-01): the adapter verifies the signer and that the
+// claimed service_id matches it before any handler runs. No shared secret.
 package protocol
 
 const (
@@ -37,8 +25,7 @@ const (
 // SourceWorkerRegisterRequest activates a license/config slot for this
 // worker instance.
 type SourceWorkerRegisterRequest struct {
-	ServiceID  string `json:"service_id"`  // "source-service"
-	ServiceKey string `json:"service_key"` // HMAC(SERVICE_HMAC_SECRET, service_id) — same convention as pay/license
+	ServiceID  string `json:"service_id"`  // "source-service" — same convention as pay/license
 	LicenseKey string `json:"license_key"` // identifies which configured Telegram account/instance to activate
 }
 
@@ -63,7 +50,6 @@ type SourceWorkerRegisterResponse struct {
 // SubjSourceWorkerHeartbeat.
 type SourceWorkerHeartbeat struct {
 	ServiceID     string `json:"service_id"`
-	ServiceKey    string `json:"service_key"`
 	WorkerID      string `json:"worker_id"`
 	Status        string `json:"status"`
 	UptimeSeconds int    `json:"uptime_seconds"`
@@ -73,10 +59,9 @@ type SourceWorkerHeartbeat struct {
 // SourceWorkerUpdateRequest reports a task's real result — possibly
 // produced asynchronously, after several steps — back to botmanager.
 type SourceWorkerUpdateRequest struct {
-	ServiceID  string         `json:"service_id"`
-	ServiceKey string         `json:"service_key"`
-	ID         string         `json:"id"`   // matches the originating task.Envelope.ID
-	Tags       map[string]any `json:"tags"` // e.g. {"action":"bot_file_ready","archive_file_id":"...",...}
+	ServiceID string         `json:"service_id"`
+	ID        string         `json:"id"`   // matches the originating task.Envelope.ID
+	Tags      map[string]any `json:"tags"` // e.g. {"action":"bot_file_ready","archive_file_id":"...",...}
 }
 
 // SourceWorkerUpdateResponse is botmanager's reply to SubjSourceWorkerUpdate.

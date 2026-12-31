@@ -64,7 +64,7 @@ type Store interface {
 
 // Authorizer decides whether a caller may act.
 type Authorizer interface {
-	Authorize(ctx context.Context, serviceID, serviceKey string, telegramID int64) bool
+	Authorize(ctx context.Context, serviceID string, telegramID int64) bool
 }
 
 // DebitPolicy decides whose money a service may take. See auth.DebitPolicy.
@@ -287,7 +287,7 @@ func (a *API) Open(ctx context.Context, req walletv1.BalanceRequest) (struct{}, 
 	if req.Party.Kind != walletv1.PartyUser {
 		return out, fault(CodeInvalidArgument, "a user party is required")
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return out, fault(CodeUnauthenticated, "caller is not authorized")
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {
@@ -301,7 +301,7 @@ func (a *API) Balance(ctx context.Context, req walletv1.BalanceRequest) (walletv
 	if err := req.Validate(); err != nil {
 		return walletv1.BalanceReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.BalanceReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 
@@ -343,7 +343,7 @@ func (a *API) Pay(ctx context.Context, req walletv1.PayRequest) (walletv1.PayRep
 	if err := req.Validate(); err != nil {
 		return walletv1.PayReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.PayReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := a.guardGeneral(req.Caller); err != nil {
@@ -389,7 +389,7 @@ func (a *API) Transfer(ctx context.Context, req walletv1.TransferRequest) (walle
 	if err := req.Validate(); err != nil {
 		return walletv1.PayReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.PayReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := a.guardGeneral(req.Caller); err != nil {
@@ -440,7 +440,7 @@ func (a *API) Hold(ctx context.Context, req walletv1.HoldRequest) (walletv1.Hold
 	if err := req.Validate(); err != nil {
 		return walletv1.HoldReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.HoldReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := a.guardGeneral(req.Caller); err != nil {
@@ -483,7 +483,7 @@ func (a *API) Capture(ctx context.Context, req walletv1.CaptureRequest) (walletv
 	if err := req.Validate(); err != nil {
 		return walletv1.HoldReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.HoldReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := a.guardGeneral(req.Caller); err != nil {
@@ -521,7 +521,7 @@ func (a *API) Release(ctx context.Context, req walletv1.ReleaseRequest) (walletv
 	if err := req.Validate(); err != nil {
 		return walletv1.HoldReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.HoldReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := a.guardGeneral(req.Caller); err != nil {

@@ -198,7 +198,7 @@ desired×observed×سنِ گزارش را با viewِ Go مقایسه می‌ک�
 ندارد، `admin.topups` فقط صفحه را برمی‌گرداند (تا صفحهٔ کوتاه ورق بزنید). ایندکس اضافه نشد:
 جست‌وجوی substring با B-tree کمکی نمی‌کند و حجمِ این جدول‌ها کوچک است.
 
-احراز: `Caller` سرویس با HMACِ `SERVICE_HMAC_SECRET` (`internal/auth`)؛
+احراز: `Caller` سرویس با HMACِ `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` (`internal/auth`)؛
 `bot_*` رد می‌شود؛ subjectهای admin فقط برای `OPERATOR_SERVICES`.
 
 ### agentmanager و fleet
@@ -218,7 +218,7 @@ desired×observed×سنِ گزارش را با viewِ Go مقایسه می‌ک�
 | `NATS_NKEY_SEED` | seedِ NKeyِ نقشِ این سرویس (`SU…`)؛ **secret**، هرگز لاگ یا commit نشود. seedِ بدشکل = سرویس بالا نمی‌آید |
 | `NATS_NKEY_SEED_FILE` | به‌جای seed: مسیرِ فایلی که seed در آن است (فقط یکی از این دو) |
 | `NATS_INBOX_PREFIX` | پیشوندِ پاسخ‌های این نقش، مثلاً `_INBOX.<نقش>`؛ `platform-nats/cmd/natsauth` همراهِ seed می‌نویسد |
-| `SERVICE_HMAC_SECRET`, `SERVICE_ID` (`creator`) | کلیدِ خودش برای ولت و agentها، و تأییدِ callerها |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`, `SERVICE_ID` (`creator`) | کلیدِ خودش برای ولت و agentها، و تأییدِ callerها |
 | `OPERATOR_SERVICES` (`panel,ads`) | سرویس‌هایی که subjectهای admin را می‌بینند (ads برای پرسیدنِ مالک و پلنِ هر ربات) |
 | `SETTINGS_KEY` | ۳۲ بایت base64؛ بدونش خریدِ با تنظیمات رد می‌شود (G-32) |
 | `REVENUE_ACCOUNT` (`system:revenue`), `TREASURY_ACCOUNT` (`system:treasury`) | مقصدِ capture و مبدأِ شارژ |
@@ -242,7 +242,7 @@ desired×observed×سنِ گزارش را با viewِ Go مقایسه می‌ک�
 | `DOMAIN_PRODUCTS` (`vpn`) | اسلاگِ محصول‌هایی که صفحهٔ عمومیِ وب دارند؛ فقط ربات‌های این‌ها زیردامنه و «آدرس و دامنه» دارند. با کاما؛ خالی = پیش‌فرض |
 | `EDGE_SERVICES` (`edge`) | سرویس‌هایی که `edge.allow`/`edge.route` را می‌بینند؛ جدا از `OPERATOR_SERVICES` |
 | `EDGE_IMAGE`, `EDGE_ACME_EMAIL` | **فقط مقدارِ اولیهٔ** صفحهٔ «سرورهای لبه»: imageِ `edgenode` با digest و ایمیلِ Let's Encrypt |
-| `DOMAIN_SALT` | کلیدِ ساختِ slug؛ پیش‌فرض از `SERVICE_HMAC_SECRET` مشتق می‌شود. **عوض نشود** |
+| `DOMAIN_SALT` | کلیدِ ساختِ slug؛ پیش‌فرض از `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` مشتق می‌شود. **عوض نشود** |
 
 ### سرورهای لبه — `0035`، `internal/edges`
 
@@ -474,7 +474,7 @@ claimِ نیمه‌کاره (مرگِ پراسس) بعد از ۱۵ دقیقه ت
 
 | متغیر | |
 |---|---|
-| `BOT_TOKEN`, `NATS_URL`, `REDIS_URL`, `SERVICE_HMAC_SECRET` | الزامی؛ نبودنشان استارت را متوقف می‌کند |
+| `BOT_TOKEN`, `NATS_URL`, `REDIS_URL`, `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | الزامی؛ نبودنشان استارت را متوقف می‌کند |
 | `NATS_NKEY_SEED`/`_FILE`, `NATS_INBOX_PREFIX=_INBOX.creatorbot` | احراز NATS با نقش `creatorbot` |
 | `SERVICE_ID` | پیش‌فرض `creatorbot` |
 | `PANEL_URL` | آدرس وب‌پنل؛ خالی = دکمه‌های وب‌پنل پنهان |
@@ -491,7 +491,7 @@ claimِ نیمه‌کاره (مرگِ پراسس) بعد از ۱۵ دقیقه ت
 متن‌ها و دکمه‌ها طبق `rules/22-bot-ux.md`؛ همهٔ صفحه‌ها (و اعلان‌های انقضا/شارژ) در `docs/bot-screens.md` که تست `TestScreensFollowTheGuideAndWriteTheReviewFile` تولید و با راهنما چک می‌کند. دستورها: `/start` `/help` `/cancel`؛ دکمهٔ قدیمی جواب «این دکمه قدیمی است؛ از منو شروع کنید» + منو می‌گیرد.
 
 توکنِ رباتِ اجاره‌ای: پیام کاربر همان لحظه (حتی در خطا) پاک می‌شود؛ با `getMe` اعتبارسنجی می‌شود (username همان‌جا گرفته می‌شود، مثل کنسول)؛
-بین پیام و دکمهٔ تأیید فقط به صورت AES-256-GCM (کلید از `SERVICE_HMAC_SECRET`، متصل به کاربر و پلن) داخل payload توکنِ تأیید در Redis می‌ماند
+بین پیام و دکمهٔ تأیید فقط به صورت AES-256-GCM (کلید از `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`، متصل به کاربر و پلن) داخل payload توکنِ تأیید در Redis می‌ماند
 با TTL پنج دقیقه و با فشردن دکمه (GETDEL) پاک می‌شود. در لاگ، callback data و state گفتگو هرگز نیست.
 
 ## Creatorbot links for the panel

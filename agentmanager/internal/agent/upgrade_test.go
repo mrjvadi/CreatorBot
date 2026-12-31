@@ -115,9 +115,9 @@ func TestUpgradeRefusals(t *testing.T) {
 	t.Run("bad caller", func(t *testing.T) {
 		u := newUp(t)
 		req := u.req("k", newRef)
-		req.Caller.ServiceKey = "nope"
+		req.Caller.ServiceID = "wallet"
 		_, err := u.a.Upgrade(ctx, req)
-		wantErr(t, err, errorsv1.CodeUnauthenticated, "")
+		wantErr(t, err, errorsv1.CodePermissionDenied, "")
 	})
 	t.Run("image not allowed", func(t *testing.T) {
 		u := newUp(t)

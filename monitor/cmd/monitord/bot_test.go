@@ -46,7 +46,7 @@ func TestTheGroupBotReadsTelegramAndAnswers(t *testing.T) {
 	}))
 	t.Cleanup(telegram.Close)
 
-	cfg := config{Secret: secret, Owner: 42, BotToken: "123456:test-token", APIBase: telegram.URL, Lang: "en"}
+	cfg := config{Owner: 42, BotToken: "123456:test-token", APIBase: telegram.URL, Lang: "en"}
 	bot, err := newTelegramBot(cfg, quiet())
 	if err != nil {
 		t.Fatal(err)

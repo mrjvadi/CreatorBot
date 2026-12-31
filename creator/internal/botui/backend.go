@@ -40,11 +40,11 @@ type NATSBackend struct {
 	wallet walletv1.Caller
 }
 
-// NewNATSBackend builds the client; key is servicekey.Derive(master, serviceID).
-func NewNATSBackend(conn *natsx.Conn, serviceID, serviceKey string) (*NATSBackend, error) {
+// NewNATSBackend builds the client; the connection signs with this service's own key (LAW-SECCLOSE-01).
+func NewNATSBackend(conn *natsx.Conn, serviceID string) (*NATSBackend, error) {
 	b := &NATSBackend{conn: conn,
-		caller: creatorv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey},
-		wallet: walletv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}}
+		caller: creatorv1.Caller{ServiceID: serviceID},
+		wallet: walletv1.Caller{ServiceID: serviceID}}
 	if err := b.caller.Validate(); err != nil {
 		return nil, err
 	}

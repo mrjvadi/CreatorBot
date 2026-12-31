@@ -12,22 +12,21 @@ import (
 
 	agentv1 "github.com/mrjvadi/platform-contracts/agent/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 )
 
 func main() {
-	secret, ref, nurl := os.Getenv("SERVICE_HMAC_SECRET"), os.Getenv("ARTIFACT_REF"), os.Getenv("NATS_URL")
+	ref, nurl := os.Getenv("ARTIFACT_REF"), os.Getenv("NATS_URL")
 	id := "probe-1"
 	if len(os.Args) > 1 {
 		id = os.Args[1]
 	}
-	c, err := natsx.Connect(nurl, "devstack-probe", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth())
+	c, err := natsx.Connect(nurl, "devstack-probe", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		die(err)
 	}
 	defer c.Close()
 	ctx := context.Background()
-	caller := agentv1.Caller{ServiceID: "creator", ServiceKey: servicekey.Derive(secret, "creator")}
+	caller := agentv1.Caller{ServiceID: "e2e"}
 	_, err = natsx.Request[agentv1.ProvisionRequest, agentv1.ProvisionReply](ctx, c, agentv1.Subject("dev1", agentv1.CmdProvision),
 		agentv1.ProvisionRequest{Caller: caller, Key: "probe-" + id, Instance: id, Server: "dev1", ArtifactRef: ref,
 			Owner: "user:900000002", Product: "uploader", Version: "1.0.0", Subscription: "sub-" + id,

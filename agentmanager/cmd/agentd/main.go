@@ -43,10 +43,7 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	authorizer := auth.New(cfg.ServiceHMACSecret, cfg.AllowedCallers...)
-	if !authorizer.Configured() {
-		log.Error("SERVICE_HMAC_SECRET is not set: every command will be refused")
-	}
+	authorizer := auth.New(cfg.AllowedCallers...)
 	log.Info("authorization", "policy", authorizer.Describe())
 
 	engine, err := docker.New(cfg.DockerHost)
@@ -59,7 +56,7 @@ func run(log *slog.Logger) error {
 	}
 	defer ag.Close()
 
-	conn, err := natsx.Connect(cfg.NATSURL, "agentd/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "agentd/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}

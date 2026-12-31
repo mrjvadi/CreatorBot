@@ -81,7 +81,7 @@ healthcheckِ داخلِ container نیست.
 | `NATS_NKEY_SEED` | خالی | seedِ NKeyِ نقشِ این سرویس (`SU…`)؛ **secret**، هرگز لاگ یا commit نشود. seedِ بدشکل = سرویس بالا نمی‌آید |
 | `NATS_NKEY_SEED_FILE` | خالی | به‌جای seed: مسیرِ فایلِ seed (فقط یکی از این دو) |
 | `NATS_INBOX_PREFIX` | خالی | پیشوندِ پاسخ‌ها، مثلاً `_INBOX.<نقش>`؛ natsauth همراهِ seed می‌نویسد |
-| `SERVICE_HMAC_SECRET` | خالی | خالی = بالا می‌آید ولی همهٔ فرمان‌ها رد می‌شوند (G-32) |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | خالی | خالی = بالا می‌آید ولی همهٔ فرمان‌ها رد می‌شوند (G-32) |
 | `ALLOWED_CALLERS` | `creator` | سرویس‌هایی که فرمان می‌دهند (کاما/خط‌به‌خط) |
 | `MONITOR_CALLERS` | `monitor` | سرویس‌هایی که فقط وضعیت کانتینرها و خط‌های خطای پاک‌شده را می‌خوانند (`svc.v1.agent.<server>.observe`)؛ فرمانی نمی‌دهند |
 | `DOCKER_HOST` | سوکتِ محلی | در compose: `tcp://docker-socket-proxy:2375` |

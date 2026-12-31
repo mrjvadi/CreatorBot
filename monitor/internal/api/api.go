@@ -3,7 +3,6 @@ package api
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"log/slog"
 	"slices"
@@ -12,8 +11,8 @@ import (
 	agentv1 "github.com/mrjvadi/platform-contracts/agent/v1"
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 	monitorv1 "github.com/mrjvadi/platform-contracts/monitor/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 
 	"github.com/mrjvadi/monitor/internal/alert"
 	"github.com/mrjvadi/monitor/internal/store"
@@ -27,9 +26,7 @@ const nilopsService = "nilops"
 
 // API holds what the operations need.
 type API struct {
-	Store *store.Store
-	// Secret is the platform's master secret; empty refuses everyone.
-	Secret  string
+	Store   *store.Store
 	Callers []string
 	Now     func() time.Time
 	Log     *slog.Logger
@@ -63,13 +60,13 @@ func (a *API) Serve(conn *natsx.Conn) error {
 
 func errorCaller(r monitorv1.ErrorRef) agentv1.Caller { return r.Caller }
 
-// allowed reports a caller of every operation, or one of also, with its key.
-func (a *API) allowed(c agentv1.Caller, also ...string) bool {
-	if a.Secret == "" || !slices.Contains(a.Callers, c.ServiceID) && !slices.Contains(also, c.ServiceID) {
+// allowed reports a verified caller of every operation, or one of also.
+// Authentication is the signed transport identity; this is the caller list.
+func (a *API) allowed(ctx context.Context, c agentv1.Caller, also ...string) bool {
+	if !identity.Matches(ctx, c.ServiceID) {
 		return false
 	}
-	want := servicekey.Derive(a.Secret, c.ServiceID)
-	return subtle.ConstantTimeCompare([]byte(want), []byte(c.ServiceKey)) == 1
+	return slices.Contains(a.Callers, c.ServiceID) || slices.Contains(also, c.ServiceID)
 }
 
 // handle turns a typed operation into a transport handler. The caller is
@@ -82,7 +79,7 @@ func handle[Req, Res any](a *API, fn func(context.Context, Req) (Res, error), ca
 		if err != nil {
 			return errorsv1.Fail[Res](errorsv1.New(errorsv1.CodeInvalidArgument, "malformed request")), nil //nolint:nilerr // the refusal is the reply
 		}
-		if !a.allowed(caller(req), also...) {
+		if !a.allowed(ctx, caller(req), also...) {
 			return errorsv1.Fail[Res](errorsv1.New(errorsv1.CodePermissionDenied, "not allowed")), nil
 		}
 		res, err := fn(ctx, req)

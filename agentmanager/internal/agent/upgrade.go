@@ -109,7 +109,7 @@ func interrupted(ctx context.Context, err error) bool {
 // background. The reply says phase=stopping, never the result.
 func (a *Agent) Upgrade(ctx context.Context, req agentv1.UpgradeRequest) (agentv1.UpgradeReply, error) {
 	var zero agentv1.UpgradeReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {

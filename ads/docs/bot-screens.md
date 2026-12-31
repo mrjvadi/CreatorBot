@@ -201,7 +201,7 @@ _بعد از بررسی ما، بودجه می‌گذارید._
 ```
 
 ```
-row 1: [success] ✅ ثبت برای بررسی  (nok:NYV6PIxbASVLSS1L)  |  انصراف  (x)
+row 1: [success] ✅ ثبت برای بررسی  (nok:FihlLQe72Y40rDBf)  |  انصراف  (x)
 ```
 
 ## کمپین ثبت شد
@@ -420,7 +420,7 @@ _بعد از بررسی ما، بودجه می‌گذارید._
 ```
 
 ```
-row 1: [success] ✅ ثبت برای بررسی  (nvok:Sxax_Jb43L6SshU7)  |  انصراف  (x)
+row 1: [success] ✅ ثبت برای بررسی  (nvok:YU8xKLOwsEqF7cMJ)  |  انصراف  (x)
 ```
 
 ## بنر ثبت شد
@@ -878,7 +878,7 @@ row 2: ↩️ بازگشت  (c:11)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [success] ✅ شارژ 2 TON  (fok:FtE7CCR_RkVfP-GB)
+row 1: [success] ✅ شارژ 2 TON  (fok:dv1JUMdYP0oRuozd)
 row 2: انصراف  (c:11)
 ```
 
@@ -945,7 +945,7 @@ row 2: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ✅ تأیید دوباره  (fok:re:_Iy7DOl17u2kP1fr)
+row 1: [primary] ✅ تأیید دوباره  (fok:re:pikTJB-rnoFX1Sh8)
 row 2: 🏠 منوی اصلی  (menu)
 ```
 
@@ -958,7 +958,7 @@ row 2: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ⏸ توقف کمپین  (pok:sGCXSXr0UVEe2YTB)
+row 1: [primary] ⏸ توقف کمپین  (pok:mnZJWp9jW0gn-2zu)
 row 2: انصراف  (c:11)
 ```
 
@@ -998,7 +998,7 @@ row 3: ↩️ بازگشت  (list:0)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ▶️ ادامهٔ کمپین  (pok:IVxs65Uhf3WcsglX)
+row 1: [primary] ▶️ ادامهٔ کمپین  (pok:w4K-lYY70PVUAkPD)
 row 2: انصراف  (c:11)
 ```
 
@@ -1081,7 +1081,7 @@ row 1: ↩️ بازگشت  (c:15)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [danger] 🗑 حذف کمپین و برگشت 1.5 TON  (dok:LhHMAikGN2wABZbz)
+row 1: [danger] 🗑 حذف کمپین و برگشت 1.5 TON  (dok:rvwjJYnjdy9REoQV)
 row 2: انصراف  (c:13)
 ```
 
@@ -1112,7 +1112,7 @@ row 3: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [danger] 🗑 حذف کمپین  (dok:LaecmFMi-3CnMJ2y)
+row 1: [danger] 🗑 حذف کمپین  (dok:jTkujo6L6i9BPGq3)
 row 2: انصراف  (c:12)
 ```
 
@@ -1173,7 +1173,7 @@ row 3: 💰 کیف پول  -> https://t.me/walletbot_bot  |  🤖 ربات‌ه�
 
 مشکلی پیش آمد. پیش از تکرار، صفحهٔ کمپین را باز کنید و ببینید انجام شده یا نه.
 
-کد پیگیری: `5ab0c625`
+کد پیگیری: `47e60ee0`
 ```
 
 ```

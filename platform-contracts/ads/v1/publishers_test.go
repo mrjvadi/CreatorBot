@@ -8,7 +8,7 @@ import (
 	linkv1 "github.com/mrjvadi/platform-contracts/link/v1"
 )
 
-var caller = Caller{ServiceID: "panel", ServiceKey: "k"}
+var caller = Caller{ServiceID: "panel"}
 var t0 = time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
 
 func ptr[T any](v T) *T { return &v }

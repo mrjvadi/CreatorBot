@@ -19,9 +19,8 @@ type config struct {
 	Capacity int64
 	Draining bool
 
-	NATSURL           string
-	ServiceHMACSecret string
-	AllowedCallers    []string
+	NATSURL        string
+	AllowedCallers []string
 	// MonitorCallers may observe containers and error lines, nothing else.
 	MonitorCallers []string
 
@@ -76,7 +75,6 @@ func loadConfig() (config, error) {
 		ServerID:          os.Getenv("SERVER_ID"),
 		Region:            os.Getenv("REGION"),
 		NATSURL:           envOr("NATS_URL", "nats://127.0.0.1:4222"),
-		ServiceHMACSecret: os.Getenv("SERVICE_HMAC_SECRET"),
 		DockerHost:        os.Getenv("DOCKER_HOST"),
 		DataRoot:          os.Getenv("DATA_ROOT"),
 		EnvDir:            envOr("ENV_DIR", "/etc/agentd/env"),

@@ -101,8 +101,7 @@ func JoinWalled(key string) bool {
 
 // Caller authenticates the asking bot (servicekey).
 type Caller struct {
-	ServiceID  string `json:"service_id"`
-	ServiceKey string `json:"service_key"`
+	ServiceID string `json:"service_id"`
 }
 
 // ConfigRequest asks for a bot's configuration.

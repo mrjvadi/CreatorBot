@@ -11,9 +11,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/mrjvadi/creatorbot/shared/protocol"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
-	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
+	"github.com/mrjvadi/creatorbot/shared/protocol"
 )
 
 // CommandType — برای backward compat
@@ -33,40 +32,24 @@ const (
 type Command = protocol.DeployCommand
 
 // Manager دستورات Docker را از طریق NATS به agentmanager ارسال می‌کند.
+// احراز هویت با هویت امضاشده‌ی همین سرویس روی transport است
+// (LAW-SECCLOSE-01)؛ هیچ secret مشترکی در دستور نیست.
 type Manager struct {
-	nc *natsclient.Client
-	// serviceID/hmacSecret برای امضای envelope دستورها استفاده می‌شوند تا
-	// agentmanager اصالت آن‌ها را تأیید کند. اگر hmacSecret خالی باشد (Manager
-	// ساخته‌شده با NewManager) دستور بدون امضا می‌رود و یک agentmanager به‌روز
-	// آن را رد می‌کند.
-	serviceID  string
-	hmacSecret string
+	nc        *natsclient.Client
+	serviceID string
 }
 
-// NewManager یک Manager بدون امضا می‌سازد (backward compat). دستورهای آن توسط
-// agentmanagerِ به‌روز رد می‌شوند؛ فقط جایی استفاده شود که SERVICE_HMAC_SECRET
-// در دسترس نیست.
-func NewManager(nc *natsclient.Client) *Manager {
-	return &Manager{nc: nc}
+// NewManager یک Manager با هویت همین سرویس می‌سازد.
+func NewManager(nc *natsclient.Client, serviceID string) *Manager {
+	return &Manager{nc: nc, serviceID: serviceID}
 }
 
-// NewSignedManager یک Manager می‌سازد که هر دستور را با HMAC امضا می‌کند.
-// serviceID باید هویت مجازِ فرستنده باشد (مثلاً "botmanager" یا "apimanager")
-// و hmacSecret همان SERVICE_HMAC_SECRET مشترک پلتفرم.
-func NewSignedManager(nc *natsclient.Client, serviceID, hmacSecret string) *Manager {
-	return &Manager{nc: nc, serviceID: serviceID, hmacSecret: hmacSecret}
-}
-
-// sign فیلدهای envelope auth را روی دستور پیش از publish پر می‌کند. اگر
-// hmacSecret خالی باشد، دست‌نخورده می‌ماند (Manager بدون امضا).
+// sign هویت ادعاشده و تازگی دستور را پر می‌کند؛ امضای واقعی روی
+// transport و با کلید همین سرویس است و ادعا باید با آن یکی باشد.
 func (m *Manager) sign(cmd *protocol.DeployCommand) {
-	if m.hmacSecret == "" {
-		return
-	}
 	cmd.ServiceID = m.serviceID
 	cmd.IssuedAt = time.Now().Unix()
 	cmd.Nonce = genNonce()
-	cmd.ServiceKey = auth.ComputeServiceKey(m.hmacSecret, m.serviceID)
 }
 
 // genNonce یک nonce تصادفی ۱۶ بایتی (hex) می‌سازد.

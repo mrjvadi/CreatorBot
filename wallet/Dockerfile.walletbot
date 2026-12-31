@@ -4,7 +4,6 @@
 #   docker build -f wallet/Dockerfile.walletbot -t registry/walletbot:<version> .
 #
 # No secrets are baked in. Environment (see wallet/README.md "walletbot"):
-# Required: BOT_TOKEN, NATS_URL, REDIS_URL, SERVICE_HMAC_SECRET
 # NATS auth: NATS_NKEY_SEED or NATS_NKEY_SEED_FILE, NATS_INBOX_PREFIX
 # Optional: SERVICE_ID (walletbot), HEALTH_ADDR (:8088), TON_DEPOSIT_ADDRESS,
 #           NOTICE_INTERVAL (15s), CREATOR_BOT_USERNAME, ADS_BOT_USERNAME, TELEGRAM_API_URL

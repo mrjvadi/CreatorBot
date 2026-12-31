@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-var ok = Caller{ServiceID: "hub", ServiceKey: "k"}
+var ok = Caller{ServiceID: "hub"}
 
 func TestCallerValidate(t *testing.T) {
 	cases := []struct {
@@ -14,9 +14,8 @@ func TestCallerValidate(t *testing.T) {
 		want string
 	}{
 		{ok, ""},
-		{Caller{ServiceKey: "k"}, "service_id"},
-		{Caller{ServiceID: "a b", ServiceKey: "k"}, "service_id"},
-		{Caller{ServiceID: "hub"}, "service_key"},
+		{Caller{}, "service_id"},
+		{Caller{ServiceID: "a b"}, "service_id"},
 	}
 	for _, c := range cases {
 		err := c.c.Validate()
@@ -103,7 +102,7 @@ func TestWireNames(t *testing.T) {
 }
 
 func TestDomainRequestValidate(t *testing.T) {
-	c := Caller{ServiceID: "panel", ServiceKey: "k"}
+	c := Caller{ServiceID: "panel"}
 	good := DomainRequest{Caller: c, User: "user:1", Instance: "inst:a", Host: "vpn.customer.com"}
 	if err := good.Validate(); err != nil {
 		t.Fatalf("a well-formed domain request was refused: %v", err)
@@ -134,7 +133,7 @@ func TestEdgeHostRequestNeedsAHostAndACaller(t *testing.T) {
 	if err := (EdgeHostRequest{Host: "a.example"}).Validate(); err == nil {
 		t.Error("no caller accepted")
 	}
-	if err := (EdgeHostRequest{Caller: Caller{ServiceID: "edge", ServiceKey: "k"}}).Validate(); err == nil {
+	if err := (EdgeHostRequest{Caller: Caller{ServiceID: "edge"}}).Validate(); err == nil {
 		t.Error("no host accepted")
 	}
 }

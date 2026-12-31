@@ -6,7 +6,6 @@
 source "$(dirname "$0")/common.sh"
 cd "$DEV"
 CGO_ENABLED=0 go build -o bin/e2ebots ./cmd/e2ebots
-export SERVICE_HMAC_SECRET="$(get_kv SERVICE_HMAC_SECRET)"
 export TON_DEPOSIT_ADDRESS="$(get_kv TON_DEPOSIT_ADDRESS)"
 export HUB_BOT_TOKEN="$(get_kv HUB_BOT_TOKEN)"
 export FAKETON_URL="http://127.0.0.1:$(get_kv FAKETON_PORT)"

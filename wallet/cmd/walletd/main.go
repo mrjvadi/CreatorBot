@@ -5,14 +5,9 @@
 // other service, reaches it through the same subjects any consumer uses, with
 // no privileged path (see STRUCTURE.md).
 //
-// Two subject surfaces are served at once:
-//
-//   - `pay.*`, botpay's shape, for the six services already speaking it.
-//   - `svc.v1.wallet.*`, the durable contract, for new callers and for the old
-//     ones as they migrate.
-//
-// The first is a compatibility layer with a deletion date; the second is what
-// replaces it.
+// Only `svc.v1.wallet.*` is served (LAW-SECCLOSE-05). The legacy botpay
+// `pay.*` surface, its float amounts and its events are removed, not
+// disabled: no code, client or NATS role names them.
 package main
 
 import (
@@ -35,8 +30,6 @@ import (
 	"github.com/mrjvadi/wallet/internal/auth"
 	"github.com/mrjvadi/wallet/internal/ledger"
 	"github.com/mrjvadi/wallet/internal/money"
-	"github.com/mrjvadi/wallet/internal/payapi"
-	"github.com/mrjvadi/wallet/internal/payapi/legacy"
 	"github.com/mrjvadi/wallet/internal/policy"
 	"github.com/mrjvadi/wallet/internal/store"
 	"github.com/mrjvadi/wallet/internal/tonrate"
@@ -82,16 +75,12 @@ func run(log *slog.Logger) error {
 	}
 
 	// ── authorization ──────────────────────────────────────────────────────
-	//
-	// Every service shares one NATS credential and NATS has no per-subject
-	// authorization here, so this key is the whole boundary. If it is missing
-	// the service still starts — and refuses everything — so that an operator
-	// sees a running process with a clear reason rather than a crash loop.
+	// Authentication is the signed per-service identity on the transport
+	// (natsx.WithEnvIdentity below): walletd does not start without its own
+	// key and the public registry, and unsigned or forged deliveries never
+	// reach a handler. The authorizer is the subject-level half.
 
-	authorizer := auth.New(cfg.ServiceHMACSecret, nil, cfg.TrustedServices...)
-	if !authorizer.Configured() {
-		log.Error("SERVICE_HMAC_SECRET is not set: every money request will be refused")
-	}
+	authorizer := auth.New(nil, cfg.TrustedServices...)
 	log.Info("authorization", "policy", authorizer.Describe())
 
 	debitSpec := cfg.DebitPolicy
@@ -110,25 +99,12 @@ func run(log *slog.Logger) error {
 
 	// ── transport ──────────────────────────────────────────────────────────
 
-	conn, err := natsx.Connect(cfg.NATSURL, "walletd/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "walletd/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
 
-	api := payapi.New(
-		st,
-		payer,
-		authorizer,
-		conn,
-		uuidIDs{},
-		systemClock{},
-		ledger.AccountID(cfg.RevenueAccount),
-	)
-
-	if err := serveLegacy(conn, api, log); err != nil {
-		return err
-	}
 	// The one Toman-to-TON path: the live rate comes from baseprog's
 	// currency service on this same bus; no fresh rate, no quote.
 	tonQuoter := &tonrate.Client{Req: natsRequester{conn: conn}}
@@ -169,7 +145,6 @@ func run(log *slog.Logger) error {
 		"instance", cfg.Instance,
 		"nats", cfg.NATSURL,
 		"health", cfg.HealthAddr,
-		"legacy_subjects", strings.Join(legacySubjects(), " "),
 		"v1_subjects", walletv1.Service)
 
 	<-ctx.Done()
@@ -178,74 +153,6 @@ func run(log *slog.Logger) error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdown)
-	return nil
-}
-
-// ── legacy subject wiring ──────────────────────────────────────────────────
-
-func legacySubjects() []string {
-	return []string{
-		legacy.SubjBalance, legacy.SubjAuthorize, legacy.SubjDeduct,
-		legacy.SubjCredit, legacy.SubjTransfer,
-	}
-}
-
-// serveLegacy registers botpay's subjects.
-//
-// Every one goes into the same queue group botpay used, so several wallet
-// instances share the load and — during a migration — a wallet and a still-running
-// botpay would split it rather than both answering. That last part is a
-// deliberate property: it makes a gradual cutover possible.
-func serveLegacy(conn *natsx.Conn, api *payapi.API, log *slog.Logger) error {
-	type registration struct {
-		subject string
-		handler natsx.Handler
-	}
-
-	registrations := []registration{
-		{legacy.SubjBalance, func(ctx context.Context, body []byte) (any, error) {
-			req, err := natsx.Decode[legacy.BalanceRequest](body)
-			if err != nil {
-				return legacy.BalanceResponse{Error: "bad request"}, nil
-			}
-			return api.Balance(ctx, req), nil
-		}},
-		{legacy.SubjAuthorize, func(ctx context.Context, body []byte) (any, error) {
-			req, err := natsx.Decode[legacy.AuthorizeRequest](body)
-			if err != nil {
-				return legacy.AuthorizeResponse{Error: "bad request"}, nil
-			}
-			return api.Authorize(ctx, req), nil
-		}},
-		{legacy.SubjDeduct, func(ctx context.Context, body []byte) (any, error) {
-			req, err := natsx.Decode[legacy.DeductRequest](body)
-			if err != nil {
-				return legacy.DeductResponse{Error: "bad request", Code: legacy.ErrCodeInternal}, nil
-			}
-			return api.Deduct(ctx, req), nil
-		}},
-		{legacy.SubjCredit, func(ctx context.Context, body []byte) (any, error) {
-			req, err := natsx.Decode[legacy.CreditRequest](body)
-			if err != nil {
-				return legacy.DeductResponse{Error: "bad request", Code: legacy.ErrCodeInternal}, nil
-			}
-			return api.Credit(ctx, req), nil
-		}},
-		{legacy.SubjTransfer, func(ctx context.Context, body []byte) (any, error) {
-			req, err := natsx.Decode[legacy.TransferRequest](body)
-			if err != nil {
-				return legacy.DeductResponse{Error: "bad request", Code: legacy.ErrCodeInternal}, nil
-			}
-			return api.Transfer(ctx, req), nil
-		}},
-	}
-
-	for _, r := range registrations {
-		if err := conn.QueueRespond(r.subject, legacy.SubjQueue, r.handler); err != nil {
-			return err
-		}
-		log.Info("serving", "subject", r.subject, "queue", legacy.SubjQueue)
-	}
 	return nil
 }
 
@@ -284,7 +191,7 @@ func ensureSystemAccounts(ctx context.Context, st *store.Store, log *slog.Logger
 // must be matched by something outside this ledger:
 //
 //   - chain:ton is the blockchain; negative means "this much TON was deposited".
-//   - payapi.IssuanceAccount is where internal credit is minted.
+//   - issuanceAccount is where internal credit is minted.
 //   - system:treasury:* pays the top-ups that do NOT come from the chain
 //     (card, manual; creator). It is NOT bounded by anything in the wallet: it
 //     mints TON/CREDIT for those. Automatic (and TON-method) top-ups now come
@@ -301,7 +208,7 @@ func systemAccounts() []ledger.Account {
 	return []ledger.Account{
 		{ID: "chain:ton", Owner: "platform", Asset: money.AssetTON,
 			Type: ledger.TypeExternal, AllowNegative: true},
-		{ID: payapi.IssuanceAccount, Owner: "platform", Asset: money.AssetCredit,
+		{ID: issuanceAccount, Owner: "platform", Asset: money.AssetCredit,
 			Type: ledger.TypeSystem, AllowNegative: true},
 		{ID: "system:revenue", Owner: "platform", Asset: money.AssetTON,
 			Type: ledger.TypeSystem},
@@ -327,10 +234,14 @@ func systemAccounts() []ledger.Account {
 
 // ── small adapters ─────────────────────────────────────────────────────────
 
-// The store already satisfies both payapi.Ledger and policy.Ledger, so it is
+// The store already satisfies policy.Ledger, so it is
 // passed straight in. That the two interfaces — declared separately, by their
 // own consumers — line up with one implementation is the point of declaring
 // them at the consumer rather than exporting one big interface from the store.
+
+// issuanceAccount is where internal credit is minted. Its balance, always
+// negative or zero, is the total credit in circulation.
+const issuanceAccount ledger.AccountID = "system:issuance:CREDIT"
 
 type uuidIDs struct{}
 
@@ -350,11 +261,23 @@ func (r natsRequester) Request(ctx context.Context, subject string, data []byte)
 		ctx, cancel = context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()
 	}
-	msg, err := r.conn.Raw().RequestWithContext(ctx, subject, data)
+	signed, err := r.conn.SignDelivery(subject, data)
 	if err != nil {
 		return nil, err
 	}
-	return msg.Data, nil
+	msg, err := r.conn.Raw().RequestWithContext(ctx, subject, signed)
+	if err != nil {
+		return nil, err
+	}
+	// Fail closed: a forged rate reply moves money, so an unsigned reply is
+	// refused even though baseprog is a separate project. Its currency
+	// service must sign with a registered identity (LAW-SECCLOSE-01); until
+	// then the quote fails and no price is guessed.
+	_, body, err := r.conn.VerifyDelivery(ctx, "svc.v1.currency.symbol#reply", msg.Data)
+	if err != nil {
+		return nil, err
+	}
+	return body, nil
 }
 
 type systemClock struct{}

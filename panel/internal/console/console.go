@@ -55,10 +55,10 @@ type Client struct {
 
 // New builds a client. The key is derived from the platform's master secret
 // the same way every service derives its own.
-func New(conn *natsx.Conn, serviceID, serviceKey string) (*Client, error) {
+func New(conn *natsx.Conn, serviceID string) (*Client, error) {
 	c := &Client{conn: conn,
-		caller: creatorv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey},
-		wallet: walletv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}}
+		caller: creatorv1.Caller{ServiceID: serviceID},
+		wallet: walletv1.Caller{ServiceID: serviceID}}
 	if err := c.caller.Validate(); err != nil {
 		return nil, fmt.Errorf("console: %w", err)
 	}

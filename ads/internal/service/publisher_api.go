@@ -46,7 +46,7 @@ func cursorID(s string) int64 {
 
 // PublisherChats answers svc.v1.ads.publisher.chats.
 func (s *Service) PublisherChats(ctx context.Context, req adsv1.PublisherListRequest) (adsv1.PublisherChatList, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.PublisherChatList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -84,7 +84,7 @@ func (s *Service) PublisherChats(ctx context.Context, req adsv1.PublisherListReq
 
 // PublisherChat answers svc.v1.ads.publisher.chat.
 func (s *Service) PublisherChat(ctx context.Context, req adsv1.PublisherChatRequest) (adsv1.PublisherChatDetail, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.PublisherChatDetail{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -123,7 +123,7 @@ func (s *Service) PublisherChat(ctx context.Context, req adsv1.PublisherChatRequ
 
 // PublisherDecide answers svc.v1.ads.publisher.review: approve a channel with a rate, or reject it.
 func (s *Service) PublisherDecide(ctx context.Context, req adsv1.PublisherDecide) (publisherv1.Chat, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return publisherv1.Chat{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -167,7 +167,7 @@ func (s *Service) PublisherDecide(ctx context.Context, req adsv1.PublisherDecide
 
 // PublisherUpdate answers svc.v1.ads.publisher.chat.update.
 func (s *Service) PublisherUpdate(ctx context.Context, req adsv1.PublisherUpdate) (publisherv1.Chat, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return publisherv1.Chat{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -270,7 +270,7 @@ func tierViews(ts []store.GroupTier) adsv1.GroupTierTable {
 
 // GroupTiers answers svc.v1.ads.publisher.tiers.
 func (s *Service) GroupTiers(ctx context.Context, req adsv1.AdminRequest) (adsv1.GroupTierTable, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.GroupTierTable{}, err
 	}
 	ts, err := s.store.GroupTiers(ctx)
@@ -283,7 +283,7 @@ func (s *Service) GroupTiers(ctx context.Context, req adsv1.AdminRequest) (adsv1
 // SaveGroupTiers answers svc.v1.ads.publisher.tiers.save. Groups are moved to
 // the tier their score now reaches.
 func (s *Service) SaveGroupTiers(ctx context.Context, req adsv1.SaveGroupTiers) (adsv1.GroupTierTable, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.GroupTierTable{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -335,7 +335,7 @@ func banView(b store.Ban) adsv1.Ban {
 // a banned chat posts nothing more, and its unpaid rows are held for the
 // operator or, with Void, voided.
 func (s *Service) Ban(ctx context.Context, req adsv1.BanRequest) (adsv1.Ban, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Ban{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -395,7 +395,7 @@ func (s *Service) applyBan(ctx context.Context, req adsv1.BanRequest, chat store
 // Unban answers svc.v1.ads.unban. Rows already voided stay voided; an
 // unbanned chat comes back disabled, for the operator to enable.
 func (s *Service) Unban(ctx context.Context, req adsv1.BanRequest) (adsv1.Ban, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Ban{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -422,7 +422,7 @@ func (s *Service) Unban(ctx context.Context, req adsv1.BanRequest) (adsv1.Ban, e
 
 // Bans answers svc.v1.ads.bans.
 func (s *Service) Bans(ctx context.Context, req adsv1.BansRequest) (adsv1.BanList, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.BanList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -464,7 +464,7 @@ func joinSamples(rows []store.JoinRow) []adsv1.JoinSample {
 // VerifySource answers svc.v1.ads.verify.source: the live score with its
 // reasons, q and the history of days.
 func (s *Service) VerifySource(ctx context.Context, req adsv1.VerifySourceRequest) (adsv1.SourceVerification, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.SourceVerification{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -500,7 +500,7 @@ func (s *Service) VerifySource(ctx context.Context, req adsv1.VerifySourceReques
 
 // VerifyUser answers svc.v1.ads.verify.user.
 func (s *Service) VerifyUser(ctx context.Context, req adsv1.VerifyUserRequest) (adsv1.UserVerification, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.UserVerification{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -532,7 +532,7 @@ func (s *Service) VerifyUser(ctx context.Context, req adsv1.VerifyUserRequest) (
 
 // Audit answers svc.v1.ads.audit: the append-only log, newest first.
 func (s *Service) Audit(ctx context.Context, req adsv1.AuditRequest) (adsv1.AuditPage, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.AuditPage{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -604,7 +604,7 @@ func (s *Service) ownedChats(ctx context.Context, owner int64) ([]store.PubChat,
 
 // MyChats answers svc.v1.ads.publisher.mine.
 func (s *Service) MyChats(ctx context.Context, req adsv1.MyChatsRequest) (adsv1.MyChatList, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.MyChatList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -636,7 +636,7 @@ func (s *Service) MyChats(ctx context.Context, req adsv1.MyChatsRequest) (adsv1.
 // MyChatUpdate answers svc.v1.ads.publisher.mine.update. An owner may change
 // how the chat is asked and when, and lower the daily cap — never raise it.
 func (s *Service) MyChatUpdate(ctx context.Context, req adsv1.MyChatUpdate) (adsv1.MyChat, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.MyChat{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -670,7 +670,7 @@ func (s *Service) MyChatUpdate(ctx context.Context, req adsv1.MyChatUpdate) (ads
 
 // MyEarnings answers svc.v1.ads.publisher.mine.earnings.
 func (s *Service) MyEarnings(ctx context.Context, req adsv1.MyChatsRequest) (adsv1.MyEarnings, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.MyEarnings{}, err
 	}
 	if err := req.Validate(); err != nil {

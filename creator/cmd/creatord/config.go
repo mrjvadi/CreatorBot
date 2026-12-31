@@ -1,9 +1,7 @@
 package main
 
 import (
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -19,11 +17,6 @@ import (
 type config struct {
 	PostgresDSN string
 	NATSURL     string
-
-	// ServiceHMACSecret is the platform's master secret: creator derives its
-	// own key to call the wallet and the agents, and checks callers' keys
-	// with the same one.
-	ServiceHMACSecret string
 
 	// ServiceID is what creator calls itself to other services.
 	ServiceID string
@@ -138,15 +131,14 @@ type config struct {
 
 func loadConfig() (config, error) {
 	c := config{
-		PostgresDSN:       os.Getenv("POSTGRES_DSN"),
-		NATSURL:           envOr("NATS_URL", "nats://127.0.0.1:4222"),
-		ServiceHMACSecret: os.Getenv("SERVICE_HMAC_SECRET"),
-		ServiceID:         envOr("SERVICE_ID", "creator"),
-		Revenue:           envOr("REVENUE_ACCOUNT", "system:revenue"),
-		Treasury:          envOr("TREASURY_ACCOUNT", "system:treasury"),
-		Region:            os.Getenv("PLACEMENT_REGION"),
-		HealthAddr:        envOr("HEALTH_ADDR", ":8088"),
-		Instance:          os.Getenv("INSTANCE_ID"),
+		PostgresDSN: os.Getenv("POSTGRES_DSN"),
+		NATSURL:     envOr("NATS_URL", "nats://127.0.0.1:4222"),
+		ServiceID:   envOr("SERVICE_ID", "creator"),
+		Revenue:     envOr("REVENUE_ACCOUNT", "system:revenue"),
+		Treasury:    envOr("TREASURY_ACCOUNT", "system:treasury"),
+		Region:      os.Getenv("PLACEMENT_REGION"),
+		HealthAddr:  envOr("HEALTH_ADDR", ":8088"),
+		Instance:    os.Getenv("INSTANCE_ID"),
 	}
 	if c.PostgresDSN == "" {
 		return config{}, fmt.Errorf("config: POSTGRES_DSN is required")
@@ -314,14 +306,11 @@ func loadDomainConfig(c *config) error {
 	c.DomainsPerInstance = int(n)
 
 	// The slugs of default hosts are keyed by this, whether the domain comes
-	// from here or is set later on the operator's page.
-	switch salt := os.Getenv("DOMAIN_SALT"); {
-	case salt != "":
+	// from here or is set later on the operator's page. It is creator's own
+	// secret (LAW-SECCLOSE-01): never derived from a shared secret, because
+	// there is no shared secret any more.
+	if salt := os.Getenv("DOMAIN_SALT"); salt != "" {
 		c.DomainSalt = []byte(salt)
-	case c.ServiceHMACSecret != "":
-		mac := hmac.New(sha256.New, []byte(c.ServiceHMACSecret))
-		mac.Write([]byte("creator.domain-salt.v1"))
-		c.DomainSalt = mac.Sum(nil)
 	}
 	c.EdgeImage = os.Getenv("EDGE_IMAGE")
 	c.ACMEEmail = os.Getenv("EDGE_ACME_EMAIL")
@@ -330,7 +319,7 @@ func loadDomainConfig(c *config) error {
 		return nil // off until the operator switches it on; nothing below applies
 	}
 	if c.DomainSalt == nil {
-		return fmt.Errorf("config: BOTS_DOMAIN is set but neither DOMAIN_SALT nor SERVICE_HMAC_SECRET is: default subdomains would be guessable")
+		return fmt.Errorf("config: BOTS_DOMAIN is set but DOMAIN_SALT is not: default subdomains would be guessable")
 	}
 	if !strings.Contains(c.BotsDomain, ".") || strings.Contains(c.BotsDomain, "*") {
 		return fmt.Errorf("config: BOTS_DOMAIN must be a registered domain such as examplebots.com")

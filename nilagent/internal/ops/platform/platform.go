@@ -28,11 +28,11 @@ type Bus struct {
 }
 
 func (b Bus) creator() creatorv1.Caller {
-	return creatorv1.Caller{ServiceID: ServiceID, ServiceKey: b.Key}
+	return creatorv1.Caller{ServiceID: ServiceID}
 }
 
 func (b Bus) monitor() agentv1.Caller {
-	return agentv1.Caller{ServiceID: ServiceID, ServiceKey: b.Key}
+	return agentv1.Caller{ServiceID: ServiceID}
 }
 
 func ask[Req, Res any](ctx context.Context, b Bus, subject string, req Req) (Res, error) {

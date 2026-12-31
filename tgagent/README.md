@@ -74,7 +74,7 @@ bin/tgagent logout --account main         # auth.logOut + حذف سشن (--local
 |---|---|
 | `TGAGENT_KEY` | **اجباری**؛ ۶۴ hex؛ کلید AES-256-GCM. فایل کلید در این حالت وجود ندارد و نباید روی همان دیسکِ `TGAGENT_DATA` باشد |
 | `TGAGENT_DATA` | **اجباری**؛ پوشه‌ی داده (volume خصوصی) |
-| `SERVICE_HMAC_SECRET` | **اجباری**؛ کلید سرویس‌ها از آن مشتق می‌شود |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | **اجباری**؛ کلید سرویس‌ها از آن مشتق می‌شود |
 | `NATS_URL`, `NATS_NKEY_SEED(_FILE)` | نقش `tgagent` |
 | `HEALTH_ADDR` | پیش‌فرض `:8088`، مسیر `/healthz` |
 | `TGAGENT_LOGIN_IDLE` | زمان رهاشدن لاگین (۵ دقیقه) |
@@ -107,7 +107,7 @@ bin/tgagent logout --account main         # auth.logOut + حذف سشن (--local
 
 ```
 export NATS_URL=nats://nats:4222 NATS_NKEY_SEED_FILE=... NATS_INBOX_PREFIX=_INBOX.tgagent-client
-export TGAGENT_SERVICE_ID=tgagent-mcp TGAGENT_SERVICE_KEY=<hmac(service id)>   # یا SERVICE_HMAC_SECRET
+export TGAGENT_SERVICE_ID=tgagent-mcp TGAGENT_SERVICE_KEY=<hmac(service id)>   # یا SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)
 claude mcp add -s user tgagent-main -- "<مسیر>/bin/tgagent" mcp --account main
 ```
 

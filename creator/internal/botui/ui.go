@@ -27,7 +27,7 @@ type Config struct {
 	Tokens  TokenChecker
 
 	// SealSecret keys the encryption of a rented bot's token while it waits
-	// for the confirm button (SERVICE_HMAC_SECRET; see seal.go).
+	// for the confirm button (CREATORBOT_SEAL_SECRET, this bot's own secret; see seal.go).
 	SealSecret string
 
 	// PanelURL is the web panel's public base (https://panel.example). Empty

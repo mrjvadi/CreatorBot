@@ -64,7 +64,7 @@ const (
 )
 
 func (c *Client) tgAdmin(actor int64) tgagentv1.Admin {
-	return tgagentv1.Admin{Caller: tgagentv1.Caller{ServiceID: c.caller.ServiceID, ServiceKey: c.caller.ServiceKey}, Actor: actor}
+	return tgagentv1.Admin{Caller: tgagentv1.Caller{ServiceID: c.caller.ServiceID}, Actor: actor}
 }
 
 func tgAsk[Req, Res any](ctx context.Context, c *Client, d time.Duration, subject string, req Req) (Res, error) {

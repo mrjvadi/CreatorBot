@@ -5,12 +5,11 @@ import "testing"
 func setAll(t *testing.T) {
 	t.Setenv("BOT_TOKEN", "1:x")
 	t.Setenv("REDIS_URL", "redis://127.0.0.1:6379/0")
-	t.Setenv("SERVICE_HMAC_SECRET", "s")
 	t.Setenv("WALLET_BOT_USERNAME", "")
 }
 
 func TestConfigFailsClosed(t *testing.T) {
-	for _, k := range []string{"BOT_TOKEN", "REDIS_URL", "SERVICE_HMAC_SECRET"} {
+	for _, k := range []string{"BOT_TOKEN", "REDIS_URL"} {
 		setAll(t)
 		t.Setenv(k, "")
 		if _, err := loadConfig(); err == nil {

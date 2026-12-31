@@ -25,7 +25,7 @@ func TestInstanceVersionsAndSetAreForTheOwnerAndATrustedCaller(t *testing.T) {
 	ask := func(c creatorv1.Caller, user, inst string) (creatorv1.InstanceVersions, error) {
 		return r.api.InstanceVersions(ctx, creatorv1.InstanceRequest{Caller: c, User: user, Instance: inst})
 	}
-	if _, err := ask(creatorv1.Caller{ServiceID: "panel", ServiceKey: "wrong"}, "user:77", "inst:a"); err == nil {
+	if _, err := ask(creatorv1.Caller{ServiceID: "panel"}, "user:77", "inst:a"); err == nil {
 		t.Fatal("a wrong key was accepted")
 	} else if c, _ := code(err); c != "unauthenticated" {
 		t.Fatalf("code = %s", c)

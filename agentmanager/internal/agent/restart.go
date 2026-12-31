@@ -18,7 +18,7 @@ import (
 // container again.
 func (a *Agent) Restart(ctx context.Context, req agentv1.RestartRequest) (agentv1.RestartReply, error) {
 	var zero agentv1.RestartReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {

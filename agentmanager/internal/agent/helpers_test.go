@@ -127,7 +127,7 @@ func newRig(t *testing.T, mutate ...func(*Config)) *rig {
 		m(&r.cfg)
 	}
 	r.deps = Deps{
-		Runtime: r.rt, Auth: auth.New(secret, "creator"), Prober: r.probe,
+		Runtime: r.rt, Auth: auth.New("creator"), Prober: r.probe,
 		MemAvailable: func() (int64, error) { return r.mem, r.memErr },
 		Now:          r.clk.Now, Sleep: r.sleep,
 	}
@@ -141,7 +141,7 @@ func newRig(t *testing.T, mutate ...func(*Config)) *rig {
 }
 
 func creator() agentv1.Caller {
-	return agentv1.Caller{ServiceID: "creator", ServiceKey: auth.ComputeServiceKey(secret, "creator")}
+	return agentv1.Caller{ServiceID: "creator"}
 }
 
 func provReq(instance, key string) agentv1.ProvisionRequest {

@@ -25,7 +25,7 @@ func (a *API) NoticesClaim(ctx context.Context, req walletv1.NoticesClaimRequest
 	if err := req.Validate(); err != nil {
 		return walletv1.NoticesClaimReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.NoticesClaimReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {
@@ -58,7 +58,7 @@ func (a *API) NoticesAck(ctx context.Context, req walletv1.NoticeAckRequest) (wa
 	if err := req.Validate(); err != nil {
 		return walletv1.NoticeAckReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.NoticeAckReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {

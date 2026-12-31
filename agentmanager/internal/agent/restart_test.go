@@ -48,7 +48,7 @@ func TestRestartRefusesWhatItMustNotTouch(t *testing.T) {
 	r.a.Wait()
 	wantErr(t, r.restartInstance("a", "r2"), errorsv1.CodeFailedPrecondition, ReasonInstanceGone)
 	_, err := r.a.Restart(context.Background(), agentv1.RestartRequest{Key: "r3", Instance: "a",
-		Caller: agentv1.Caller{ServiceID: "creator", ServiceKey: "wrong"}})
+		Caller: agentv1.Caller{ServiceID: "creator"}})
 	if err == nil {
 		t.Fatal("an unproven caller restarted a bot")
 	}

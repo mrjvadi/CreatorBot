@@ -113,7 +113,7 @@ func TestAdminUserCreditAuditsAndRetriesSameWalletKey(t *testing.T) {
 	ctx := context.Background()
 	r.addInstance(t, "credit-test", "ver_1")
 	wallet := &retryCreditWallet{t: t}
-	az := auth.New("secret", "panel")
+	az := auth.New("panel")
 	svc, err := api.New(r.store, r.runner, wallet, az, func() time.Time { return start }, api.Config{Treasury: "system:treasury"}, quiet())
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ func TestAdminUserCreditAuditsAndRetriesSameWalletKey(t *testing.T) {
 func TestBotStartRegistersUserWithoutPurchase(t *testing.T) {
 	r := setup(t)
 	ctx := context.Background()
-	caller := creatorv1.Caller{ServiceID: "creatorbot", ServiceKey: auth.ComputeServiceKey("secret", "creatorbot")}
+	caller := creatorv1.Caller{ServiceID: "creatorbot"}
 	req := creatorv1.ForUser{Caller: caller, User: "user:902"}
 	if got, err := r.api.UserStart(ctx, req); err != nil || !got.Registered {
 		t.Fatalf("first start: %+v %v", got, err)

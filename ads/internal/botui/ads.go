@@ -36,9 +36,9 @@ type NATS struct {
 	caller adsv1.Caller
 }
 
-// NewNATS builds the client; serviceKey is servicekey.Derive(master, id).
-func NewNATS(conn *natsx.Conn, serviceID, serviceKey string) (*NATS, error) {
-	c := adsv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}
+// NewNATS builds the client; the connection signs with this service's own key (LAW-SECCLOSE-01).
+func NewNATS(conn *natsx.Conn, serviceID string) (*NATS, error) {
+	c := adsv1.Caller{ServiceID: serviceID}
 	if conn == nil {
 		return nil, fmt.Errorf("botui: a NATS connection is required")
 	}
@@ -89,7 +89,7 @@ func (n *NATS) Balance(ctx context.Context, user string) (walletv1.BalanceReply,
 		return walletv1.BalanceReply{}, err
 	}
 	return natsx.Request[walletv1.BalanceRequest, walletv1.BalanceReply](ctx, n.conn, walletv1.SubjBalance,
-		walletv1.BalanceRequest{Caller: walletv1.Caller{ServiceID: n.caller.ServiceID, ServiceKey: n.caller.ServiceKey}, Party: p})
+		walletv1.BalanceRequest{Caller: walletv1.Caller{ServiceID: n.caller.ServiceID}, Party: p})
 }
 
 func (n *NATS) Readiness(ctx context.Context, user string, id int64, recheck bool) (adsv1.Readiness, error) {

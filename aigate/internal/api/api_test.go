@@ -162,12 +162,12 @@ func TestAChatOverTheBusFromSwitchOnToCapture(t *testing.T) {
 
 	conn := connect(t, url, log)
 	clock := time.Now
-	remote := platform.Wallet{Conn: conn, Caller: walletv1.Caller{ServiceID: "aigate", ServiceKey: "k"}, Revenue: "system:revenue"}
+	remote := platform.Wallet{Conn: conn, Caller: walletv1.Caller{ServiceID: "aigate"}, Revenue: "system:revenue"}
 	models := upstream.NewClient([]upstream.Endpoint{{Name: "or", Kind: upstream.KindOpenRouter, BaseURL: up.URL, APIKey: "sk-secret"}},
 		5*time.Second, clock)
 	keeper := &holds.Keeper{Store: st, Wallet: remote, Step: 100_000_000, MaxAge: time.Nanosecond, Now: clock, Log: log}
 	svc := chat.New(chat.Deps{Store: st, Balances: remote, Keeper: keeper, Upstream: models, HoldAge: time.Hour, Now: clock, Log: log,
-		Creator: platform.Creator{Conn: conn, Caller: creatorv1.Caller{ServiceID: "aigate", ServiceKey: "k"}}})
+		Creator: platform.Creator{Conn: conn, Caller: creatorv1.Caller{ServiceID: "aigate"}}})
 	srv := &api.Server{Chat: svc, Admin: st, Knows: models.Knows, Now: clock, Log: log}
 	if err := srv.Register(conn); err != nil {
 		t.Fatal(err)

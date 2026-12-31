@@ -16,7 +16,7 @@
 
 ## ایرادها و نکات
 - **کلید رمزنگاری بین سرویس‌ها ناهماهنگ بود**: مقدار `ENCRYPTION_KEY` در `.env` ریشه با مقدار استفاده‌شده در `botmanager/.env`, `vpn-bot/.env`, `member-bot/.env`, `apimanager/.env` یکی نیست (دو مقدار مختلف در گردش است). چون `auth.Encrypt`/`auth.Decrypt` کلید را از env هر سرویس می‌خوانند، اگر جایی این مقدار اشتباه ست شود، decrypt آن سرویس روی داده‌ی رمزنگاری‌شده توسط سرویس دیگر شکست می‌خورد. باید یکی از این دو مقدار انتخاب و در همه‌جا یکسان شود.
-- بسته‌ی `rotation` نوشته شده ولی به هیچ سرویسی وصل نیست — یعنی چرخش کلید امروز عملاً هیچ‌جا اتفاق نمی‌افتد؛ اگر `ENCRYPTION_KEY` یا `SERVICE_HMAC_SECRET` نشت کند، تنها راه واقعی، rotate دستی و redeploy همه‌ی سرویس‌هاست.
+- بسته‌ی `rotation` نوشته شده ولی به هیچ سرویسی وصل نیست — یعنی چرخش کلید امروز عملاً هیچ‌جا اتفاق نمی‌افتد؛ اگر `ENCRYPTION_KEY` یا `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` نشت کند، تنها راه واقعی، rotate دستی و redeploy همه‌ی سرویس‌هاست.
 - (اضافه‌شده ۲۰۲۶-۰۷-۰۲) `ComputeServiceKey`/`ValidateServiceKey` در `auth.go` — این‌ها بخشی از رفع یک باگ امنیتی critical در botpay هستند؛ رجوع کنید به `docs/security-audit-2026-07-02.md` بخش ۱.
 
 

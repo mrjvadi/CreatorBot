@@ -14,8 +14,16 @@ import (
 )
 
 // chat answers one chat request and then records whether the answer left.
-func (s *Server) chat(nc *nats.Conn, m *nats.Msg) {
-	ctx, cancel := context.WithTimeout(context.Background(), aiv1.ChatTimeout)
+func (s *Server) chat(conn *natsx.Conn, m *nats.Msg) {
+	// The raw subscription still verifies the signed identity envelope:
+	// unsigned, forged, replayed or mis-claimed chats never run
+	// (LAW-SECCLOSE-01/02).
+	vctx, body, verr := conn.VerifyDelivery(context.Background(), m.Subject, m.Data)
+	if verr != nil {
+		s.send(conn, m, errorsv1.Fail[aiv1.ChatReply](errorsv1.New(errorsv1.CodeUnauthenticated, "unauthenticated")))
+		return
+	}
+	ctx, cancel := context.WithTimeout(vctx, aiv1.ChatTimeout)
 	defer cancel()
 	defer func() {
 		// The panic value could carry request text, so it is not logged.
@@ -23,15 +31,15 @@ func (s *Server) chat(nc *nats.Conn, m *nats.Msg) {
 			s.Log.Error("chat handler panic")
 		}
 	}()
-	d, err := s.admitChat(ctx, m.Data)
+	d, err := s.admitChat(ctx, body)
 	switch {
 	case err != nil:
-		s.send(nc, m, errorsv1.Fail[aiv1.ChatReply](s.fail(err)))
+		s.send(conn, m, errorsv1.Fail[aiv1.ChatReply](s.fail(err)))
 	case d.Expired():
 		s.settle(ctx, d, false)
-		s.send(nc, m, errorsv1.Fail[aiv1.ChatReply](errorsv1.New(errorsv1.CodeDeadlineExceeded, "too late")))
+		s.send(conn, m, errorsv1.Fail[aiv1.ChatReply](errorsv1.New(errorsv1.CodeDeadlineExceeded, "too late")))
 	default:
-		s.settle(ctx, d, s.send(nc, m, errorsv1.Ok(d.Reply)))
+		s.settle(ctx, d, s.send(conn, m, errorsv1.Ok(d.Reply)))
 	}
 }
 
@@ -50,16 +58,19 @@ func (s *Server) admitChat(ctx context.Context, body []byte) (*chat.Delivery, er
 }
 
 // send reports whether the reply reached the bus.
-func (s *Server) send(nc *nats.Conn, m *nats.Msg, payload any) bool {
+func (s *Server) send(conn *natsx.Conn, m *nats.Msg, payload any) bool {
 	if m.Reply == "" {
 		return false
 	}
 	data, err := json.Marshal(payload)
 	if err == nil {
+		data, err = conn.SignDelivery(m.Subject+"#reply", data)
+	}
+	if err == nil {
 		err = m.Respond(data)
 	}
 	if err == nil {
-		err = nc.FlushTimeout(flushTimeout)
+		err = conn.Raw().FlushTimeout(flushTimeout)
 	}
 	if err != nil {
 		s.Log.Error("reply not sent", "err", err)

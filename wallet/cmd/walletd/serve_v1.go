@@ -15,10 +15,7 @@ import (
 
 // serveV1 registers the wallet's own contract, `svc.v1.wallet.*`.
 //
-// It runs alongside the legacy `pay.*` surface rather than replacing it. Both
-// answer from the same ledger, so a caller can move one request at a time
-// instead of the whole platform cutting over at once — which is the only way a
-// migration of six live services is going to happen without an outage.
+// It is the only money surface (LAW-SECCLOSE-05).
 func serveV1(conn *natsx.Conn, api *walletapi.API, log *slog.Logger) error {
 	registrations := []struct {
 		subject string

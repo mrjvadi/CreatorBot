@@ -134,7 +134,7 @@ func client(t *testing.T, url string, opts ...natsx.Option) (*payclient.Client, 
 	t.Helper()
 	w := &stubWallet{}
 	w.serve(t, dial(t, url))
-	c, err := payclient.New(dial(t, url, opts...), "creator", "a-service-key")
+	c, err := payclient.New(dial(t, url, opts...), "creator")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestAHoldCarriesTheKeyAndTheHoldID(t *testing.T) {
 	if got.Amount.Minor() != 5_000_000_000 || got.Amount.Asset() != moneyv1.AssetTON {
 		t.Errorf("amount arrived as %d %s", got.Amount.Minor(), got.Amount.Asset())
 	}
-	if got.Caller.ServiceID != "creator" || got.Caller.ServiceKey == "" {
+	if got.Caller.ServiceID != "creator" {
 		t.Errorf("caller arrived as %+v", got.Caller)
 	}
 }
@@ -372,7 +372,7 @@ func TestAnUnexpectedRefusalPassesThroughRatherThanBeingGuessedAt(t *testing.T) 
 
 func TestAWalletNobodyIsServingIsRetryable(t *testing.T) {
 	url := broker(t)
-	c, err := payclient.New(dial(t, url, natsx.WithTimeout(time.Second)), "creator", "key")
+	c, err := payclient.New(dial(t, url, natsx.WithTimeout(time.Second)), "creator")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -403,7 +403,7 @@ func TestATimeoutIsRetryableBecauseTheKeysAreDerived(t *testing.T) {
 		}); err != nil {
 		t.Fatal(err)
 	}
-	c, err := payclient.New(dial(t, url, natsx.WithTimeout(300*time.Millisecond)), "creator", "key")
+	c, err := payclient.New(dial(t, url, natsx.WithTimeout(300*time.Millisecond)), "creator")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,13 +430,13 @@ func TestAClientWithNoServiceKeyIsRefusedAtStartup(t *testing.T) {
 	url := broker(t)
 	conn := dial(t, url)
 
-	if _, err := payclient.New(conn, "creator", ""); err == nil {
+	if _, err := payclient.New(conn, " "); err == nil {
 		t.Error("a client with no service key must not start")
 	}
-	if _, err := payclient.New(conn, "", "key"); err == nil {
+	if _, err := payclient.New(conn, ""); err == nil {
 		t.Error("a client with no service id must not start")
 	}
-	if _, err := payclient.New(nil, "creator", "key"); err == nil {
+	if _, err := payclient.New(nil, "creator"); err == nil {
 		t.Error("a client with no connection must not start")
 	}
 }

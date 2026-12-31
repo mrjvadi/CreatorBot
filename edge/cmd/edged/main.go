@@ -54,20 +54,16 @@ func run(parent context.Context, cfg config, log *slog.Logger, lk lookup.Lookup)
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 
-	if cfg.Secret == "" {
-		log.Error("SERVICE_HMAC_SECRET is not set: every certificate and route question is denied")
-	}
-
 	var conn *natsx.Conn
 	var creator *lookup.NATS
 	if lk == nil {
 		var err error
-		conn, err = natsx.Connect(cfg.NATSURL, "edged/"+version, log, natsx.WithEnvAuth())
+		conn, err = natsx.Connect(cfg.NATSURL, "edged/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 		if err != nil {
 			return err
 		}
 		defer conn.Close()
-		creator = &lookup.NATS{Conn: conn, ServiceID: cfg.ServiceID, Secret: cfg.Secret}
+		creator = &lookup.NATS{Conn: conn, ServiceID: cfg.ServiceID}
 		lk = lookup.NewCached(creator, lookup.TTLs{})
 	}
 	var nc interface{ IsConnected() bool }

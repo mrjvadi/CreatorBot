@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-var panelCaller = Caller{ServiceID: "panel", ServiceKey: "k"}
+var panelCaller = Caller{ServiceID: "panel"}
 
 func TestRolloutSubjectsAreUniqueAndUnderTheServicePrefix(t *testing.T) {
 	subjects := []string{

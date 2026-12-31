@@ -6,15 +6,13 @@ import (
 	"testing"
 
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
-
-	"github.com/mrjvadi/creator/internal/auth"
 )
 
 func TestTheAgentsBrokerReadsAndWritesOnlyItsOwnAudit(t *testing.T) {
 	r := setup(t)
 	ctx := context.Background()
-	c := creatorv1.Caller{ServiceID: "nilops", ServiceKey: auth.ComputeServiceKey("secret", "nilops")}
-	bad := creatorv1.Caller{ServiceID: "nilops", ServiceKey: "nope"}
+	c := creatorv1.Caller{ServiceID: "nilops"}
+	bad := creatorv1.Caller{ServiceID: "nilops"}
 	audit := func(c creatorv1.Caller, action string) error {
 		_, err := r.api.AdminPanelAuditAdd(ctx, creatorv1.PanelAuditAddRequest{Caller: c,
 			Entry: creatorv1.PanelAuditEntry{Actor: "user:42", Action: action}})

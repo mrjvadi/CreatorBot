@@ -11,7 +11,6 @@ import (
 func TestRecipientsCommandSetsAndListsBothLists(t *testing.T) {
 	db := testdb.New(t)
 	t.Setenv("MONITOR_DSN", db.AppDSN)
-	t.Setenv("SERVICE_HMAC_SECRET", "test-only-secret")
 	run := func(args ...string) (string, error) {
 		var out strings.Builder
 		err := recipients(context.Background(), args, &out)

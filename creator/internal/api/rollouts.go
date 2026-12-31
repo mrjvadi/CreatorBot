@@ -41,7 +41,7 @@ func (a *API) rolloutErr(op string, err error) error {
 
 // AdminVersions answers svc.v1.creator.admin.versions.
 func (a *API) AdminVersions(ctx context.Context, req creatorv1.VersionsRequest) (creatorv1.ProductVersionsList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.ProductVersionsList{}, err
 	}
 	items, err := a.store.Versions(ctx, req.Product)
@@ -53,7 +53,7 @@ func (a *API) AdminVersions(ctx context.Context, req creatorv1.VersionsRequest) 
 
 // AdminVersionPrepare answers svc.v1.creator.admin.version.prepare.
 func (a *API) AdminVersionPrepare(ctx context.Context, req creatorv1.PrepareVersion) (creatorv1.VersionPrep, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.VersionPrep{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -68,7 +68,7 @@ func (a *API) AdminVersionPrepare(ctx context.Context, req creatorv1.PrepareVers
 
 // AdminRollouts answers svc.v1.creator.admin.rollouts.
 func (a *API) AdminRollouts(ctx context.Context, req creatorv1.RolloutsRequest) (creatorv1.RolloutList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.RolloutList{}, err
 	}
 	out, err := a.store.Rollouts(ctx, req)
@@ -80,7 +80,7 @@ func (a *API) AdminRollouts(ctx context.Context, req creatorv1.RolloutsRequest) 
 
 // AdminRollout answers svc.v1.creator.admin.rollout.
 func (a *API) AdminRollout(ctx context.Context, req creatorv1.RolloutRequest) (creatorv1.RolloutDetail, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.RolloutDetail{}, err
 	}
 	if req.Rollout == "" {
@@ -95,7 +95,7 @@ func (a *API) AdminRollout(ctx context.Context, req creatorv1.RolloutRequest) (c
 
 // AdminRolloutStart answers svc.v1.creator.admin.rollout.start.
 func (a *API) AdminRolloutStart(ctx context.Context, req creatorv1.StartRollout) (creatorv1.Rollout, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Rollout{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -110,7 +110,7 @@ func (a *API) AdminRolloutStart(ctx context.Context, req creatorv1.StartRollout)
 }
 
 func (a *API) rolloutAct(ctx context.Context, req creatorv1.RolloutAction, act store.RolloutAction) (creatorv1.Rollout, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Rollout{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -141,7 +141,7 @@ func (a *API) AdminRolloutAbort(ctx context.Context, req creatorv1.RolloutAction
 
 // AdminInstanceUpgrade answers svc.v1.creator.admin.instance.upgrade.
 func (a *API) AdminInstanceUpgrade(ctx context.Context, req creatorv1.UpgradeInstance) (creatorv1.Rollout, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Rollout{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -156,7 +156,7 @@ func (a *API) AdminInstanceUpgrade(ctx context.Context, req creatorv1.UpgradeIns
 
 // AdminInstanceRollback answers svc.v1.creator.admin.instance.rollback.
 func (a *API) AdminInstanceRollback(ctx context.Context, req creatorv1.RollbackInstance) (creatorv1.Rollout, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Rollout{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -174,13 +174,13 @@ func (a *API) AdminInstanceRollback(ctx context.Context, req creatorv1.RollbackI
 // now. The user is required, this is the customer's decision, never an
 // operator's (they have admin.instance.upgrade).
 func (a *API) InstanceVersions(ctx context.Context, req creatorv1.InstanceRequest) (creatorv1.InstanceVersions, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.InstanceVersions{}, err
 	}
 	if req.Instance == "" || !strings.HasPrefix(req.User, "user:") {
 		return creatorv1.InstanceVersions{}, fault(CodeInvalidArgument, "instance and user are required")
 	}
-	out, err := a.store.InstanceVersionsFor(ctx, a.asker(req.Caller, req.User, req.PlatformAdmin), req.Instance, a.now(), a.cfg.VersionChangesPerDay)
+	out, err := a.store.InstanceVersionsFor(ctx, a.asker(ctx, req.Caller, req.User, req.PlatformAdmin), req.Instance, a.now(), a.cfg.VersionChangesPerDay)
 	if err != nil {
 		return creatorv1.InstanceVersions{}, a.rolloutErr("instance versions", err)
 	}
@@ -191,13 +191,13 @@ func (a *API) InstanceVersions(ctx context.Context, req creatorv1.InstanceReques
 // moves their bot to a release, up or down. Ownership and every rule of
 // UPGRADE-CHOICE.md (R4–R8) are checked in one place, versionpolicy.
 func (a *API) InstanceVersionSet(ctx context.Context, req creatorv1.SetInstanceVersion) (creatorv1.InstanceVersions, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.InstanceVersions{}, err
 	}
 	if err := req.Validate(); err != nil {
 		return creatorv1.InstanceVersions{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	out, err := a.store.SetInstanceVersionFor(ctx, a.asker(req.Caller, req.User, req.PlatformAdmin), req.Instance, req.VersionID, req.Key, a.now(), a.cfg.VersionChangesPerDay)
+	out, err := a.store.SetInstanceVersionFor(ctx, a.asker(ctx, req.Caller, req.User, req.PlatformAdmin), req.Instance, req.VersionID, req.Key, a.now(), a.cfg.VersionChangesPerDay)
 	if err != nil {
 		return creatorv1.InstanceVersions{}, a.rolloutErr("set instance version", err)
 	}

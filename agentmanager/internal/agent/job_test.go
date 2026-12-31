@@ -254,9 +254,9 @@ func TestJobRefusals(t *testing.T) {
 	t.Run("bad caller", func(t *testing.T) {
 		u := newUp(t)
 		req := jobReq("j")
-		req.Caller.ServiceKey = "x"
+		req.Caller.ServiceID = "wallet"
 		_, err := u.job(req)
-		wantErr(t, err, errorsv1.CodeUnauthenticated, "")
+		wantErr(t, err, errorsv1.CodePermissionDenied, "")
 	})
 	t.Run("invalid request", func(t *testing.T) {
 		u := newUp(t)

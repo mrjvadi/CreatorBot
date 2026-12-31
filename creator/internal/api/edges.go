@@ -36,9 +36,9 @@ func (a *API) WithEdges(e Edges) *API {
 }
 
 // edgeOp runs one registry operation for a caller check.
-func edgeOp[T any](a *API, check func(creatorv1.Caller) error, c creatorv1.Caller, op string, do func(Edges) (T, error)) (T, error) {
+func edgeOp[T any](ctx context.Context, a *API, check func(context.Context, creatorv1.Caller) error, c creatorv1.Caller, op string, do func(Edges) (T, error)) (T, error) {
 	var zero T
-	if err := check(c); err != nil {
+	if err := check(ctx, c); err != nil {
 		return zero, err
 	}
 	if a.edges == nil {
@@ -53,44 +53,44 @@ func edgeOp[T any](a *API, check func(creatorv1.Caller) error, c creatorv1.Calle
 
 // AdminEdges answers svc.v1.creator.admin.edges.
 func (a *API) AdminEdges(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.EdgeFleet, error) {
-	return edgeOp(a, a.operator, req.Caller, "list edges", func(e Edges) (creatorv1.EdgeFleet, error) { return e.Fleet(ctx) })
+	return edgeOp(ctx, a, a.operator, req.Caller, "list edges", func(e Edges) (creatorv1.EdgeFleet, error) { return e.Fleet(ctx) })
 }
 
 // AdminEdgeAdd answers svc.v1.creator.admin.edge.add.
 func (a *API) AdminEdgeAdd(ctx context.Context, req creatorv1.EdgeAddRequest) (creatorv1.EdgeServer, error) {
-	return edgeOp(a, a.operator, req.Caller, "add edge", func(e Edges) (creatorv1.EdgeServer, error) {
+	return edgeOp(ctx, a, a.operator, req.Caller, "add edge", func(e Edges) (creatorv1.EdgeServer, error) {
 		return e.Add(ctx, req.Name, req.Place, req.Address)
 	})
 }
 
 // AdminEdgeJoin answers svc.v1.creator.admin.edge.join.
 func (a *API) AdminEdgeJoin(ctx context.Context, req creatorv1.EdgeJoinRequest) (creatorv1.EdgeServer, error) {
-	return edgeOp(a, a.operator, req.Caller, "join edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Join(ctx, req.ID, req.Code) })
+	return edgeOp(ctx, a, a.operator, req.Caller, "join edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Join(ctx, req.ID, req.Code) })
 }
 
 // AdminEdgeUpdate answers svc.v1.creator.admin.edge.update.
 func (a *API) AdminEdgeUpdate(ctx context.Context, req creatorv1.EdgeUpdateRequest) (creatorv1.EdgeServer, error) {
-	return edgeOp(a, a.operator, req.Caller, "change edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Update(ctx, req) })
+	return edgeOp(ctx, a, a.operator, req.Caller, "change edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Update(ctx, req) })
 }
 
 // AdminEdgeRemove answers svc.v1.creator.admin.edge.remove.
 func (a *API) AdminEdgeRemove(ctx context.Context, req creatorv1.EdgeRemoveRequest) (creatorv1.EdgeServer, error) {
-	return edgeOp(a, a.operator, req.Caller, "remove edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Remove(ctx, req.ID, req.Confirm) })
+	return edgeOp(ctx, a, a.operator, req.Caller, "remove edge", func(e Edges) (creatorv1.EdgeServer, error) { return e.Remove(ctx, req.ID, req.Confirm) })
 }
 
 // AdminEdgeSettings answers svc.v1.creator.admin.edge.settings.
 func (a *API) AdminEdgeSettings(ctx context.Context, req creatorv1.EdgeSettingsRequest) (creatorv1.EdgeSettings, error) {
-	return edgeOp(a, a.operator, req.Caller, "edge settings", func(e Edges) (creatorv1.EdgeSettings, error) { return e.SaveSettings(ctx, req) })
+	return edgeOp(ctx, a, a.operator, req.Caller, "edge settings", func(e Edges) (creatorv1.EdgeSettings, error) { return e.SaveSettings(ctx, req) })
 }
 
 // EdgeNodes answers svc.v1.creator.edge.nodes. Only the edge may ask.
 func (a *API) EdgeNodes(ctx context.Context, req creatorv1.EdgeNodesRequest) (creatorv1.EdgeNodes, error) {
-	return edgeOp(a, a.edge, req.Caller, "edge list", func(e Edges) (creatorv1.EdgeNodes, error) { return e.Nodes(ctx, req.MainKey) })
+	return edgeOp(ctx, a, a.edge, req.Caller, "edge list", func(e Edges) (creatorv1.EdgeNodes, error) { return e.Nodes(ctx, req.MainKey) })
 }
 
 // EdgeReport answers svc.v1.creator.edge.report. Only the edge may report.
 func (a *API) EdgeReport(ctx context.Context, req creatorv1.EdgeReport) (creatorv1.EdgeReported, error) {
-	return edgeOp(a, a.edge, req.Caller, "edge report", func(e Edges) (creatorv1.EdgeReported, error) {
+	return edgeOp(ctx, a, a.edge, req.Caller, "edge report", func(e Edges) (creatorv1.EdgeReported, error) {
 		e.SeenCertificate(req.Certificate)
 		return creatorv1.EdgeReported{Saved: true}, e.Report(ctx, req.Edges)
 	})
@@ -99,20 +99,20 @@ func (a *API) EdgeReport(ctx context.Context, req creatorv1.EdgeReport) (creator
 // EdgeStay answers svc.v1.creator.edge.stay: an instance's choice, which edged
 // has authenticated.
 func (a *API) EdgeStay(ctx context.Context, req creatorv1.EdgeStayRequest) (creatorv1.EdgeReported, error) {
-	return edgeOp(a, a.edge, req.Caller, "keep address", func(e Edges) (creatorv1.EdgeReported, error) {
+	return edgeOp(ctx, a, a.edge, req.Caller, "keep address", func(e Edges) (creatorv1.EdgeReported, error) {
 		return creatorv1.EdgeReported{Saved: true}, e.Stay(ctx, req.Instance, req.Stay)
 	})
 }
 
 // EdgeHealth answers svc.v1.creator.edge.health: the monitor, or an operator.
 func (a *API) EdgeHealth(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.EdgeHealth, error) {
-	check := func(c creatorv1.Caller) error {
-		if c.ServiceID == monitorService && a.auth.Service(c.ServiceID, c.ServiceKey) {
+	check := func(ctx context.Context, c creatorv1.Caller) error {
+		if c.ServiceID == monitorService && a.auth.Service(ctx, c.ServiceID) {
 			return nil
 		}
-		return a.operator(c)
+		return a.operator(ctx, c)
 	}
-	return edgeOp(a, check, req.Caller, "edge health", func(e Edges) (creatorv1.EdgeHealth, error) { return e.Health(ctx) })
+	return edgeOp(ctx, a, check, req.Caller, "edge health", func(e Edges) (creatorv1.EdgeHealth, error) { return e.Health(ctx) })
 }
 
 // edgeErr is domainErr with the registry's own reasons.

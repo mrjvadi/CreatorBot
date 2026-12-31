@@ -96,7 +96,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	conn, err := natsx.Connect(envOr("NATS_URL", "nats://127.0.0.1:4222"), "emojisearchd/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(envOr("NATS_URL", "nats://127.0.0.1:4222"), "emojisearchd/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}

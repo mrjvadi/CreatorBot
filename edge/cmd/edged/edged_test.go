@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -23,12 +24,43 @@ import (
 
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-
-	"github.com/mrjvadi/edge/internal/lookup"
 )
 
 const secret = "test-master-secret"
+
+// testKeys are the fake per-service identities for this package's tests.
+var testKeys, testSeeds = func() (map[string]*identity.Signer, map[string][]byte) {
+	out := map[string]*identity.Signer{}
+	seeds := map[string][]byte{}
+	for _, id := range []string{"edge", "creator"} {
+		sg, seed, _, err := identity.Generate(id)
+		if err != nil {
+			panic(err)
+		}
+		out[id], seeds[id] = sg, seed
+	}
+	return out, seeds
+}()
+
+func testRegistry() identity.Registry {
+	reg, err := identity.ParseRegistry("edge=" + base64.StdEncoding.EncodeToString(testKeys["edge"].Public()) +
+		",creator=" + base64.StdEncoding.EncodeToString(testKeys["creator"].Public()))
+	if err != nil {
+		panic(err)
+	}
+	return reg
+}
+
+// setEdgeIdentity provisions the edge identity through the environment, the
+// way production does.
+func setEdgeIdentity(t *testing.T) {
+	t.Helper()
+	t.Setenv("SERVICE_IDENTITY_ID", "edge")
+	t.Setenv("SERVICE_SIGNING_KEY", base64.StdEncoding.EncodeToString(testSeeds["edge"]))
+	t.Setenv("SERVICE_PUBLIC_KEYS", testRegistry().Format())
+}
 
 func quiet() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError}))
@@ -101,13 +133,13 @@ func (f *fakeCreator) key() string {
 
 func (f *fakeCreator) serve(t *testing.T, url string) {
 	t.Helper()
-	conn, err := natsx.Connect(url, "fake-creator", quiet())
+	conn, err := natsx.Connect(url, "fake-creator", quiet(), natsx.WithIdentity(testKeys["creator"], testRegistry()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(conn.Close)
 	check := func(c creatorv1.Caller) bool {
-		return c.ServiceID == "edge" && c.ServiceKey == lookup.ServiceKey(secret, "edge")
+		return c.ServiceID == "edge"
 	}
 	fail := errorsv1.Fail[struct{}](errorsv1.New(errorsv1.CodeUnavailable, "boom"))
 	if err := conn.QueueRespond(creatorv1.SubjEdgeNodes, "t", func(_ context.Context, b []byte) (any, error) {
@@ -174,9 +206,15 @@ type edge struct {
 
 func startEdge(t *testing.T, natsURL, hmac string, mut func(*config)) *edge {
 	t.Helper()
+	if hmac != "" {
+		setEdgeIdentity(t)
+	} else {
+		t.Setenv("SERVICE_SIGNING_KEY", "")
+		t.Setenv("SERVICE_PUBLIC_KEYS", "")
+	}
 	e := &edge{httpAddr: freeAddr(t), httpsAddr: freeAddr(t), healthAddr: freeAddr(t), certDir: t.TempDir()}
 	cfg := config{
-		NATSURL: natsURL, Secret: hmac, ServiceID: "edge", CertDir: e.certDir, ACMEMode: "local", TLSMode: tlsDirect,
+		NATSURL: natsURL, ServiceID: "edge", CertDir: e.certDir, ACMEMode: "local", TLSMode: tlsDirect,
 		BotsDomain: "bots.test", HTTPAddr: e.httpAddr, HTTPSAddr: e.httpsAddr, HealthAddr: e.healthAddr,
 		MaxBody: 1024, Instance: "t", LogLevel: slog.LevelDebug,
 	}
@@ -620,7 +658,7 @@ func TestWildcardServesDefaultSubdomainsWithoutAsking(t *testing.T) {
 	}
 }
 
-func TestEmptySecretDeniesEverything(t *testing.T) {
+func TestNoIdentityDeniesEverything(t *testing.T) {
 	url := broker(t)
 	up := newRecorder(t)
 	fc := standard(up.srv.URL)
@@ -629,7 +667,7 @@ func TestEmptySecretDeniesEverything(t *testing.T) {
 
 	if c, err := e.handshake("app.example.com"); err == nil {
 		c.Close()
-		t.Fatal("handshake succeeded with no secret")
+		t.Fatal("handshake succeeded with no identity")
 	}
 	// Even a default subdomain cannot be routed: nothing is forwarded.
 	resp, err := e.client().Get("https://abc.bots.test/")
@@ -638,7 +676,7 @@ func TestEmptySecretDeniesEverything(t *testing.T) {
 	}
 	resp.Body.Close()
 	if resp.StatusCode == 200 {
-		t.Fatal("proxied without a secret")
+		t.Fatal("proxied without an identity")
 	}
 	if fc.allowCalls.Load()+fc.routeCalls.Load() != 0 {
 		t.Fatal("edge asked creator without a key")

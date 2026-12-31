@@ -8,7 +8,6 @@
 # Required:  TGAGENT_KEY (64 hex; AES-256-GCM key for sessions at rest. It must
 #              NOT be stored on the same volume as TGAGENT_DATA),
 #            TGAGENT_DATA (mount a persistent, private volume),
-#            SERVICE_HMAC_SECRET (service keys derive from it)
 # NATS:      NATS_URL, NATS_NKEY_SEED (secret) or NATS_NKEY_SEED_FILE,
 #            NATS_INBOX_PREFIX (not needed: tgagent only responds); role "tgagent".
 #            Use TLS on the NATS connection in production: the login subjects

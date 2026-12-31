@@ -118,9 +118,9 @@ type Wallet interface {
 
 // Authorizer checks callers.
 type Authorizer interface {
-	Service(serviceID, serviceKey string) bool
-	Operator(serviceID, serviceKey string) bool
-	Edge(serviceID, serviceKey string) bool
+	Service(ctx context.Context, serviceID string) bool
+	Operator(ctx context.Context, serviceID string) bool
+	Edge(ctx context.Context, serviceID string) bool
 }
 
 // Domains is the custom-domain lifecycle (internal/domains.Service). Optional:
@@ -282,31 +282,31 @@ func because(code, reason, format string, args ...any) error {
 	return Fault{Code: code, Reason: reason, Message: fmt.Sprintf(format, args...)}
 }
 
-func (a *API) service(c creatorv1.Caller) error {
+func (a *API) service(ctx context.Context, c creatorv1.Caller) error {
 	if err := c.Validate(); err != nil {
 		return fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Service(c.ServiceID, c.ServiceKey) {
+	if !a.auth.Service(ctx, c.ServiceID) {
 		return fault(CodeUnauthenticated, "caller %q is not authorized", c.ServiceID)
 	}
 	return nil
 }
 
-func (a *API) edge(c creatorv1.Caller) error {
-	if err := a.service(c); err != nil {
+func (a *API) edge(ctx context.Context, c creatorv1.Caller) error {
+	if err := a.service(ctx, c); err != nil {
 		return err
 	}
-	if !a.auth.Edge(c.ServiceID, c.ServiceKey) {
+	if !a.auth.Edge(ctx, c.ServiceID) {
 		return fault(CodePermissionDenied, "caller %q is not the edge", c.ServiceID)
 	}
 	return nil
 }
 
-func (a *API) operator(c creatorv1.Caller) error {
-	if err := a.service(c); err != nil {
+func (a *API) operator(ctx context.Context, c creatorv1.Caller) error {
+	if err := a.service(ctx, c); err != nil {
 		return err
 	}
-	if !a.auth.Operator(c.ServiceID, c.ServiceKey) {
+	if !a.auth.Operator(ctx, c.ServiceID) {
 		return fault(CodePermissionDenied, "caller %q is not an operator", c.ServiceID)
 	}
 	return nil
@@ -333,7 +333,7 @@ func (a *API) storeErr(op string, err error) error {
 
 // Catalog answers svc.v1.creator.catalog.
 func (a *API) Catalog(ctx context.Context, req creatorv1.CatalogRequest) (creatorv1.Catalog, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Catalog{}, err
 	}
 	offers, err := a.store.Offers(ctx)
@@ -368,7 +368,7 @@ func (a *API) Catalog(ctx context.Context, req creatorv1.CatalogRequest) (creato
 
 // Purchase answers svc.v1.creator.purchase.
 func (a *API) Purchase(ctx context.Context, req creatorv1.PurchaseRequest) (creatorv1.Purchase, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Purchase{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -440,7 +440,7 @@ func (a *API) begin(ctx context.Context, p purchase.Purchase) (creatorv1.Purchas
 
 // Purchases answers svc.v1.creator.purchases.
 func (a *API) Purchases(ctx context.Context, req creatorv1.ForUser) (creatorv1.PurchaseList, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.PurchaseList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -457,7 +457,7 @@ func (a *API) Purchases(ctx context.Context, req creatorv1.ForUser) (creatorv1.P
 
 // Instances answers svc.v1.creator.instances.
 func (a *API) Instances(ctx context.Context, req creatorv1.ForUser) (creatorv1.InstanceList, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.InstanceList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -472,7 +472,7 @@ func (a *API) Instances(ctx context.Context, req creatorv1.ForUser) (creatorv1.I
 
 // Instance answers svc.v1.creator.instance.
 func (a *API) Instance(ctx context.Context, req creatorv1.InstanceRequest) (creatorv1.Instance, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Instance{}, err
 	}
 	if req.Instance == "" {
@@ -500,7 +500,7 @@ func (a *API) owned(ctx context.Context, id, user string) (store.Owned, error) {
 
 // Renew answers svc.v1.creator.renew.
 func (a *API) Renew(ctx context.Context, req creatorv1.RenewRequest) (creatorv1.Purchase, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Purchase{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -589,7 +589,7 @@ func (a *API) RenewalResume(ctx context.Context, req creatorv1.RenewalRequest) (
 // renewalTarget checks the caller and ownership. The user is required: this is
 // a customer's decision, never an operator's.
 func (a *API) renewalTarget(ctx context.Context, req creatorv1.RenewalRequest) (store.Owned, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return store.Owned{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -610,7 +610,7 @@ func (a *API) reloaded(ctx context.Context, id instance.ID) (creatorv1.Instance,
 
 // Topup answers svc.v1.creator.topup.
 func (a *API) Topup(ctx context.Context, req creatorv1.TopupRequest) (creatorv1.Topup, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Topup{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -629,7 +629,7 @@ func (a *API) Topup(ctx context.Context, req creatorv1.TopupRequest) (creatorv1.
 
 // Topups answers svc.v1.creator.topups.
 func (a *API) Topups(ctx context.Context, req creatorv1.ForUser) (creatorv1.TopupList, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.TopupList{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -646,7 +646,7 @@ func (a *API) Topups(ctx context.Context, req creatorv1.ForUser) (creatorv1.Topu
 
 // AdminStats answers svc.v1.creator.admin.stats.
 func (a *API) AdminStats(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.Stats, error) {
-	if err := a.nilopsOr(req.Caller, a.operator); err != nil {
+	if err := a.nilopsOr(ctx, req.Caller, a.operator); err != nil {
 		return creatorv1.Stats{}, err
 	}
 	c, err := a.store.Counts(ctx)
@@ -668,7 +668,7 @@ func (a *API) AdminStats(ctx context.Context, req creatorv1.AdminRequest) (creat
 // AdminReports answers svc.v1.creator.admin.reports: the operator's trends
 // for the last 7, 30 or 90 days, computed in this service's own database.
 func (a *API) AdminReports(ctx context.Context, req creatorv1.ReportsRequest) (creatorv1.Reports, error) {
-	if err := a.nilopsOr(req.Caller, a.operator); err != nil {
+	if err := a.nilopsOr(ctx, req.Caller, a.operator); err != nil {
 		return creatorv1.Reports{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -683,7 +683,7 @@ func (a *API) AdminReports(ctx context.Context, req creatorv1.ReportsRequest) (c
 
 // AdminInstances answers svc.v1.creator.admin.instances.
 func (a *API) AdminInstances(ctx context.Context, req creatorv1.Page) (creatorv1.InstanceList, error) {
-	if err := a.nilopsOr(req.Caller, a.operator); err != nil {
+	if err := a.nilopsOr(ctx, req.Caller, a.operator); err != nil {
 		return creatorv1.InstanceList{}, err
 	}
 	status := strings.TrimSpace(req.Status)
@@ -701,7 +701,7 @@ func (a *API) AdminInstances(ctx context.Context, req creatorv1.Page) (creatorv1
 
 // AdminPurchases answers svc.v1.creator.admin.purchases.
 func (a *API) AdminPurchases(ctx context.Context, req creatorv1.Page) (creatorv1.PurchaseList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.PurchaseList{}, err
 	}
 	list, total, err := a.store.AllPurchases(ctx, store.PurchaseFilter{
@@ -715,7 +715,7 @@ func (a *API) AdminPurchases(ctx context.Context, req creatorv1.Page) (creatorv1
 
 // AdminServers answers svc.v1.creator.admin.servers.
 func (a *API) AdminServers(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.ServerList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.ServerList{}, err
 	}
 	servers, err := a.store.Servers(ctx)
@@ -755,7 +755,7 @@ func (a *API) AdminServers(ctx context.Context, req creatorv1.AdminRequest) (cre
 
 // AdminTopups answers svc.v1.creator.admin.topups.
 func (a *API) AdminTopups(ctx context.Context, req creatorv1.TopupsRequest) (creatorv1.TopupList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.TopupList{}, err
 	}
 	list, total, err := a.store.Topups(ctx, store.TopupFilter{PendingOnly: req.PendingOnly, Query: req.Query},
@@ -775,7 +775,7 @@ func (a *API) AdminTopups(ctx context.Context, req creatorv1.TopupsRequest) (cre
 // key, which the wallet replays, and then records. The other order could
 // record an approval nobody was paid for.
 func (a *API) AdminTopupDecide(ctx context.Context, req creatorv1.DecideTopup) (creatorv1.Topup, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Topup{}, err
 	}
 	if req.ID <= 0 || req.By == "" {
@@ -964,7 +964,7 @@ func (a *API) legacySource(t store.Topup) string {
 // AdminDeposits answers svc.v1.creator.admin.deposits: the incoming TON
 // transactions the watcher looked at, and the last reconciliation.
 func (a *API) AdminDeposits(ctx context.Context, req creatorv1.DepositsRequest) (creatorv1.DepositList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.DepositList{}, err
 	}
 	outcome := strings.TrimSpace(req.Outcome)
@@ -1010,7 +1010,7 @@ func reconcileView(r store.TonReconciliation) creatorv1.Reconcile {
 
 // AdminReconciliations answers svc.v1.creator.admin.reconciliations.
 func (a *API) AdminReconciliations(ctx context.Context, req creatorv1.ReconciliationsRequest) (creatorv1.ReconciliationList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.ReconciliationList{}, err
 	}
 	runs, total, err := a.store.TonReconciliations(ctx, req.Limit, req.Offset)
@@ -1026,7 +1026,7 @@ func (a *API) AdminReconciliations(ctx context.Context, req creatorv1.Reconcilia
 
 // AdminSlots answers svc.v1.creator.admin.instance.slots.
 func (a *API) AdminSlots(ctx context.Context, req creatorv1.SetSlots) (creatorv1.Instance, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.Instance{}, err
 	}
 	if req.Instance == "" {

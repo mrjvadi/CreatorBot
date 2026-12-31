@@ -29,7 +29,7 @@ const (
 
 // MyCampaigns answers svc.v1.ads.campaigns.mine.
 func (s *Service) MyCampaigns(ctx context.Context, req adsv1.ForUser) (adsv1.CampaignList, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.CampaignList{}, err
 	}
 	if !strings.HasPrefix(req.User, "user:") {
@@ -50,7 +50,7 @@ func (s *Service) MyCampaigns(ctx context.Context, req adsv1.ForUser) (adsv1.Cam
 // until an operator looks at the channel. The same key again returns the
 // campaign it made the first time.
 func (s *Service) CreateCampaign(ctx context.Context, req adsv1.CreateCampaign) (adsv1.Campaign, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Campaign{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -112,7 +112,7 @@ func (s *Service) CreateCampaign(ctx context.Context, req adsv1.CreateCampaign) 
 // the wallet replays the transfer and the store refuses the second fund row
 // — which is read here as "already done".
 func (s *Service) FundCampaign(ctx context.Context, req adsv1.FundCampaign) (adsv1.Campaign, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Campaign{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -211,7 +211,7 @@ func (s *Service) DeleteCampaign(ctx context.Context, req adsv1.CampaignAction) 
 // DecideCampaign answers svc.v1.ads.campaign.decide: an operator approves
 // (active) or rejects (refunding whatever was put in) a pending campaign.
 func (s *Service) DecideCampaign(ctx context.Context, req adsv1.DecideCampaign) (adsv1.Campaign, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Campaign{}, err
 	}
 	if req.ID <= 0 || req.By == "" {
@@ -282,14 +282,14 @@ func (s *Service) mine(ctx context.Context, id int64, user string) (store.Campai
 // actionable checks a pause/delete: the advertiser on their own campaign,
 // or an operator on any advertiser's.
 func (s *Service) actionable(ctx context.Context, req adsv1.CampaignAction) (store.Campaign, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return store.Campaign{}, err
 	}
 	if req.ID <= 0 {
 		return store.Campaign{}, fault(CodeInvalidArgument, "id is required")
 	}
 	if req.User == "" {
-		if err := s.operator(req.Caller); err != nil {
+		if err := s.operator(ctx, req.Caller); err != nil {
 			return store.Campaign{}, err
 		}
 	}

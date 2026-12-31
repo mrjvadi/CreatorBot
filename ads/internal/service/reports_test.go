@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrjvadi/ads/internal/auth"
 	adsv1 "github.com/mrjvadi/platform-contracts/ads/v1"
 
 	"github.com/mrjvadi/ads/internal/service"
@@ -58,8 +57,8 @@ func TestAReportIDAloneGivesNothing(t *testing.T) {
 	r, _, id := reportRig(t)
 	ctx := context.Background()
 	whole, part := r.reportIDs(t, id)
-	other := adsv1.Caller{ServiceID: "panel", ServiceKey: "wrong"}
-	bot := adsv1.Caller{ServiceID: "adsbot", ServiceKey: auth.ComputeServiceKey("secret", "adsbot")}
+	other := adsv1.Caller{ServiceID: "panel"}
+	bot := adsv1.Caller{ServiceID: "adsbot"}
 	get := func(req adsv1.ReportRequest) error { _, err := r.svc.Report(ctx, req); return err }
 
 	for name, req := range map[string]adsv1.ReportRequest{
@@ -104,7 +103,7 @@ func TestSharingAndHiddenSections(t *testing.T) {
 	r, _, id := reportRig(t)
 	ctx := context.Background()
 	whole, _ := r.reportIDs(t, id)
-	bot := adsv1.Caller{ServiceID: "adsbot", ServiceKey: auth.ComputeServiceKey("secret", "adsbot")}
+	bot := adsv1.Caller{ServiceID: "adsbot"}
 	open := adsv1.ReportRequest{Caller: bot, ID: whole, Shared: true}
 	if _, err := r.svc.ShareReport(ctx, adsv1.ReportShare{Caller: r.hub, User: "user:100", ID: whole, On: true, By: "user:100"}); err != nil {
 		t.Fatal(err)

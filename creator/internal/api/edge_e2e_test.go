@@ -20,10 +20,55 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 
 	"github.com/mrjvadi/creator/internal/instance"
 )
+
+// Fake per-service identities for the containers (LAW-SECCLOSE-01).
+var zzKeys, zzSeeds = func() (map[string]*identity.Signer, map[string][]byte) {
+	out := map[string]*identity.Signer{}
+	seeds := map[string][]byte{}
+	for _, id := range []string{"creator", "edge", "panel"} {
+		sg, seed, _, err := identity.Generate(id)
+		if err != nil {
+			panic(err)
+		}
+		out[id], seeds[id] = sg, seed
+	}
+	return out, seeds
+}()
+
+func mustRegistry() identity.Registry {
+	raw := ""
+	for k, sg := range zzKeys {
+		if raw != "" {
+			raw += ","
+		}
+		raw += k + "=" + base64.StdEncoding.EncodeToString(sg.Public())
+	}
+	reg, err := identity.ParseRegistry(raw)
+	if err != nil {
+		panic(err)
+	}
+	return reg
+}
+
+func zzIdentityEnv(id string) []string {
+	raw := ""
+	for k, sg := range zzKeys {
+		if raw != "" {
+			raw += ","
+		}
+		raw += k + "=" + base64.StdEncoding.EncodeToString(sg.Public())
+	}
+	return []string{
+		"SERVICE_IDENTITY_ID=" + id,
+		"SERVICE_SIGNING_KEY=" + base64.StdEncoding.EncodeToString(zzSeeds[id]),
+		"SERVICE_PUBLIC_KEYS=" + raw,
+	}
+}
 
 const (
 	zzHost  = "shop.customer-e2e.com"
@@ -161,12 +206,12 @@ func TestZZEdgeProof(t *testing.T) {
 	}
 	writeZone("none.invalid", "x")
 	zzRun(t, "zz-edge-dns", mainNet, []string{"ZONE_FILE=/dns/zone.json", "DNS_ADDR=:5353"}, []string{filepath.Join(dir, "dns") + ":/dns:ro"}, "fakedns")
-	zzRun(t, "zz-edge-creatord", mainNet, []string{
-		"POSTGRES_DSN=" + creatorDSN, "NATS_URL=nats://zz-edge-nats:4222", "SERVICE_HMAC_SECRET=secret", "OPERATOR_SERVICES=panel",
+	zzRun(t, "zz-edge-creatord", mainNet, append([]string{
+		"POSTGRES_DSN=" + creatorDSN, "NATS_URL=nats://zz-edge-nats:4222", "OPERATOR_SERVICES=panel",
 		"BOTS_DOMAIN=example.net", "EDGE_IPS=" + wanIP, "EDGE_ACME_EMAIL=ops@example.com",
 		"EDGE_IMAGE=example/edgenode@sha256:" + strings.Repeat("a", 64), "DNS_RESOLVERS=" + zzIP(t, "zz-edge-dns", mainNet) + ":5353",
 		"PANEL_DOMAIN=c.panel.example.org", "SETTINGS_KEY=" + base64.StdEncoding.EncodeToString(make([]byte, 32)),
-	}, nil, "creatord")
+	}, zzIdentityEnv("creator")...), nil, "creatord")
 	var def string
 	zzWait(t, "backfill", func() bool {
 		_ = db.QueryRow(ctx, `select host from instance_domains where instance_id = $1 and kind = 'default'`, inst.ID).Scan(&def)
@@ -178,7 +223,9 @@ func TestZZEdgeProof(t *testing.T) {
 	}
 	t.Logf("backfilled %s; the guardian bot got none", def)
 
-	conn, err := natsx.Connect("nats://"+natsIP+":4222", "zz", slog.Default())
+	reg, _ := identity.ParseRegistry(strings.Join(zzIdentityEnv("panel")[2:], ""))
+	_ = reg
+	conn, err := natsx.Connect("nats://"+natsIP+":4222", "zz", slog.Default(), natsx.WithIdentity(zzKeys["panel"], mustRegistry()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +311,7 @@ func TestZZEdgeProof(t *testing.T) {
 	zzAlso["zz-edge-edged"] = wanNet
 	zzRun(t, "zz-edge-edged", mainNet, []string{
 		"TLS_MODE=tunnel", "CERT_DIR=/data",
-		"NATS_URL=nats://zz-edge-nats:4222", "SERVICE_HMAC_SECRET=secret", "SERVICE_ID=edge", "LOG_LEVEL=debug",
+		"NATS_URL=nats://zz-edge-nats:4222", "SERVICE_ID=edge", "LOG_LEVEL=debug",
 	}, []string{edged}, "edged")
 
 	// The operator adds the server, runs what the page says and brings back

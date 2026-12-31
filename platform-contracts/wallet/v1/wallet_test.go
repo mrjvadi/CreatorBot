@@ -9,7 +9,7 @@ import (
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 )
 
-func caller() Caller       { return Caller{ServiceID: "creator", ServiceKey: "deadbeef"} }
+func caller() Caller       { return Caller{ServiceID: "creator"} }
 func user(id string) Party { return Party{Kind: PartyUser, ID: id} }
 
 func ton(v int64) moneyv1.Positive { return moneyv1.MustPositive(moneyv1.AssetTON, v) }
@@ -64,13 +64,12 @@ func TestEveryCommandRequiresAnIdempotencyKey(t *testing.T) {
 }
 
 func TestCallerMustIdentifyItself(t *testing.T) {
-	// Until NATS has per-subject authorization, this key is the only thing
-	// between a NATS client and the ability to mint balances.
+	// The caller must name itself; the transport proves the name is the
+	// verified signer (LAW-SECCLOSE-01), so there is no static key here.
 	for _, c := range []Caller{
 		{},
-		{ServiceID: "creator"},
-		{ServiceKey: "deadbeef"},
-		{ServiceID: "cre ator", ServiceKey: "deadbeef"},
+		{},
+		{ServiceID: "cre ator"},
 	} {
 		r := validTransfer()
 		r.Caller = c
@@ -297,7 +296,7 @@ func TestReasonCodesAreStableSnakeCaseAndDistinct(t *testing.T) {
 }
 
 func validP2P() P2PRequest {
-	return P2PRequest{Caller: Caller{ServiceID: "walletbot", ServiceKey: "k"}, IdempotencyKey: "p2p:tg:1:9001",
+	return P2PRequest{Caller: Caller{ServiceID: "walletbot"}, IdempotencyKey: "p2p:tg:1:9001",
 		FromTelegramID: 1, ToTelegramID: 2, Asset: moneyv1.AssetTON, Amount: ton(1)}
 }
 
@@ -343,7 +342,7 @@ func TestAP2PRequestSurvivesTheWire(t *testing.T) {
 }
 
 func validWithdraw() WithdrawRequest {
-	return WithdrawRequest{Caller: Caller{ServiceID: "walletbot", ServiceKey: "k"}, IdempotencyKey: "wd:1:77",
+	return WithdrawRequest{Caller: Caller{ServiceID: "walletbot"}, IdempotencyKey: "wd:1:77",
 		TelegramID: 1, Amount: ton(2_000_000_000), Address: "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"}
 }
 
@@ -379,7 +378,7 @@ func TestWithdrawRequestValidation(t *testing.T) {
 }
 
 func TestDecideNeedsAHashToApproveAndAReasonToReject(t *testing.T) {
-	base := AdminWithdrawDecideRequest{Caller: Caller{ServiceID: "panel", ServiceKey: "k"},
+	base := AdminWithdrawDecideRequest{Caller: Caller{ServiceID: "panel"},
 		IdempotencyKey: "decide:5", ID: 5, DecidedBy: "operator"}
 
 	ok := base
@@ -416,7 +415,7 @@ func TestDecideNeedsAHashToApproveAndAReasonToReject(t *testing.T) {
 }
 
 func TestPagedRequestsRefuseNonsense(t *testing.T) {
-	c := Caller{ServiceID: "panel", ServiceKey: "k"}
+	c := Caller{ServiceID: "panel"}
 	if err := (StatementRequest{Caller: c, TelegramID: 1, Limit: StatementMaxLimit}).Validate(); err != nil {
 		t.Errorf("max page refused: %v", err)
 	}
@@ -464,7 +463,7 @@ func TestAWithdrawalSurvivesTheWire(t *testing.T) {
 }
 
 func TestClaimNeedsAnOperatorAndAKey(t *testing.T) {
-	ok := AdminWithdrawClaimRequest{Caller: Caller{ServiceID: "panel", ServiceKey: "k"}, IdempotencyKey: "claim:5", ID: 5, ClaimedBy: "operator"}
+	ok := AdminWithdrawClaimRequest{Caller: Caller{ServiceID: "panel"}, IdempotencyKey: "claim:5", ID: 5, ClaimedBy: "operator"}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -493,7 +492,7 @@ func TestAClaimedWithdrawalSurvivesTheWire(t *testing.T) {
 }
 
 func TestLimitsRequestValidationAndWire(t *testing.T) {
-	c := Caller{ServiceID: "walletbot", ServiceKey: "k"}
+	c := Caller{ServiceID: "walletbot"}
 	if err := (LimitsRequest{Caller: c}).Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -536,7 +535,7 @@ func TestLimitsRequestValidationAndWire(t *testing.T) {
 }
 
 func TestNoticesClaimAndAckValidation(t *testing.T) {
-	c := Caller{ServiceID: "walletbot", ServiceKey: "k"}
+	c := Caller{ServiceID: "walletbot"}
 	for _, n := range []int{0, 1, NoticesMaxClaim} {
 		if err := (NoticesClaimRequest{Caller: c, Limit: n}).Validate(); err != nil {
 			t.Errorf("limit %d: %v", n, err)

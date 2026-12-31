@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-var ok = Caller{ServiceID: "creator", ServiceKey: "k"}
+var ok = Caller{ServiceID: "creator"}
 
 func good() ProvisionRequest {
 	return ProvisionRequest{

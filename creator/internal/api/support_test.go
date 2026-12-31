@@ -17,7 +17,6 @@ import (
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 
 	"github.com/mrjvadi/creator/internal/api"
-	"github.com/mrjvadi/creator/internal/auth"
 	"github.com/mrjvadi/creator/internal/instance"
 	"github.com/mrjvadi/creator/internal/purchase"
 )
@@ -54,7 +53,7 @@ type supportRig struct {
 func newSupportRig(t *testing.T) *supportRig {
 	t.Helper()
 	r := &supportRig{swapRig: newSwapRig(t), agent: &fakeSupportAgent{observed: instance.ObservedRunning},
-		monitor: creatorv1.Caller{ServiceID: "monitor", ServiceKey: auth.ComputeServiceKey("secret", "monitor")},
+		monitor: creatorv1.Caller{ServiceID: "monitor"},
 		answers: map[string]string{
 			"getMe":          `{"ok":true,"result":{"id":111111111,"is_bot":true,"username":"myfilesbot"}}`,
 			"getWebhookInfo": `{"ok":true,"result":{"url":""}}`,
@@ -248,7 +247,7 @@ func TestNamesAreForOperatorsAndTheMonitor(t *testing.T) {
 	if !slices.Equal(got.Items, want) {
 		t.Fatalf("names %+v", got.Items)
 	}
-	customer := creatorv1.Caller{ServiceID: "creatorbot", ServiceKey: auth.ComputeServiceKey("secret", "creatorbot")}
+	customer := creatorv1.Caller{ServiceID: "creatorbot"}
 	_, err = r.support.Names(ctx, creatorv1.NamesRequest{Caller: customer, Instances: []string{r.inst}})
 	if code, _ := faultOf(err); code != api.CodePermissionDenied {
 		t.Fatalf("a customer's bot asked for owners: %v", err)

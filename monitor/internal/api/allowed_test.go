@@ -1,21 +1,35 @@
 package api
 
 import (
+	"context"
 	"testing"
 
 	agentv1 "github.com/mrjvadi/platform-contracts/agent/v1"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 )
 
 func TestAnAlsoCallerIsAdmittedOnlyWhereItIsNamed(t *testing.T) {
-	a := &API{Secret: "secret", Callers: []string{"panel"}}
-	who := func(id string) agentv1.Caller {
-		return agentv1.Caller{ServiceID: id, ServiceKey: servicekey.Derive("secret", id)}
+	a := &API{Callers: []string{"panel"}}
+	who := func(id string) (context.Context, agentv1.Caller) {
+		return identity.WithSigner(context.Background(), id), agentv1.Caller{ServiceID: id}
 	}
-	if !a.allowed(who("panel")) || !a.allowed(who(nilopsService), nilopsService) {
-		t.Error("a caller was refused")
+	ctx, c := who("panel")
+	if !a.allowed(ctx, c) {
+		t.Error("panel was refused")
 	}
-	if a.allowed(who(nilopsService)) || a.allowed(who("ads"), nilopsService) || a.allowed(agentv1.Caller{ServiceID: nilopsService, ServiceKey: "x"}, nilopsService) {
-		t.Error("a caller was admitted where it is not named")
+	ctx, c = who(nilopsService)
+	if !a.allowed(ctx, c, nilopsService) {
+		t.Error("nilops was refused where named")
+	}
+	if a.allowed(ctx, c) {
+		t.Error("nilops admitted where not named")
+	}
+	ctx, c = who("ads")
+	if a.allowed(ctx, c, nilopsService) {
+		t.Error("ads admitted as nilops")
+	}
+	// A forged claim: signer ads claiming panel.
+	if a.allowed(ctx, agentv1.Caller{ServiceID: "panel"}) {
+		t.Error("forged panel claim admitted")
 	}
 }

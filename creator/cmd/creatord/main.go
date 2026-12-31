@@ -65,24 +65,20 @@ func run(log *slog.Logger) error {
 		log.Warn("OPERATOR_USER_IDS is empty: nobody is alerted when an automatic fix fails (it still pauses), and no operator bot is updated first")
 	}
 
-	authorizer := auth.New(cfg.ServiceHMACSecret, cfg.Operators...).WithEdge(cfg.EdgeServices...)
-	if !authorizer.Configured() {
-		log.Error("SERVICE_HMAC_SECRET is not set: every request will be refused and no call to the wallet or the agents can be made")
-	}
+	authorizer := auth.New(cfg.Operators...).WithEdge(cfg.EdgeServices...)
 	log.Info("authorization", "policy", authorizer.Describe())
-	ownKey := auth.ComputeServiceKey(cfg.ServiceHMACSecret, cfg.ServiceID)
 
-	conn, err := natsx.Connect(cfg.NATSURL, "creatord/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "creatord/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
 
-	wallet, err := payclient.New(conn, cfg.ServiceID, ownKey)
+	wallet, err := payclient.New(conn, cfg.ServiceID)
 	if err != nil {
 		return err
 	}
-	agents, err := agentclient.New(conn, cfg.ServiceID, ownKey)
+	agents, err := agentclient.New(conn, cfg.ServiceID)
 	if err != nil {
 		return err
 	}

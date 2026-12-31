@@ -5,11 +5,11 @@ import "testing"
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 
 func full() map[string]string {
-	return map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x", "SERVICE_HMAC_SECRET": "s"}
+	return map[string]string{"BOT_TOKEN": "1:x", "NATS_URL": "nats://x", "REDIS_URL": "redis://x", "CREATORBOT_SEAL_SECRET": "s"}
 }
 
 func TestConfigRequired(t *testing.T) {
-	for _, k := range []string{"BOT_TOKEN", "NATS_URL", "REDIS_URL", "SERVICE_HMAC_SECRET"} {
+	for _, k := range []string{"BOT_TOKEN", "NATS_URL", "REDIS_URL", "CREATORBOT_SEAL_SECRET"} {
 		m := full()
 		delete(m, k)
 		if _, err := loadConfig(env(m)); err == nil {
@@ -53,7 +53,7 @@ func TestConfigAdsBotAndAutoRenew(t *testing.T) {
 func TestPanelAuthRequiresHTTPSOrigin(t *testing.T) {
 	m := map[string]string{
 		"BOT_TOKEN": "test", "NATS_URL": "nats://localhost",
-		"REDIS_URL": "redis://localhost", "SERVICE_HMAC_SECRET": "test",
+		"REDIS_URL": "redis://localhost", "CREATORBOT_SEAL_SECRET": "test",
 		"PANEL_AUTH_REDIS_URL": "redis://localhost/1",
 	}
 	for _, origin := range []string{"", "http://panel.example", "https://panel.example/path", "https://panel.example?x=1", "https://other@panel.example"} {

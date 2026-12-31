@@ -82,7 +82,7 @@ func (a *API) DomainMain(ctx context.Context, req creatorv1.DomainRequest) (crea
 
 func (a *API) domainOp(ctx context.Context, req creatorv1.DomainRequest, op string,
 	do func(Domains) (domains.Domain, error)) (creatorv1.Domain, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Domain{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -106,7 +106,7 @@ func (a *API) domainOp(ctx context.Context, req creatorv1.DomainRequest, op stri
 
 // Domains answers svc.v1.creator.domains.
 func (a *API) Domains(ctx context.Context, req creatorv1.InstanceRequest) (creatorv1.DomainList, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.DomainList{}, err
 	}
 	if req.Instance == "" {
@@ -158,7 +158,7 @@ func (a *API) domainView(svc Domains, d domains.Domain) creatorv1.Domain {
 
 // EdgeAllow answers svc.v1.creator.edge.allow. Only the edge may ask.
 func (a *API) EdgeAllow(ctx context.Context, req creatorv1.EdgeHostRequest) (creatorv1.EdgeAllow, error) {
-	if err := a.edge(req.Caller); err != nil {
+	if err := a.edge(ctx, req.Caller); err != nil {
 		return creatorv1.EdgeAllow{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -172,7 +172,7 @@ func (a *API) EdgeAllow(ctx context.Context, req creatorv1.EdgeHostRequest) (cre
 
 // EdgeRoute answers svc.v1.creator.edge.route. Only the edge may ask.
 func (a *API) EdgeRoute(ctx context.Context, req creatorv1.EdgeHostRequest) (creatorv1.EdgeRoute, error) {
-	if err := a.edge(req.Caller); err != nil {
+	if err := a.edge(ctx, req.Caller); err != nil {
 		return creatorv1.EdgeRoute{}, err
 	}
 	if err := req.Validate(); err != nil {

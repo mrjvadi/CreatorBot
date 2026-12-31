@@ -19,7 +19,7 @@ type TokenSwaps interface {
 // serves now and its token changes. The user is required: this is the
 // customer's own business, never an operator's.
 func (a *API) InstanceToken(ctx context.Context, req creatorv1.InstanceRequest) (creatorv1.InstanceToken, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.InstanceToken{}, err
 	}
 	if req.Instance == "" || !strings.HasPrefix(req.User, "user:") {
@@ -41,7 +41,7 @@ func (a *API) InstanceToken(ctx context.Context, req creatorv1.InstanceRequest) 
 // only record of the change is the token_swaps row (who, which instance, from
 // and to which bot, when, how it ended), which is also the audit.
 func (a *API) InstanceTokenSet(ctx context.Context, req creatorv1.SetInstanceToken) (creatorv1.InstanceToken, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.InstanceToken{}, err
 	}
 	if err := req.Validate(); err != nil { // its errors never carry the token

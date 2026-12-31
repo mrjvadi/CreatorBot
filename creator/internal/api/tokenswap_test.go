@@ -172,7 +172,7 @@ func wantFault(t *testing.T, err error, c, reason string) {
 func TestTokenSubjectsAreForTheOwnerThroughATrustedCaller(t *testing.T) {
 	s := newSwapRig(t)
 	ctx := context.Background()
-	bad := creatorv1.Caller{ServiceID: "panel", ServiceKey: "wrong"}
+	bad := creatorv1.Caller{ServiceID: "panel"}
 	if _, err := s.api.InstanceTokenSet(ctx, creatorv1.SetInstanceToken{Caller: bad, User: "user:7", Instance: s.inst, Token: newToken, Username: "newbot", Key: "k"}); err == nil {
 		t.Fatal("a wrong key was accepted")
 	} else if c, _ := code(err); c != "unauthenticated" {

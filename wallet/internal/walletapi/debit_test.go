@@ -13,9 +13,9 @@ import (
 
 type allowAll struct{}
 
-func (allowAll) Authorize(context.Context, string, string, int64) bool { return true }
+func (allowAll) Authorize(context.Context, string, int64) bool { return true }
 
-func caller(id string) walletv1.Caller { return walletv1.Caller{ServiceID: id, ServiceKey: "k"} }
+func caller(id string) walletv1.Caller { return walletv1.Caller{ServiceID: id} }
 
 func one() moneyv1.Positive { return moneyv1.MustPositive(moneyv1.AssetTON, 1) }
 

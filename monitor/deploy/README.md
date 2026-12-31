@@ -37,7 +37,7 @@ docker compose up -d monitord
 بزنید؛ بار اول، سرویس باید پیش از انتشار در compose اضافه شده باشد.
 
 ## نام متغیرها در `.env`
-`MONITOR_DB_PASSWORD`، `MONITOR_BOT_TOKEN`، `MONITOR_OWNER_ID`، `SERVICE_HMAC_SECRET`، `PUBLIC_URL`، `IMAGE_TAG`.
+`MONITOR_DB_PASSWORD`، `MONITOR_BOT_TOKEN`، `MONITOR_OWNER_ID`، `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`، `PUBLIC_URL`، `IMAGE_TAG`.
 
 ## ربات گروه
 ربات را با BotFather بسازید (privacy mode روشن بماند)، به گروه اضافه کنید و شناسهٔ گروه و

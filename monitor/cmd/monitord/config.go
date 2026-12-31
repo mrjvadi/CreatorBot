@@ -16,7 +16,7 @@ import (
 // config is everything monitord reads from the environment. None of it is
 // logged but the counts and switches.
 type config struct {
-	NATSURL, DSN, Secret    string
+	NATSURL, DSN            string
 	Owner                   int64
 	BotToken, APIBase, Lang string
 	PanelURL                string
@@ -37,17 +37,14 @@ func loadConfig(env func(string) string) (config, error) {
 	}
 	c := config{
 		NATSURL: or("NATS_URL", "nats://127.0.0.1:4222"), DSN: env("MONITOR_DSN"),
-		Secret: env("SERVICE_HMAC_SECRET"), BotToken: env("MONITOR_BOT_TOKEN"),
-		APIBase: env("TELEGRAM_API_BASE"), Lang: or("MONITOR_LANG", "fa"),
+		BotToken: env("MONITOR_BOT_TOKEN"),
+		APIBase:  env("TELEGRAM_API_BASE"), Lang: or("MONITOR_LANG", "fa"),
 		PanelURL:   env("MONITOR_PANEL_URL"),
 		HealthAddr: or("HEALTH_ADDR", ":8089"),
 		Callers:    strings.Split(or("MONITOR_API_CALLERS", "panel"), ","),
 	}
 	if c.DSN == "" {
 		return c, fmt.Errorf("config: MONITOR_DSN is required")
-	}
-	if c.Secret == "" {
-		return c, fmt.Errorf("config: SERVICE_HMAC_SECRET is required")
 	}
 	var err error
 	if v := env("MONITOR_OWNER_ID"); v != "" {

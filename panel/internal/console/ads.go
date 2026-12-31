@@ -45,7 +45,7 @@ type Ads interface {
 var _ Ads = (*Client)(nil)
 
 func (c *Client) ads() adsv1.Caller {
-	return adsv1.Caller{ServiceID: c.caller.ServiceID, ServiceKey: c.caller.ServiceKey}
+	return adsv1.Caller{ServiceID: c.caller.ServiceID}
 }
 
 func (c *Client) Categories(ctx context.Context) (adsv1.CategoryList, error) {

@@ -3,7 +3,7 @@ package adsv1
 import "testing"
 
 func TestAdvertiserLinkMustBeAPrivateInvite(t *testing.T) {
-	caller := Caller{ServiceID: "panel", ServiceKey: "k"}
+	caller := Caller{ServiceID: "panel"}
 	for _, url := range []string{"https://t.me/+abc", "https://t.me/joinchat/abc", ""} {
 		if err := (SetCampaignLink{Caller: caller, ID: 1, JoinURL: url}).Validate(); err != nil {
 			t.Fatalf("%q: %v", url, err)

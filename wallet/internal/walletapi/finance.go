@@ -29,7 +29,7 @@ type financeStore interface {
 
 // finance authorizes an operator and returns the store that can answer.
 func (a *API) finance(ctx context.Context, c walletv1.Caller) (financeStore, error) {
-	if !a.auth.Authorize(ctx, c.ServiceID, c.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, c.ServiceID, 0) {
 		return nil, fault(CodeUnauthenticated, "caller %q is not authorized", c.ServiceID)
 	}
 	if err := requireService(c, a.access.Admin...); err != nil {

@@ -103,7 +103,7 @@ hub اپِ خودش را دارد (`web/`): ورود، و کنسولِ مشتر�
 | `NATS_NKEY_SEED` | seedِ NKeyِ نقشِ این سرویس (`SU…`)؛ **secret**، هرگز لاگ یا commit نشود. seedِ بدشکل = سرویس بالا نمی‌آید |
 | `NATS_NKEY_SEED_FILE` | به‌جای seed: مسیرِ فایلی که seed در آن است (فقط یکی از این دو) |
 | `NATS_INBOX_PREFIX` | پیشوندِ پاسخ‌های این نقش، مثلاً `_INBOX.<نقش>`؛ `platform-nats/cmd/natsauth` همراهِ seed می‌نویسد |
-| `SERVICE_HMAC_SECRET`, `SERVICE_ID` (`panel`) | کلیدِ hub برای creator و ولت (`platform-sdk-go/servicekey`) |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`, `SERVICE_ID` (`panel`) | کلیدِ hub برای creator و ولت (`platform-sdk-go/servicekey`) |
 | `PLATFORM_ADMINS` | شناسه‌های تلگرامیِ اپراتورها، با کاما؛ فقط این‌ها `/api/admin/*` را می‌بینند |
 | `TG_ACCOUNTS_OWNERS` | شناسه‌های تلگرامیِ **مالکانِ حساب‌های تلگرام**، با کاما (اختیاری). صفحهٔ «حساب‌های تلگرام» (`tgagentd`) یک هویتِ کاملِ تلگرام است، پس سخت‌گیرانه‌تر از بقیهٔ صفحه‌های اپراتور است: فقط کسی که **هم** در این فهرست **هم** در `PLATFORM_ADMINS` باشد به مسیرها و ورودیِ منو می‌رسد (هر شناسه‌ای که در `PLATFORM_ADMINS` نباشد، `paneld` بالا نمی‌آید). **خالی = قابلیت برای همه خاموش** (`501` و بدونِ ورودیِ منو). |
 | `PANEL_REFUND_ADMINS` | شناسه‌های کسانی که می‌توانند برگشت پول بزنند، با کاما؛ هر شناسه باید در `PLATFORM_ADMINS` هم باشد. **خالی = هیچ‌کس** |

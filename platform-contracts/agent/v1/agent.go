@@ -81,8 +81,7 @@ const SubjQueue = "agent-workers"
 
 // Caller identifies the calling service, the same way wallet/v1 does.
 type Caller struct {
-	ServiceID  string `json:"service_id"`
-	ServiceKey string `json:"service_key"`
+	ServiceID string `json:"service_id"`
 }
 
 // Validate checks the caller identified itself.
@@ -90,8 +89,6 @@ func (c Caller) Validate() error {
 	switch {
 	case c.ServiceID == "" || strings.ContainsAny(c.ServiceID, " \t\n"):
 		return fmt.Errorf("agentv1: service_id is required")
-	case c.ServiceKey == "":
-		return fmt.Errorf("agentv1: service_key is required")
 	}
 	return nil
 }

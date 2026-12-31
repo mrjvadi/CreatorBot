@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func admin() Admin { return Admin{Caller: Caller{ServiceID: "panel", ServiceKey: "k"}, Actor: 42} }
+func admin() Admin { return Admin{Caller: Caller{ServiceID: "panel"}, Actor: 42} }
 
 func TestSubjectsAreUniqueVersionedAndPrefixed(t *testing.T) {
 	seen := map[string]bool{}
@@ -53,7 +53,7 @@ func TestEveryAdminRequestNeedsAnActor(t *testing.T) {
 }
 
 func TestCallValidation(t *testing.T) {
-	ok := CallRequest{Caller: Caller{ServiceID: "x", ServiceKey: "k"}, Account: "main", Tool: "get_me"}
+	ok := CallRequest{Caller: Caller{ServiceID: "x"}, Account: "main", Tool: "get_me"}
 	if ok.Validate() != nil {
 		t.Fatal("valid call refused")
 	}

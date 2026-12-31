@@ -19,7 +19,6 @@ func env(t *testing.T, body string, mode os.FileMode) {
 		t.Fatal(err)
 	}
 	t.Setenv("AIGATE_DSN", "postgres://x")
-	t.Setenv("SERVICE_HMAC_SECRET", "s")
 	t.Setenv("AIGATE_UPSTREAMS_FILE", path)
 }
 
@@ -49,10 +48,5 @@ func TestTheKeyFileMustBePrivateAndItsContentsNeverAppearInAnError(t *testing.T)
 	}
 }
 
-func TestWithoutTheMasterSecretItDoesNotStart(t *testing.T) {
-	env(t, file, 0o600)
-	t.Setenv("SERVICE_HMAC_SECRET", "")
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("started without a secret")
-	}
-}
+// Identity is fail-closed at NATS connect (WithEnvIdentity): there is no
+// shared secret in config any more (LAW-SECCLOSE-01).

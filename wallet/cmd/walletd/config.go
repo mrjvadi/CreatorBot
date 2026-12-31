@@ -23,15 +23,10 @@ type config struct {
 
 	NATSURL string
 
-	// ServiceHMACSecret is the master secret every trusted service derives its
-	// key from. Without it the service refuses every money request — see
-	// internal/auth for why that is the only safe default.
-	ServiceHMACSecret string
-
-	// TrustedServices optionally narrows who may call, beyond holding a valid
-	// key. Empty means any holder of the master secret, which is the default
-	// because a hard-coded list is what caused a real outage in botpay when
-	// someone forgot to add a new service to it.
+	// TrustedServices optionally narrows who may call, beyond holding a
+	// provisioned signed identity. Empty means any identity in the public
+	// registry, which is the default because a hard-coded list is what
+	// caused a real outage when someone forgot to add a new service to it.
 	TrustedServices []string
 
 	// RevenueAccount is where payments land. It is a holding account, not a
@@ -66,13 +61,12 @@ type config struct {
 
 func loadConfig() (config, error) {
 	c := config{
-		PostgresDSN:       os.Getenv("POSTGRES_DSN"),
-		NATSURL:           envOr("NATS_URL", "nats://127.0.0.1:4222"),
-		ServiceHMACSecret: os.Getenv("SERVICE_HMAC_SECRET"),
-		RevenueAccount:    envOr("REVENUE_ACCOUNT", "system:revenue"),
-		HealthAddr:        envOr("HEALTH_ADDR", ":8087"),
-		Instance:          os.Getenv("INSTANCE_ID"),
-		DebitPolicy:       os.Getenv("DEBIT_POLICY"),
+		PostgresDSN:    os.Getenv("POSTGRES_DSN"),
+		NATSURL:        envOr("NATS_URL", "nats://127.0.0.1:4222"),
+		RevenueAccount: envOr("REVENUE_ACCOUNT", "system:revenue"),
+		HealthAddr:     envOr("HEALTH_ADDR", ":8087"),
+		Instance:       os.Getenv("INSTANCE_ID"),
+		DebitPolicy:    os.Getenv("DEBIT_POLICY"),
 	}
 
 	var err error
@@ -97,9 +91,9 @@ func loadConfig() (config, error) {
 	}
 
 	// A missing database is fatal: there is nothing this service can do
-	// without its ledger. A missing HMAC secret is not, because a process that
-	// starts and visibly refuses everything is easier to diagnose than one
-	// that crash-loops, and it cannot do any harm in that state.
+	// without its ledger. A missing signing identity is fatal at connect
+	// time for the same reason: a wallet that cannot tell callers apart
+	// must not answer money requests at all.
 	if c.PostgresDSN == "" {
 		return config{}, fmt.Errorf("config: POSTGRES_DSN is required")
 	}

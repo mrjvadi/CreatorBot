@@ -18,7 +18,6 @@ import (
 	"github.com/mrjvadi/platform-sdk-go/botkit/pbot"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 	"github.com/mrjvadi/platform-sdk-go/redisx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 	"github.com/mrjvadi/products/kit/bottoken"
 	"github.com/mrjvadi/products/kit/pbotcast"
@@ -45,12 +44,12 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := natsx.Connect(cfg.NATSURL, "creatorbot/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "creatorbot/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	be, err := botui.NewNATSBackend(conn, cfg.ServiceID, servicekey.Derive(cfg.HMACSecret, cfg.ServiceID))
+	be, err := botui.NewNATSBackend(conn, cfg.ServiceID)
 	if err != nil {
 		return err
 	}
@@ -69,7 +68,7 @@ func run(log *slog.Logger) error {
 		}
 		defer panelAuth.Close()
 	}
-	switches := pbot.Connect(ctx, conn, pbotv1.Creator, cfg.HMACSecret, rdb, log)
+	switches := pbot.Connect(ctx, conn, pbotv1.Creator, rdb, log)
 	buttons, err := botbuttons.Platform(botui.Buttons(), switches, log)
 	if err != nil {
 		return err
@@ -83,7 +82,7 @@ func run(log *slog.Logger) error {
 		WalletName: names.Of(pbotv1.Wallet, cfg.WalletBotUsername), AdsName: names.Of(pbotv1.Ads, cfg.AdsBotUsername),
 		Switches: switches, Buttons: buttons,
 		Backend: be, Tokens: botui.TelegramChecker{Base: cfg.TelegramAPI},
-		PanelAuth: panelAuth, SealSecret: cfg.HMACSecret, PanelURL: cfg.PanelURL, WalletBot: cfg.WalletBotUsername,
+		PanelAuth: panelAuth, SealSecret: cfg.SealSecret, PanelURL: cfg.PanelURL, WalletBot: cfg.WalletBotUsername,
 		AdsBot: cfg.AdsBotUsername, AutoRenewActive: cfg.AutoRenewActive,
 	})
 	if err != nil {
@@ -131,7 +130,7 @@ func run(log *slog.Logger) error {
 			log.Error("health server stopped", "err", err)
 		}
 	}()
-	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Creator, cfg.HMACSecret), api,
+	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Creator), api,
 		func() bool { return switches.On(pbotv1.KeyBroadcast) }, log.With("loop", "broadcast"))
 	if err != nil {
 		return err

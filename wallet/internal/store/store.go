@@ -77,6 +77,10 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("store: ping: %w", err)
 	}
+	if err := checkRuntimeRole(ctx, pool); err != nil {
+		pool.Close()
+		return nil, err
+	}
 	s := &Store{pool: pool}
 	if err := s.ReloadRegistry(ctx); err != nil {
 		pool.Close()

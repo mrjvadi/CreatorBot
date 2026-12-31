@@ -14,7 +14,7 @@ type config struct {
 	NATSURL           string
 	RedisURL          string
 	PanelAuthRedisURL string
-	HMACSecret        string
+	SealSecret        string
 	ServiceID         string
 	HealthAddr        string
 
@@ -38,7 +38,7 @@ func loadConfig(get func(string) string) (config, error) {
 		NATSURL:            strings.TrimSpace(get("NATS_URL")),
 		RedisURL:           strings.TrimSpace(get("REDIS_URL")),
 		PanelAuthRedisURL:  strings.TrimSpace(get("PANEL_AUTH_REDIS_URL")),
-		HMACSecret:         get("SERVICE_HMAC_SECRET"),
+		SealSecret:         get("CREATORBOT_SEAL_SECRET"),
 		ServiceID:          orDefault(get("SERVICE_ID"), "creatorbot"),
 		HealthAddr:         orDefault(get("HEALTH_ADDR"), ":8089"),
 		PanelURL:           strings.TrimRight(strings.TrimSpace(get("PANEL_URL")), "/"),
@@ -49,7 +49,7 @@ func loadConfig(get func(string) string) (config, error) {
 		TelegramAPI:        strings.TrimSpace(get("TELEGRAM_API_URL")),
 	}
 	for _, r := range []struct{ name, val string }{
-		{"BOT_TOKEN", c.BotToken}, {"NATS_URL", c.NATSURL}, {"REDIS_URL", c.RedisURL}, {"SERVICE_HMAC_SECRET", c.HMACSecret},
+		{"BOT_TOKEN", c.BotToken}, {"NATS_URL", c.NATSURL}, {"REDIS_URL", c.RedisURL}, {"CREATORBOT_SEAL_SECRET", c.SealSecret},
 	} {
 		if r.val == "" {
 			return config{}, fmt.Errorf("config: %s is required", r.name)

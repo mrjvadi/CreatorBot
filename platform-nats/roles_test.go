@@ -54,6 +54,11 @@ func TestEverySubscriptionToAResponderSubjectIsQueueQualified(t *testing.T) {
 			if strings.HasPrefix(s, "_INBOX.") {
 				continue
 			}
+			// A per-instance entitlement event is heard by that instance
+			// alone; queueing it would let one instance steal another's.
+			if strings.HasPrefix(s, "evt.v1.creator.entitlement.changed.") {
+				continue
+			}
 			if len(strings.Fields(s)) != 2 {
 				t.Errorf("%s: subscribe %q has no queue group", r.Name, s)
 			}
@@ -77,7 +82,7 @@ func TestProductCanPublishExactlyTheSubjectsItNeeds(t *testing.T) {
 	want := map[string]bool{
 		memberv1.SubjCheck: true, sponsorv1.SubjSlots: true, sponsorv1.SubjMembership: true, sponsorv1.SubjView: true, sponsorv1.SubjJoinIntent: true,
 		panelv1.SubjKeysResolve: true, linkv1.SubjAll: true, archivev1.SubjCatalog: true,
-		creatorv1.SubjTrafficReport: true, aiv1.SubjChat: true, aiv1.SubjStatus: true, emojiv1.SubjSearch: true,
+		creatorv1.SubjTrafficReport: true, "svc.v1.creator.entitlement.get": true, aiv1.SubjChat: true, aiv1.SubjStatus: true, emojiv1.SubjSearch: true,
 	}
 	for _, subject := range posterRequests() {
 		want[subject] = true
@@ -183,7 +188,15 @@ func TestEveryRequesterHasItsOwnInbox(t *testing.T) {
 			}
 			continue
 		}
-		if r.InboxPrefix != "_INBOX."+r.Name {
+		want := "_INBOX." + r.Name
+		if strings.HasPrefix(r.Name, "product") {
+			// An instance inbox is named for the instance, not the role.
+			want = "_INBOX." + strings.TrimPrefix(r.InboxPrefix, "_INBOX.")
+			if r.Name != "product" && r.InboxPrefix != "_INBOX."+strings.TrimPrefix(r.Name, "product-") {
+				t.Errorf("%s inbox prefix %q", r.Name, r.InboxPrefix)
+			}
+		}
+		if r.InboxPrefix != want {
 			t.Errorf("%s inbox prefix %q", r.Name, r.InboxPrefix)
 		}
 		if other, dup := seen[r.InboxPrefix]; dup {
@@ -1133,5 +1146,71 @@ func TestSharedCampaignLinkSubjectsAreScoped(t *testing.T) {
 	}
 	if q := queueOf(adsRole, adsv1.SubjCampaignLink); q != adsv1.SubjQueue {
 		t.Errorf("ads hears campaign link in queue %q", q)
+	}
+}
+
+// LAW-SECCLOSE-05: the legacy payment subjects do not exist in any role.
+func TestNoRoleHoldsALegacyPaymentSubject(t *testing.T) {
+	legacy := []string{"pay.", "wallet.updated", "botpay"}
+	roles, err := natsroles.ForInstances([]string{"s1"}, []string{"inst_1"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range roles {
+		for _, s := range append(append([]string{}, r.Publish...), r.Subscribe...) {
+			for _, bad := range legacy {
+				if strings.Contains(s, bad) {
+					t.Errorf("%s holds legacy subject %q", r.Name, s)
+				}
+			}
+		}
+	}
+}
+
+// LAW-SECCLOSE-03: two instances get different roles, inboxes and
+// entitlement subjects, and neither holds a money or admin subject.
+func TestEachInstanceHasItsOwnRoleAndInbox(t *testing.T) {
+	a, err := natsroles.Product("inst_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := natsroles.Product("inst_2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Name == b.Name || a.InboxPrefix == b.InboxPrefix {
+		t.Fatalf("instances share a role or inbox: %q %q", a.Name, b.Name)
+	}
+	for _, r := range []natsroles.Role{a, b} {
+		own := strings.TrimPrefix(r.Name, "product-")
+		for _, s := range r.Subscribe {
+			if strings.Contains(s, "entitlement.changed.") && !strings.HasSuffix(s, "."+own) {
+				t.Errorf("%s hears another instance's entitlement: %q", r.Name, s)
+			}
+			if strings.HasPrefix(s, "_INBOX.") && !strings.HasPrefix(s, "_INBOX."+own+".") {
+				t.Errorf("%s reads another inbox: %q", r.Name, s)
+			}
+		}
+		for _, s := range r.Publish {
+			if strings.Contains(s, "wallet") || strings.Contains(s, ".admin.") {
+				t.Errorf("%s holds a money or admin subject %q", r.Name, s)
+			}
+		}
+	}
+	if _, err := natsroles.Product("inst.1"); err == nil {
+		t.Fatal("an instance id that widens the subscription was accepted")
+	}
+	if _, err := natsroles.Product("inst_1.>"); err == nil {
+		t.Fatal("a wildcard instance id was accepted")
+	}
+	// The shared product template is dev-only and absent by default.
+	prod, err := natsroles.For([]string{"s1"}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range prod {
+		if r.Name == "product" {
+			t.Fatal("shared product role issued in the production set")
+		}
 	}
 }

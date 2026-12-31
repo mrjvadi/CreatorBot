@@ -22,7 +22,6 @@ import (
 
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 	"github.com/mrjvadi/platform-sdk-go/redisx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 	"github.com/mrjvadi/products/kit/bottoken"
 
@@ -137,12 +136,12 @@ func run(log *slog.Logger) error {
 	var dir directory.Directory
 	var login *bottoken.Follower // nil: the environment's login bot only
 	if cfg.natsURL != "" {
-		conn, err := natsx.Connect(cfg.natsURL, "paneld/"+version, log, natsx.WithEnvAuth())
+		conn, err := natsx.Connect(cfg.natsURL, "paneld/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 		if err != nil {
 			return err
 		}
 		defer conn.Close()
-		c, err := console.New(conn, cfg.serviceID, servicekey.Derive(cfg.hmacSecret, cfg.serviceID))
+		c, err := console.New(conn, cfg.serviceID)
 		if err != nil {
 			return err
 		}
@@ -239,7 +238,6 @@ type config struct {
 
 	natsURL     string
 	serviceID   string
-	hmacSecret  string
 	admins      []int64
 	telegramAPI string
 
@@ -268,7 +266,6 @@ func loadConfig() (config, error) {
 		directoryFile: os.Getenv("DIRECTORY_FILE"),
 		natsURL:       os.Getenv("NATS_URL"),
 		serviceID:     envOr("SERVICE_ID", "panel"),
-		hmacSecret:    os.Getenv("SERVICE_HMAC_SECRET"),
 		telegramAPI:   os.Getenv("TELEGRAM_API_URL"),
 	}
 	for env, dst := range map[string]*string{"WALLET_BOT_USERNAME": &c.walletBot, "CREATOR_BOT_USERNAME": &c.creatorBot, "ADS_BOT_USERNAME": &c.adsBot} {
@@ -335,7 +332,8 @@ func loadConfig() (config, error) {
 		"PLATFORM_PRIVATE_KEY": os.Getenv("PLATFORM_PRIVATE_KEY"), "SESSION_SECRET": os.Getenv("SESSION_SECRET"),
 	}
 	if c.natsURL != "" {
-		required["SERVICE_HMAC_SECRET"] = c.hmacSecret
+		// Identity comes from SERVICE_IDENTITY_ID/SERVICE_SIGNING_KEY and the
+		// public registry; the connect below fails closed without them.
 	} else {
 		required["DIRECTORY_FILE (or NATS_URL)"] = c.directoryFile
 	}

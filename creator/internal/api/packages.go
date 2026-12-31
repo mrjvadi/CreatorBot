@@ -192,7 +192,7 @@ func (a *API) orderView(ctx context.Context, pp Packages, o store.Order) creator
 
 func (a *API) PackageCatalog(ctx context.Context, req creatorv1.CatalogRequest) (creatorv1.PackageCatalog, error) {
 	out := creatorv1.PackageCatalog{Plans: []creatorv1.PackagePlan{}}
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	pp, err := a.needPackages()
@@ -219,7 +219,7 @@ func (a *API) PackageCatalog(ctx context.Context, req creatorv1.CatalogRequest) 
 // bot, nothing provisioned. "Full" and the per-user cap are checked before any
 // money is held.
 func (a *API) PackageBuy(ctx context.Context, req creatorv1.PackageBuyRequest) (creatorv1.PackageOrder, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.PackageOrder{}, err
 	}
 	pp, err := a.needPackages()
@@ -309,7 +309,7 @@ func (a *API) beginOrder(ctx context.Context, pp Packages, o store.Order) (creat
 // each holds, newest first, plus orders still in flight.
 func (a *API) Packages(ctx context.Context, req creatorv1.ForUser) (creatorv1.PackageList, error) {
 	out := creatorv1.PackageList{Items: []creatorv1.Package{}}
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	pp, err := a.needPackages()
@@ -371,7 +371,7 @@ func (a *API) ownedPackage(ctx context.Context, pp Packages, id, user string) (p
 
 // PackageRenew buys one more term for the whole package, bots included.
 func (a *API) PackageRenew(ctx context.Context, req creatorv1.PackageRef) (creatorv1.PackageOrder, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.PackageOrder{}, err
 	}
 	pp, err := a.needPackages()
@@ -411,7 +411,7 @@ func (a *API) PackageRenewalResume(ctx context.Context, req creatorv1.PackageRef
 }
 
 func (a *API) packageRenewal(ctx context.Context, req creatorv1.PackageRef, cancel bool) (creatorv1.Package, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Package{}, err
 	}
 	pp, err := a.needPackages()
@@ -463,7 +463,7 @@ func (a *API) packageRenewal(ctx context.Context, req creatorv1.PackageRef, canc
 // order a customer can act on them; every refusal has a stable reason, and
 // "our servers are full" is its own reason, not the customer's limit.
 func (a *API) PackageBotCreate(ctx context.Context, req creatorv1.PackageBotRequest) (creatorv1.Purchase, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.Purchase{}, err
 	}
 	pp, err := a.needPackages()
@@ -586,7 +586,7 @@ func refusalFault(err error) error {
 // request must repeat the bot's username. It is exactly what expiry does to
 // the bot: the container is torn down and its data goes with it.
 func (a *API) PackageBotRemove(ctx context.Context, req creatorv1.PackageBotRemoveRequest) (creatorv1.PackageBotRemoved, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.PackageBotRemoved{}, err
 	}
 	pp, err := a.needPackages()
@@ -634,7 +634,7 @@ func (a *API) PackageBotRemove(ctx context.Context, req creatorv1.PackageBotRemo
 
 func (a *API) AdminPackagePlans(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.PackagePlanList, error) {
 	out := creatorv1.PackagePlanList{Items: []creatorv1.PackagePlan{}}
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	pp, err := a.needPackages()
@@ -658,7 +658,7 @@ func (a *API) AdminPackagePlans(ctx context.Context, req creatorv1.AdminRequest)
 
 func (a *API) AdminPackagePlanCreate(ctx context.Context, req creatorv1.AdminPackagePlanCreate) (creatorv1.CatalogChange, error) {
 	out := creatorv1.CatalogChange{}
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	pp, err := a.needPackages()
@@ -693,7 +693,7 @@ func (a *API) AdminPackagePlanCreate(ctx context.Context, req creatorv1.AdminPac
 }
 
 func (a *API) AdminUserPackages(ctx context.Context, req creatorv1.AdminUserPackagesRequest) (creatorv1.PackageList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.PackageList{}, err
 	}
 	pp, err := a.needPackages()

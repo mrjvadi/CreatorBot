@@ -32,9 +32,15 @@ func RequireNATS(inst productv1.Instance, product string, log *slog.Logger) (*na
 	if inst.NATSURL == "" {
 		return nil, Failf(productv1.ExitConfigInvalid, "configuration: %s is required", productv1.EnvNATSURL)
 	}
-	conn, err := natsx.Connect(inst.NATSURL, natsName(product, inst), log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(inst.NATSURL, natsName(product, inst), log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return nil, fmt.Errorf("nats: %w", err)
+	}
+	// The provisioned identity must be this instance, never another one
+	// (LAW-SECCLOSE-01).
+	if conn.SignerID() != inst.InstanceID {
+		conn.Close()
+		return nil, Failf(productv1.ExitConfigInvalid, "configuration: identity %q is not instance %q", conn.SignerID(), inst.InstanceID)
 	}
 	return conn, nil
 }
@@ -46,9 +52,14 @@ func OptionalNATS(inst productv1.Instance, product string, log *slog.Logger) (*n
 	if inst.NATSURL == "" {
 		return nil, func() {}
 	}
-	conn, err := natsx.Connect(inst.NATSURL, natsName(product, inst), log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(inst.NATSURL, natsName(product, inst), log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		log.Warn("nats: continuing without the bus", "err", err)
+		return nil, func() {}
+	}
+	if conn.SignerID() != inst.InstanceID {
+		log.Warn("nats: identity is not this instance; continuing without the bus", "signer", conn.SignerID(), "instance", inst.InstanceID)
+		conn.Close()
 		return nil, func() {}
 	}
 	return conn, conn.Close

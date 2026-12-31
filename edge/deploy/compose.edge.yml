@@ -26,7 +26,6 @@ services:
       TLS_MODE: tunnel
       CERT_DIR: /data
       NATS_URL: nats://cb-nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: edge
       HEALTH_ADDR: ":8092"
       INSTANCE_ID: cb-edged

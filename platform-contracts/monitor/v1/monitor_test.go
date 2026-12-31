@@ -16,7 +16,7 @@ func TestTheObserveSubjectIsOneServersOwn(t *testing.T) {
 }
 
 func TestAnObserveRequestNeedsACallerAndBoundedMarks(t *testing.T) {
-	ok := monitorv1.ObserveRequest{Caller: agentv1.Caller{ServiceID: "monitor", ServiceKey: "k"}}
+	ok := monitorv1.ObserveRequest{Caller: agentv1.Caller{ServiceID: "monitor"}}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}

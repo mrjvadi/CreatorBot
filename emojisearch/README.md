@@ -63,16 +63,16 @@ test -s nats-auth/env/emojisearch.env && echo ok
 python3 - <<'PY'
 import hmac, hashlib
 env = dict(l.strip().split('=', 1) for l in open('.env') if '=' in l and not l.startswith('#'))
-m = env.get('SERVICE_HMAC_SECRET', '').strip().strip('"').strip("'")
+m = env.get('SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)', '').strip().strip('"').strip("'")
 if not m:
-    raise SystemExit('SERVICE_HMAC_SECRET missing in .env')
+    raise SystemExit('SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed) missing in .env')
 if 'EMOJISEARCH_CALLER_KEY' not in env:
     with open('.env', 'a') as f:
         f.write('\nEMOJISEARCH_CALLER_KEY=%s\n' % hmac.new(m.encode(), b'emoji-search', hashlib.sha256).hexdigest())
 PY
 ```
 
-با چرخاندن `SERVICE_HMAC_SECRET` این خط را پاک کنید و دوباره بسازید.
+با چرخاندن `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` این خط را پاک کنید و دوباره بسازید.
 
 ### ۳) نسخهٔ tgagent
 

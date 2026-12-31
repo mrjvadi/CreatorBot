@@ -11,7 +11,7 @@
 
 ## ارتباطات
 - NATS: publish `deploy.<server_id>`, `service.creation.requested`, `freebot.created`؛ subscribe `agent.*.heartbeat`, `agent.*.result`.
-- `natspayclient` برای `pay.*` — یکی از سه سرویس مرکزی مورد اعتماد `botpay` (`service_id="botmanager"`, کلید از `SERVICE_HMAC_SECRET` مشتق می‌شود — رجوع به گزارش امنیتی).
+- `natspayclient` برای `pay.*` — یکی از سه سرویس مرکزی مورد اعتماد `botpay` (`service_id="botmanager"`, کلید از `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` مشتق می‌شود — رجوع به گزارش امنیتی).
 - `licenseclient` برای `license.*` — یکی از دو سرویس مجاز به `license.issue`/`license.revoke`.
 - PostgreSQL مشترک پلتفرم، از طریق `shared/store`.
 

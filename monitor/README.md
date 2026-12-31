@@ -25,7 +25,7 @@ monitord forget X  # کنار گذاشتن سرویس مرکزی‌ای که ب�
 |---|---|---|
 | `MONITOR_DSN` | — | الزامی |
 | `MONITOR_MIGRATE_DSN` | `MONITOR_DSN` | فقط برای `migrate` |
-| `SERVICE_HMAC_SECRET` | — | الزامی |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | — | الزامی |
 | `NATS_URL` | `nats://127.0.0.1:4222` | به‌همراه `NATS_NKEY_SEED` |
 | `MONITOR_BOT_TOKEN` | خالی | خالی یعنی چیزی به تلگرام فرستاده نمی‌شود؛ ثبت و پنل کار می‌کنند |
 | `MONITOR_OWNER_ID` | خالی | گیرندهٔ هشدارها تا وقتی در پنل گیرنده‌ای ثبت نشده |

@@ -20,7 +20,6 @@ const (
 // secret and the Cloudflare token are in it and are never logged.
 type config struct {
 	NATSURL    string
-	Secret     string
 	ServiceID  string
 	CertDir    string
 	ACMEMode   string // production | staging | local
@@ -52,7 +51,6 @@ type config struct {
 func loadConfig() (config, error) {
 	c := config{
 		NATSURL:    envOr("NATS_URL", "nats://127.0.0.1:4222"),
-		Secret:     os.Getenv("SERVICE_HMAC_SECRET"),
 		ServiceID:  envOr("SERVICE_ID", "edge"),
 		CertDir:    strings.TrimSpace(os.Getenv("CERT_DIR")),
 		ACMEMode:   strings.ToLower(envOr("ACME_MODE", "production")),

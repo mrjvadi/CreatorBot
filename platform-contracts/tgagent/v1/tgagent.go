@@ -190,8 +190,7 @@ const DetailRetryAfter = "retry_after_seconds"
 
 // Caller identifies the calling service (same shape as the wallet's).
 type Caller struct {
-	ServiceID  string `json:"service_id"`
-	ServiceKey string `json:"service_key"`
+	ServiceID string `json:"service_id"`
 }
 
 // Validate checks the caller identified itself.
@@ -201,8 +200,6 @@ func (c Caller) Validate() error {
 		return fmt.Errorf("tgagentv1: service_id is required")
 	case strings.ContainsAny(c.ServiceID, " \t\n"):
 		return fmt.Errorf("tgagentv1: service_id %q must not contain whitespace", c.ServiceID)
-	case c.ServiceKey == "":
-		return fmt.Errorf("tgagentv1: service_key is required")
 	}
 	return nil
 }

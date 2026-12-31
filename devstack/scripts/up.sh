@@ -10,7 +10,10 @@ say "secrets (.env)"
 [ -n "$(get_kv PG_PASSWORD)" ]          || set_kv PG_PASSWORD "$(openssl rand -hex 16)"
 [ -n "$(get_kv UPLOADER_DB_PASSWORD)" ] || set_kv UPLOADER_DB_PASSWORD "$(openssl rand -hex 16)"
 [ -n "$(get_kv UPLOADER_OWNER_PASSWORD)" ] || set_kv UPLOADER_OWNER_PASSWORD "$(openssl rand -hex 16)"
-[ -n "$(get_kv SERVICE_HMAC_SECRET)" ]  || set_kv SERVICE_HMAC_SECRET "$(openssl rand -hex 32)"
+[ -n "$(get_kv CREATORBOT_SEAL_SECRET)" ] || set_kv CREATORBOT_SEAL_SECRET "$(openssl rand -hex 32)"
+for b in WALLET CREATOR ADS; do
+  [ -n "$(get_kv ${b}_DB_PASSWORD)" ] || set_kv ${b}_DB_PASSWORD "$(openssl rand -hex 16)"
+done
 [ -n "$(get_kv SETTINGS_KEY)" ]         || set_kv SETTINGS_KEY "$(openssl rand -base64 32)"
 # A fake <digits>:<secret> token; only faketg ever sees it.
 [ -n "$(get_kv MEMBERBOT_TOKEN)" ]      || set_kv MEMBERBOT_TOKEN "$(shuf -i 100000000-999999999 -n 1):$(openssl rand -hex 18)"
@@ -174,6 +177,23 @@ migrate creator creator
 # initdb creates `ads` on a fresh volume; an older volume gets it here.
 [ "$("${PSQL[@]}" -d postgres -tA -c "select count(*) from pg_database where datname='ads'")" = 1 ] || "${PSQL[@]}" -d postgres -c "create database ads"
 migrate ads ads
+
+# Core runtime logins: one per service, member of its *_app role only, no
+# superuser, no BYPASSRLS, owner of nothing (LAW-SECCLOSE-04). Migrations
+# above ran as the owner; services never hold that DSN.
+for spec in "wallet wallet_app WALLET_DB_PASSWORD" "creator creator_app CREATOR_DB_PASSWORD" "ads ads_app ADS_DB_PASSWORD"; do
+  set -- $spec
+  "${PSQL[@]}" -d "$1" <<EOT
+do \$\$ begin
+  if not exists (select 1 from pg_roles where rolname = '${1}_login') then
+    create role ${1}_login login nosuperuser nobypassrls;
+  end if;
+end \$\$;
+alter role ${1}_login with login nosuperuser nobypassrls password '$(get_kv "$3")';
+grant $2 to ${1}_login;
+EOT
+done
+echo "  core runtime logins ready (wallet_login, creator_login, ads_login)"
 
 # ── uploader schema: the runner (`uploaderd migrate`), not psql ──────────
 # Two roles: uploader_owner owns the schema and runs migrations (only the

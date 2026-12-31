@@ -39,11 +39,10 @@ import (
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 )
 
 const (
-	callerID = "panel"
+	callerID = "e2e"
 	oneTON   = int64(1_000_000_000)
 	by       = "e2e-upgrade"
 	server   = "dev1"
@@ -103,13 +102,12 @@ func idOf(ref string) string { _, id, _ := strings.Cut(ref, "@"); return id }
 func main() {
 	natsURL := flag.String("nats", env("NATS_URL", "nats://127.0.0.1:54222"), "NATS URL")
 	flag.Parse()
-	secret := must("SERVICE_HMAC_SECRET")
 	r := &runner{
-		caller: creatorv1.Caller{ServiceID: callerID, ServiceKey: servicekey.Derive(secret, callerID)},
+		caller: creatorv1.Caller{ServiceID: callerID},
 		runID:  fmt.Sprint(time.Now().Unix()),
 	}
-	r.wcaller = walletv1.Caller{ServiceID: r.caller.ServiceID, ServiceKey: r.caller.ServiceKey}
-	r.tcaller = walletv1.Caller{ServiceID: "creator", ServiceKey: servicekey.Derive(secret, "creator")}
+	r.wcaller = walletv1.Caller{ServiceID: r.caller.ServiceID}
+	r.tcaller = walletv1.Caller{ServiceID: callerID}
 	base := must("ARTIFACT_REF")
 	r.oldRef = idOf(base)
 	mk := func(id, slug, plan string) *product {
@@ -134,7 +132,7 @@ func main() {
 		bail("uploader database: " + err.Error())
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
-	if r.nc, err = natsx.Connect(*natsURL, "devstack-e2e-upgrade", logger, natsx.WithEnvAuth()); err != nil {
+	if r.nc, err = natsx.Connect(*natsURL, "devstack-e2e-upgrade", logger, natsx.WithEnvAuth(), natsx.WithEnvIdentity()); err != nil {
 		bail("nats: " + err.Error())
 	}
 	defer r.nc.Close()

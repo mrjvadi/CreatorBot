@@ -254,8 +254,8 @@ func (a *Agent) tombstoned(instance string) bool {
 
 // authorize runs before anything else: a caller that cannot prove who it is
 // must not learn from the reply whether its request was well-formed.
-func (a *Agent) authorize(c agentv1.Caller) error {
-	if err := a.d.Auth.Check(c.ServiceID, c.ServiceKey); err != nil {
+func (a *Agent) authorize(ctx context.Context, c agentv1.Caller) error {
+	if err := a.d.Auth.Check(ctx, c.ServiceID); err != nil {
 		a.log.Warn("command refused", "caller", c.ServiceID, "reason", err.Error())
 		return fromAuth(err)
 	}
@@ -406,7 +406,7 @@ func (a *Agent) allowedList() []string {
 // say when it is up.
 func (a *Agent) Provision(ctx context.Context, req agentv1.ProvisionRequest) (agentv1.ProvisionReply, error) {
 	var zero agentv1.ProvisionReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {
@@ -607,21 +607,30 @@ func (a *Agent) labels(req agentv1.ProvisionRequest) map[string]string {
 // reservedEnv are the variables the agent owns. A file cannot set them, so a
 // product's identity and its settings can only come from the request.
 var reservedEnv = map[string]bool{
-	productv1.EnvInstanceID:       true,
-	productv1.EnvProduct:          true,
-	productv1.EnvVersion:          true,
-	productv1.EnvOwner:            true,
-	productv1.EnvSubscription:     true,
-	productv1.EnvDataDir:          true,
-	productv1.EnvHealthAddr:       true,
-	productv1.EnvAdminAddr:        true,
-	productv1.EnvPublicAddr:       true,
-	productv1.EnvPublicURL:        true,
-	productv1.EnvSettings:         true,
-	productv1.EnvPlatformSlots:    true,
-	productv1.EnvFree:             true,
-	productv1.EnvPlatformKey:      true,
-	productv1.EnvOutgoingURL:      true,
+	productv1.EnvInstanceID:    true,
+	productv1.EnvProduct:       true,
+	productv1.EnvVersion:       true,
+	productv1.EnvOwner:         true,
+	productv1.EnvSubscription:  true,
+	productv1.EnvDataDir:       true,
+	productv1.EnvHealthAddr:    true,
+	productv1.EnvAdminAddr:     true,
+	productv1.EnvPublicAddr:    true,
+	productv1.EnvPublicURL:     true,
+	productv1.EnvSettings:      true,
+	productv1.EnvPlatformSlots: true,
+	productv1.EnvFree:          true,
+	productv1.EnvPlatformKey:   true,
+	productv1.EnvOutgoingURL:   true,
+	// Identity (LAW-SECCLOSE-01): a file must never plant another
+	// instance's signing key or a registry that trusts it.
+	"PRODUCT_SIGNING_KEY":         true,
+	"PRODUCT_SIGNING_KEY_FILE":    true,
+	"SERVICE_IDENTITY_ID":         true,
+	"SERVICE_SIGNING_KEY":         true,
+	"SERVICE_SIGNING_KEY_FILE":    true,
+	"SERVICE_PUBLIC_KEYS":         true,
+	"SERVICE_PUBLIC_KEYS_FILE":    true,
 	productv1.EnvTelegramProxyURL: true,
 
 	// The job variables: the owner credential of a migrate job comes only
@@ -758,7 +767,7 @@ func writeAtomic(path string, body []byte) error {
 // stopped and provision refuses; the slow part happens in the background.
 func (a *Agent) Teardown(ctx context.Context, req agentv1.TeardownRequest) (agentv1.TeardownReply, error) {
 	var zero agentv1.TeardownReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {
@@ -868,7 +877,7 @@ func (a *Agent) forget(inst string) {
 // agent has never heard of is unknown, not an error.
 func (a *Agent) Status(ctx context.Context, req agentv1.StatusRequest) (agentv1.StatusReply, error) {
 	var zero agentv1.StatusReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {

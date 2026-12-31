@@ -16,8 +16,8 @@ import (
 // callers: whoever may look here may command nothing.
 func serveObserve(conn *natsx.Conn, cfg config, engine observe.Engine, log *slog.Logger) error {
 	obs := observe.New(observe.Config{
-		Engine: engine, Server: cfg.ServerID, Auth: auth.New(cfg.ServiceHMACSecret, cfg.MonitorCallers...),
-		Secrets: []string{cfg.ServiceHMACSecret, cfg.PlatformKey},
+		Engine: engine, Server: cfg.ServerID, Auth: auth.New(cfg.MonitorCallers...),
+		Secrets: []string{cfg.PlatformKey},
 		Disk:    func() monitorv1.Disk { return diskOf(cfg.DataRoot) },
 		Users:   observe.HealthUsers(&http.Client{}, observe.ProductHealthURL),
 		Log:     log,

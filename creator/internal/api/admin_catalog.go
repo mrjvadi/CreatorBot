@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) AdminCatalog(ctx context.Context, req creatorv1.AdminRequest) (creatorv1.AdminCatalogList, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.AdminCatalogList{}, err
 	}
 	items, err := a.store.AdminCatalog(ctx)
@@ -27,7 +27,7 @@ func (a *API) AdminCatalog(ctx context.Context, req creatorv1.AdminRequest) (cre
 
 func (a *API) AdminPlanCreate(ctx context.Context, req creatorv1.AdminPlanCreate) (creatorv1.CatalogChange, error) {
 	out := creatorv1.CatalogChange{}
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	title := strings.TrimSpace(req.Title)
@@ -62,7 +62,7 @@ func (a *API) AdminPlanCreate(ctx context.Context, req creatorv1.AdminPlanCreate
 
 func (a *API) AdminCatalogVisibility(ctx context.Context, req creatorv1.AdminCatalogVisibility) (creatorv1.CatalogChange, error) {
 	out := creatorv1.CatalogChange{}
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return out, err
 	}
 	if req.ID == "" || req.Archived == nil || (req.Kind != "plan" && req.Kind != "product" && req.Kind != "package_plan") {

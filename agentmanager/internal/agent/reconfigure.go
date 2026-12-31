@@ -53,7 +53,7 @@ func withReconfigureLabels(labels map[string]string, url, key string) map[string
 // happens in the background and the reply says provisioning.
 func (a *Agent) Reconfigure(ctx context.Context, req agentv1.ReconfigureRequest) (agentv1.ReconfigureReply, error) {
 	var zero agentv1.ReconfigureReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {

@@ -28,7 +28,7 @@ func TestTheFirstSavedTokenStartsTheBot(t *testing.T) {
 	}
 	t.Cleanup(st.Close)
 
-	cfg := config{Secret: secret, APIBase: telegram.URL, Lang: "fa"}
+	cfg := config{APIBase: telegram.URL, Lang: "fa"}
 	token, err := followToken(ctx, &cfg, bus, quiet())
 	if err != nil {
 		t.Fatal(err)

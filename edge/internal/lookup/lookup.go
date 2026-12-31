@@ -5,7 +5,6 @@ package lookup
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -24,26 +23,15 @@ type Lookup interface {
 	Route(ctx context.Context, host string) (creatorv1.EdgeRoute, error)
 }
 
-// ErrNotConfigured is returned when SERVICE_HMAC_SECRET is empty: edged
-// cannot authenticate to creator, so it answers nothing (G-32).
-var ErrNotConfigured = errors.New("lookup: SERVICE_HMAC_SECRET is not set")
-
-// ServiceKey is hex(HMAC-SHA256(secret, serviceID)), the same derivation as
-// creator/internal/auth.ComputeServiceKey.
-func ServiceKey(secret, serviceID string) string {
-	return computeKey(secret, serviceID)
-}
-
 // NATS asks creator over a natsx connection.
 type NATS struct {
 	Conn      *natsx.Conn
 	ServiceID string
-	Secret    string
 	Timeout   time.Duration
 }
 
 func (n *NATS) caller() creatorv1.Caller {
-	return creatorv1.Caller{ServiceID: n.ServiceID, ServiceKey: ServiceKey(n.Secret, n.ServiceID)}
+	return creatorv1.Caller{ServiceID: n.ServiceID}
 }
 
 func (n *NATS) timeout() time.Duration {
@@ -55,9 +43,6 @@ func (n *NATS) timeout() time.Duration {
 
 // Allow implements Lookup.
 func (n *NATS) Allow(ctx context.Context, host string) (bool, error) {
-	if n.Secret == "" {
-		return false, ErrNotConfigured
-	}
 	ctx, cancel := context.WithTimeout(ctx, n.timeout())
 	defer cancel()
 	res, err := natsx.Request[creatorv1.EdgeHostRequest, creatorv1.EdgeAllow](ctx, n.Conn, creatorv1.SubjEdgeAllow,
@@ -70,9 +55,6 @@ func (n *NATS) Allow(ctx context.Context, host string) (bool, error) {
 
 // Route implements Lookup.
 func (n *NATS) Route(ctx context.Context, host string) (creatorv1.EdgeRoute, error) {
-	if n.Secret == "" {
-		return creatorv1.EdgeRoute{}, ErrNotConfigured
-	}
 	ctx, cancel := context.WithTimeout(ctx, n.timeout())
 	defer cancel()
 	return natsx.Request[creatorv1.EdgeHostRequest, creatorv1.EdgeRoute](ctx, n.Conn, creatorv1.SubjEdgeRoute,

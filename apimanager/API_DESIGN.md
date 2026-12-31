@@ -49,7 +49,7 @@ settings.<bot_type>.<action>          مثال: settings.uploader.code.list
 هر request باید حداقل این‌ها را حمل کند: `instance_id` (تعیین می‌کند کدام instance)، `requester_role`
 (`owner` یا `admin`، تعیین‌شده توسط خودِ apimanager بعد از چک مالکیت — **نه** از کلاینت HTTP گرفته شود)،
 و بدنه‌ی مخصوص آن اکشن. پاسخ باید `{success, data, error}` باشد. **auth service-to-service همان الگوی
-`ServiceID`+`ServiceKey` (`SERVICE_HMAC_SECRET`) باشد که برای رفع باگ botpay ساخته شد** — یعنی هر ربات
+`ServiceID`+`ServiceKey` (`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`) باشد که برای رفع باگ botpay ساخته شد** — یعنی هر ربات
 باید مطمئن شود این درخواست واقعاً از `apimanager` آمده، نه از یک کلاینت NATS دلخواه (همان درسی که از
 باگ critical کیف‌پول گرفته شد: هرگز فقط به `instance_id`/`service_id` به‌عنوان راز اعتماد نکن).
 
@@ -150,7 +150,7 @@ settings.<bot_type>.<action>          مثال: settings.uploader.code.list
 1. تعریف subject های `settings.<bot_type>.*` در `shared/protocol/subjects.go` (مرکز واحد).
 2. افزودن یک `internal/settingsresponder` به هرکدام از `uploader-bot`, `vpn-bot`, `archive-bot` که
    NATS request/reply این subject ها را جواب دهد، با auth `ServiceID="apimanager"` + `ServiceKey`
-   (از همان `SERVICE_HMAC_SECRET`).
+   (از همان `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`).
 3. یک لایه‌ی «چک مالکیت» مشترک در `apimanager` (میان‌افزار `middleware.RequireBotOwnership(instanceID)`)
    که قبل از هر `/api/v1/bots/:id/...` بررسی کند `instance.OwnerID == جاری‌کاربر.ID` (یا نقش admin باشد) —
    یک‌بار نوشته شود، همه‌جا استفاده شود، تا IDOR ای که چند بار در این پروژه پیدا شد این‌جا تکرار نشود.

@@ -94,7 +94,7 @@ func (e *testEdge) node(id string) creatorv1.EdgeNode {
 func platform(t *testing.T, fc *fakeCreator, natsURL string, edges ...*testEdge) string {
 	t.Helper()
 	cfg := config{
-		NATSURL: natsURL, Secret: secret, ServiceID: "edge", TLSMode: tlsTunnel,
+		NATSURL: natsURL, ServiceID: "edge", TLSMode: tlsTunnel,
 		CertDir: t.TempDir(), HealthAddr: freeAddr(t), MaxBody: 1024, Instance: "t",
 	}
 	key, err := tunnel.LoadOrCreateKey(keyPath(cfg.CertDir))

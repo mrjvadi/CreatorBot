@@ -56,7 +56,7 @@ func TestCancelAndResumeAreTheOwnersAndIdempotent(t *testing.T) {
 	if _, err := r.api.RenewalCancel(ctx, creatorv1.RenewalRequest{Caller: r.hub, Instance: id}); err == nil {
 		t.Fatal("cancel without a user was accepted")
 	}
-	if _, err := r.api.RenewalCancel(ctx, creatorv1.RenewalRequest{Caller: creatorv1.Caller{ServiceID: "panel", ServiceKey: "bad"}, User: "user:7", Instance: id}); err == nil {
+	if _, err := r.api.RenewalCancel(ctx, creatorv1.RenewalRequest{Caller: creatorv1.Caller{ServiceID: "panel"}, User: "user:7", Instance: id}); err == nil {
 		t.Fatal("a wrong key cancelled")
 	}
 

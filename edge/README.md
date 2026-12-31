@@ -277,7 +277,7 @@ docker ps --format '{{.Names}} {{.Status}}'   # manhwa-proxy هم Up بماند
 | `TLS_MODE` | `direct` | `direct` یا `tunnel` (بخشِ بالا) |
 | `NATS_URL` | `nats://127.0.0.1:4222` | |
 | `NATS_NKEY_SEED` / `NATS_NKEY_SEED_FILE`, `NATS_INBOX_PREFIX` | — | هویتِ NATS (نقشِ `edge`) |
-| `SERVICE_HMAC_SECRET` | — (راز) | خالی ⇒ بالا می‌آید، خطا در لاگ و **همه‌چیز رد می‌شود** |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | — (راز) | خالی ⇒ بالا می‌آید، خطا در لاگ و **همه‌چیز رد می‌شود** |
 | `SERVICE_ID` | `edge` | |
 | `CERT_DIR` | — (الزامی) | ذخیره‌گاهِ پایدارِ گواهی‌ها؛ در `tunnel` کلیدِ تونل (`tunnel.key`) هم این‌جاست |
 | `ACME_MODE` | `production` | `production` / `staging` / `local` |
@@ -352,7 +352,7 @@ cd edge && go test -tags netproof ./netproof/ -v
 docker build -f edge/Dockerfile -t registry/edged:<version> .   # از ریشهٔ مخزن
 docker run --read-only --cap-drop ALL -v edge-certs:/certs -e CERT_DIR=/certs \
   -e HTTP_ADDR=:8080 -e HTTPS_ADDR=:8443 -p 80:8080 -p 443:8443 \
-  -e NATS_URL=... -e SERVICE_HMAC_SECRET=... -e ACME_EMAIL=... \
+  -e NATS_URL=... -e SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)=... -e ACME_EMAIL=... \
   -e BOTS_DOMAIN=... -e CLOUDFLARE_API_TOKEN=... registry/edged:<version>
 ```
 

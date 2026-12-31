@@ -26,8 +26,8 @@ import (
 
 // Authorizer checks callers.
 type Authorizer interface {
-	Service(serviceID, serviceKey string) bool
-	Operator(serviceID, serviceKey string) bool
+	Service(ctx context.Context, serviceID string) bool
+	Operator(ctx context.Context, serviceID string) bool
 }
 
 // Config is what the service needs that is not code.

@@ -38,10 +38,10 @@ func TestValidators(t *testing.T) {
 	if err := (Campaign{ChatID: -1, Title: "x", JoinURL: "https://evil", PricePer100: Money{"CREDIT", 1}}).Validate(); err != nil {
 		t.Error(err)
 	}
-	if (SetCategory{Caller: Caller{"hub", "k"}, Instance: "i"}).Validate() == nil {
+	if (SetCategory{Caller: Caller{ServiceID: "hub"}, Instance: "i"}).Validate() == nil {
 		t.Error("empty category accepted")
 	}
-	ok := Caller{"hub", "k"}
+	ok := Caller{ServiceID: "hub"}
 	if err := (CreateCampaign{Caller: ok, User: "user:1", ChatID: -1, Title: "x", JoinURL: "https://t.me/+x", PricePer100: Money{"CREDIT", 5}, Key: "k"}).Validate(); err != nil {
 		t.Error(err)
 	}
@@ -54,7 +54,7 @@ func TestValidators(t *testing.T) {
 }
 
 func TestAViewCampaignNeedsACreativeAndNoChat(t *testing.T) {
-	ok := Caller{"hub", "k"}
+	ok := Caller{ServiceID: "hub"}
 	good := CreateCampaign{Caller: ok, User: "user:1", Title: "t", Kind: KindView, PricePer100: Money{"TON", 5}, Key: "k",
 		Creative: &Creative{Text: "hello", Buttons: [][]sponsorv1.Button{{{Text: "Go", URL: "https://t.me/x"}}}}}
 	if err := good.Validate(); err != nil {

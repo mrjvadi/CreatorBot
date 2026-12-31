@@ -80,7 +80,7 @@ func TestAViewCampaignIsCreatedWithItsPhotoCaptionButtonsAndPricePer100(t *testi
 		len(c.Creative.Buttons) != 1 || c.Creative.Buttons[0][0].URL != "https://shop.example/x" {
 		t.Fatalf("creative %+v", c.Creative)
 	}
-	c.Caller = adsv1.Caller{ServiceID: "adsbot", ServiceKey: "k"}
+	c.Caller = adsv1.Caller{ServiceID: "adsbot"}
 	if err := c.Validate(); err != nil {
 		t.Fatalf("the service would refuse it: %v", err)
 	}

@@ -34,12 +34,12 @@
 کل مدل اقتصادی lock-rental را بدون تلگرام می‌سنجد. رجوع
 `ads-bot/tools/e2e-lockrental/README.md`.
 
-**پیش‌نیاز:** NATS + **botpay زنده** + Postgres `adsbot`(5434) + `SERVICE_HMAC_SECRET`.
+**پیش‌نیاز:** NATS + **botpay زنده** + Postgres `adsbot`(5434) + `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`.
 
 ```bash
 cd ads-bot/tools/e2e-lockrental
 go run . \
-  -hmac "$SERVICE_HMAC_SECRET" \
+  -hmac "$SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)" \
   -dsn 'postgres://botuser:PASS@127.0.0.1:5434/adsbot?sslmode=disable'
 ```
 
@@ -61,7 +61,7 @@ settlement → completion، و در پایان `✅ کل چرخه‌ی اجار�
 
 ```bash
 cd tools/e2e-provision
-go run . -hmac "$SERVICE_HMAC_SECRET" -bot-token "<UPLOADER_BOT_TOKEN>" \
+go run . -hmac "$SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)" -bot-token "<UPLOADER_BOT_TOKEN>" \
   -server-id cbe9f282-06a4-4c23-83b2-fe52b8ff9e17
 ```
 

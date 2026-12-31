@@ -59,7 +59,6 @@ services:
       CAPACITY: ${CAPACITY:?set CAPACITY}
       DRAINING: ${DRAINING:-false}
       NATS_URL: ${NATS_URL:?set NATS_URL}
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET:-}
       ALLOWED_CALLERS: ${ALLOWED_CALLERS:-creator}
       # May read container states and scrubbed error lines; commands nothing.
       MONITOR_CALLERS: ${MONITOR_CALLERS:-monitor}

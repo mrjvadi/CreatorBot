@@ -37,14 +37,14 @@ type NATS struct {
 }
 
 // NewNATS builds the client. serviceKey is derived from the platform master
-// secret by the caller (servicekey.Derive); it is never logged here.
-func NewNATS(conn *natsx.Conn, serviceID, serviceKey string) (*NATS, error) {
+// identity by the caller (LAW-SECCLOSE-01); no secret is held here.
+func NewNATS(conn *natsx.Conn, serviceID string) (*NATS, error) {
 	if conn == nil {
 		return nil, fmt.Errorf("botui: a NATS connection is required")
 	}
 	n := &NATS{conn: conn,
-		wallet:  walletv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey},
-		creator: creatorv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}}
+		wallet:  walletv1.Caller{ServiceID: serviceID},
+		creator: creatorv1.Caller{ServiceID: serviceID}}
 	if err := n.wallet.Validate(); err != nil {
 		return nil, err
 	}

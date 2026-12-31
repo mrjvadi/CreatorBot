@@ -31,7 +31,7 @@
 صفحهٔ خود پنل: افزودن، آزمایش (getMe)، برداشتن. توکن: مرورگر → hub → NATS → memberbotd؛ رمز با `MEMBERBOT_TOKEN_KEY` (secretbox به sdk می‌رود)، هرگز برگردانده یا لاگ نمی‌شود. توکن‌های env فقط‌خواندنی نمایش داده می‌شوند.
 
 ## مهاجرت و استقرار
-platformbots `0001`؛ memberbot `0001` (اولین دیتابیسش). در creator، wallet و ads مهاجرتی نیست. env: platformbots `DATABASE_URL, NATS_URL, NATS_NKEY_SEED(_FILE), SERVICE_HMAC_SECRET, PLATFORM_PUBLIC_KEY, PLATFORM_ADMINS, ADMIN_ADDR, HEALTH_ADDR`؛ hub `PLATFORMBOTS_ADMIN_URL`؛ memberbot `DATABASE_URL, MEMBERBOT_TOKEN_KEY`. ترتیب: نقش‌های NATS → platformbots → hub → ربات‌ها. ربات قدیمی کنار سرویس تازه کار می‌کند (کلیدها رویش اثر ندارند)؛ ربات تازه بدون سرویس با پیش‌فرض‌ها.
+platformbots `0001`؛ memberbot `0001` (اولین دیتابیسش). در creator، wallet و ads مهاجرتی نیست. env: platformbots `DATABASE_URL, NATS_URL, NATS_NKEY_SEED(_FILE), SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed), PLATFORM_PUBLIC_KEY, PLATFORM_ADMINS, ADMIN_ADDR, HEALTH_ADDR`؛ hub `PLATFORMBOTS_ADMIN_URL`؛ memberbot `DATABASE_URL, MEMBERBOT_TOKEN_KEY`. ترتیب: نقش‌های NATS → platformbots → hub → ربات‌ها. ربات قدیمی کنار سرویس تازه کار می‌کند (کلیدها رویش اثر ندارند)؛ ربات تازه بدون سرویس با پیش‌فرض‌ها.
 
 ## ترتیب ساخت
 1. قراردادها، نقش‌ها، platformbots با کلیدها + seen + کاربران + وارد کردن سابقه؛ مسیر hub و اپ.

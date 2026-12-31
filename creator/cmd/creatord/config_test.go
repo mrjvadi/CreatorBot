@@ -15,7 +15,7 @@ func domainEnv(t *testing.T, kv map[string]string) config {
 	for k, v := range kv {
 		t.Setenv(k, v)
 	}
-	c := config{ServiceHMACSecret: kv["SERVICE_HMAC_SECRET"]}
+	c := config{}
 	if err := loadDomainConfig(&c); err != nil {
 		t.Fatalf("%v: %v", kv, err)
 	}
@@ -33,7 +33,7 @@ func TestWithoutABotsDomainTheFeatureIsOffWhateverElseIsSet(t *testing.T) {
 }
 
 func TestDomainDefaults(t *testing.T) {
-	c := domainEnv(t, map[string]string{"BOTS_DOMAIN": " ExampleBots.com. ", "SERVICE_HMAC_SECRET": "s"})
+	c := domainEnv(t, map[string]string{"BOTS_DOMAIN": " ExampleBots.com. ", "DOMAIN_SALT": "own-salt"})
 	if c.BotsDomain != "examplebots.com" || c.EdgeTarget != "edge.examplebots.com" {
 		t.Fatalf("%q %q", c.BotsDomain, c.EdgeTarget)
 	}
@@ -41,15 +41,10 @@ func TestDomainDefaults(t *testing.T) {
 		c.DomainsPerInstance != 3 || c.DomainPendingRecheck != 10*time.Minute {
 		t.Fatalf("%+v", c)
 	}
-	if len(c.DomainSalt) == 0 {
-		t.Fatal("no salt was derived from the service secret")
+	if string(c.DomainSalt) != "own-salt" {
+		t.Fatalf("salt: %q", c.DomainSalt)
 	}
-	// Derived deterministically: the same secret gives the same salt on every replica.
-	again := domainEnv(t, map[string]string{"BOTS_DOMAIN": "examplebots.com", "SERVICE_HMAC_SECRET": "s"})
-	if string(again.DomainSalt) != string(c.DomainSalt) {
-		t.Fatal("the derived salt is not stable")
-	}
-	other := domainEnv(t, map[string]string{"BOTS_DOMAIN": "examplebots.com", "SERVICE_HMAC_SECRET": "s", "DOMAIN_SALT": "own"})
+	other := domainEnv(t, map[string]string{"BOTS_DOMAIN": "examplebots.com", "DOMAIN_SALT": "own"})
 	if string(other.DomainSalt) != "own" {
 		t.Fatalf("explicit salt ignored: %q", other.DomainSalt)
 	}
@@ -57,7 +52,7 @@ func TestDomainDefaults(t *testing.T) {
 
 func TestDomainOverrides(t *testing.T) {
 	c := domainEnv(t, map[string]string{
-		"BOTS_DOMAIN": "examplebots.com", "SERVICE_HMAC_SECRET": "s", "EDGE_TARGET": "Lb.Example.net", "EDGE_IPS": "203.0.113.10, 2001:db8::1",
+		"BOTS_DOMAIN": "examplebots.com", "DOMAIN_SALT": "own-salt", "EDGE_TARGET": "Lb.Example.net", "EDGE_IPS": "203.0.113.10, 2001:db8::1",
 		"PANEL_DOMAIN": "panel.example.com", "DNS_RESOLVERS": "1.1.1.1:53,8.8.8.8:53", "DOMAIN_RECHECK": "1h", "DANGLING_GRACE": "24h",
 		"DOMAINS_PER_INSTANCE": "5", "EDGE_SERVICES": "edge,edge2",
 	})
@@ -69,14 +64,14 @@ func TestDomainOverrides(t *testing.T) {
 
 func TestDomainConfigRefusesUnsafeCombinations(t *testing.T) {
 	for name, kv := range map[string]map[string]string{
-		"bots domain is the panel's":    {"BOTS_DOMAIN": "panel.example.com", "PANEL_DOMAIN": "panel.example.com", "SERVICE_HMAC_SECRET": "s"},
-		"bots domain under the panel's": {"BOTS_DOMAIN": "bots.panel.example.com", "PANEL_DOMAIN": "panel.example.com", "SERVICE_HMAC_SECRET": "s"},
-		"panel under the bots domain":   {"BOTS_DOMAIN": "example.com", "PANEL_DOMAIN": "panel.example.com", "SERVICE_HMAC_SECRET": "s"},
-		"a bots domain with no dot":     {"BOTS_DOMAIN": "bots", "SERVICE_HMAC_SECRET": "s"},
-		"a wildcard bots domain":        {"BOTS_DOMAIN": "*.example.com", "SERVICE_HMAC_SECRET": "s"},
-		"no salt and no secret":         {"BOTS_DOMAIN": "examplebots.com"},
-		"a nonsense duration":           {"BOTS_DOMAIN": "examplebots.com", "SERVICE_HMAC_SECRET": "s", "DOMAIN_RECHECK": "often"},
-		"a negative cap":                {"BOTS_DOMAIN": "examplebots.com", "SERVICE_HMAC_SECRET": "s", "DOMAINS_PER_INSTANCE": "-1"},
+		"bots domain is the panel's":    {"BOTS_DOMAIN": "panel.example.com", "PANEL_DOMAIN": "panel.example.com", "DOMAIN_SALT": "own-salt"},
+		"bots domain under the panel's": {"BOTS_DOMAIN": "bots.panel.example.com", "PANEL_DOMAIN": "panel.example.com", "DOMAIN_SALT": "own-salt"},
+		"panel under the bots domain":   {"BOTS_DOMAIN": "example.com", "PANEL_DOMAIN": "panel.example.com", "DOMAIN_SALT": "own-salt"},
+		"a bots domain with no dot":     {"BOTS_DOMAIN": "bots", "DOMAIN_SALT": "own-salt"},
+		"a wildcard bots domain":        {"BOTS_DOMAIN": "*.example.com", "DOMAIN_SALT": "own-salt"},
+		"no salt":                       {"BOTS_DOMAIN": "examplebots.com"},
+		"a nonsense duration":           {"BOTS_DOMAIN": "examplebots.com", "DOMAIN_SALT": "own-salt", "DOMAIN_RECHECK": "often"},
+		"a negative cap":                {"BOTS_DOMAIN": "examplebots.com", "DOMAIN_SALT": "own-salt", "DOMAINS_PER_INSTANCE": "-1"},
 	} {
 		for _, k := range []string{"BOTS_DOMAIN", "PANEL_DOMAIN", "DOMAIN_RECHECK", "DOMAINS_PER_INSTANCE", "DOMAIN_SALT", "EDGE_TARGET", "EDGE_IPS", "DNS_RESOLVERS", "EDGE_SERVICES", "DANGLING_GRACE", "DOMAIN_PENDING_TTL", "DOMAIN_PENDING_RECHECK"} {
 			t.Setenv(k, "")
@@ -84,7 +79,7 @@ func TestDomainConfigRefusesUnsafeCombinations(t *testing.T) {
 		for k, v := range kv {
 			t.Setenv(k, v)
 		}
-		c := config{ServiceHMACSecret: kv["SERVICE_HMAC_SECRET"]}
+		c := config{}
 		if err := loadDomainConfig(&c); err == nil {
 			t.Errorf("%s was accepted", name)
 		} else if !strings.Contains(err.Error(), "config:") {

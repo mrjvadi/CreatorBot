@@ -16,14 +16,13 @@ import (
 	"github.com/mrjvadi/creatorbot/shared/licenseclient"
 	"github.com/mrjvadi/creatorbot/shared/models"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared/store"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	pgadapter "github.com/mrjvadi/creatorbot/shared/pkg/adapters/postgres"
-	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/pkg/config"
 	"github.com/mrjvadi/creatorbot/shared/pkg/logger"
 	"github.com/mrjvadi/creatorbot/shared/pkg/metrics"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/store"
 )
 
 type Config struct {
@@ -37,11 +36,6 @@ type Config struct {
 	EncryptionKey string `mapstructure:"ENCRYPTION_KEY"`
 	AgentAPIKey   string `mapstructure:"AGENT_API_KEY"`
 	BotToken      string `mapstructure:"BOT_TOKEN"`
-	// ServiceHMACSecret پایه‌ی الگوی auth سرویس‌به‌سرویس (ComputeServiceKey/ValidateServiceKey)
-	// است — برای اینکه apimanager بتواند از طرف خودش با botpay/pay.credit صحبت کند
-	// (POST /admin/users/:id/credit). اگر خالی باشد، آن endpoint fail-closed می‌شود
-	// (رجوع به Handler.payClient در internal/handler/handler.go).
-	ServiceHMACSecret string `mapstructure:"SERVICE_HMAC_SECRET"`
 	// IMAGE_REGISTRY_URL/IMAGE_REGISTRY_ADMIN_KEY برای اتصال به سرویسِ جداگانه‌ی
 	// image-registry — رجوع به internal/handler/image_registry.go برای جزئیات و هشدارِ
 	// «مشخصات این سرویس هنوز تأیید نشده». اگر URL خالی باشد، آن endpoint ها 503 می‌دهند.
@@ -80,26 +74,12 @@ func main() {
 	defer nc.Close()
 	log.AttachNATS(nc, "apimanager")
 
-	// ── Docker Manager (NATS-based) ────────────────────────
-	// امضاشده: دستورهای deploy با HMAC امضا می‌شوند تا agentmanager تأیید کند.
-	dockerManager := sharedocker.NewSignedManager(nc, "apimanager", cfg.ServiceHMACSecret)
+	// ── Docker Manager (NATS, signed apimanager identity) ──
+	dockerManager := sharedocker.NewManager(nc, "apimanager")
 
-	// ── Pay client (فقط برای عملیات ادمین مثل افزودن اعتبار دستی) ─────
-	// اگر SERVICE_HMAC_SECRET تنظیم نشده، به‌جای panic/رفتار نامشخص، nil می‌ماند و
-	// Handler خودش fail-closed می‌شود (رجوع به AddUserCredit).
-	var payClient *natspayclient.Client
-	var licenseClient *licenseclient.Client
-	if cfg.ServiceHMACSecret != "" {
-		payClient = natspayclient.New(nc, nil, natspayclient.Config{
-			ServiceID:  "apimanager",
-			ServiceKey: auth.ComputeServiceKey(cfg.ServiceHMACSecret, "apimanager"),
-		})
-		licenseClient = licenseclient.New(nc, licenseclient.Config{
-			ServiceID: "apimanager", ServiceKey: auth.ComputeServiceKey(cfg.ServiceHMACSecret, "apimanager"),
-		})
-	} else {
-		log.Warn("SERVICE_HMAC_SECRET not set — admin manual-credit endpoint disabled")
-	}
+	// ── Pay client (svc.v1.wallet.*, signed identity) ──
+	payClient := natspayclient.New(nc, nil, natspayclient.Config{ServiceID: "apimanager"})
+	licenseClient := licenseclient.New(nc, licenseclient.Config{ServiceID: "apimanager"})
 
 	// ── Handler ────────────────────────────────────────────
 	h := handler.New(

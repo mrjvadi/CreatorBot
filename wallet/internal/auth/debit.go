@@ -7,9 +7,9 @@ import (
 
 // DebitPolicy says which parties each service may take money FROM.
 //
-// The HMAC proves a caller is a platform service; it says nothing about whose
-// money that service may move. Without this, any service holding the master
-// secret could debit any user or the treasury. Authentication is "who are
+// The signed identity proves who a caller is; it says nothing about whose
+// money that service may move. Without this, any provisioned service
+// identity could debit any user or the treasury. Authentication is "who are
 // you", this is "whose account may you draw on", and it is a second gate behind
 // NATS' own per-subject permissions rather than a replacement for them.
 //
@@ -29,7 +29,7 @@ type DebitPolicy struct {
 // the advertiser's budget from the user and pays out of, and refunds from, its
 // own escrow; aigate holds and captures a user's money for AI use. Nothing else
 // debits anyone.
-const DefaultDebitSpec = "creator=user:*,system:treasury,external:ton;ads=user:*,system:ads;aigate=user:*"
+const DefaultDebitSpec = "creator=user:*,system:treasury,external:ton;ads=user:*,system:ads;aigate=user:*;botmanager=user:*,system:revenue;apimanager=user:*,system:revenue"
 
 // DefaultDebitPolicy is the policy built from DefaultDebitSpec.
 func DefaultDebitPolicy() *DebitPolicy {

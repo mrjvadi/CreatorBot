@@ -3,7 +3,7 @@
 //
 //	TGAGENT_KEY         required  64 hex chars; encrypts sessions at rest (AES-256-GCM)
 //	TGAGENT_DATA        required  data directory (accounts/<name>/...)
-//	SERVICE_HMAC_SECRET required  master secret for service keys
+//	SERVICE_IDENTITY_ID/SERVICE_SIGNING_KEY/SERVICE_PUBLIC_KEYS required: signed identity
 //	NATS_URL            nats://127.0.0.1:4222
 //	NATS_NKEY_SEED / NATS_NKEY_SEED_FILE, NATS_INBOX_PREFIX   role "tgagent"
 //	HEALTH_ADDR         :8088
@@ -66,7 +66,8 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
-	// Fail closed: nothing starts without the key, the data dir and the master secret.
+	// Fail closed: nothing starts without the key and the data dir; the signed
+	// identity is required at NATS connect (LAW-SECCLOSE-01).
 	key, err := vault.KeyFromEnv()
 	if err != nil {
 		return err
@@ -74,10 +75,6 @@ func run(log *slog.Logger) error {
 	data := os.Getenv("TGAGENT_DATA")
 	if data == "" {
 		return errors.New("TGAGENT_DATA is required")
-	}
-	master := os.Getenv("SERVICE_HMAC_SECRET")
-	if master == "" {
-		return errors.New("SERVICE_HMAC_SECRET is required (without it every request would be refused)")
 	}
 	idle, err := dur("TGAGENT_IDLE", 10*time.Minute)
 	if err != nil {
@@ -92,7 +89,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
-	conn, err := natsx.Connect(env("NATS_URL", "nats://127.0.0.1:4222"), "tgagentd/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(env("NATS_URL", "nats://127.0.0.1:4222"), "tgagentd/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
@@ -108,7 +105,7 @@ func run(log *slog.Logger) error {
 	var d *daemon.Daemon
 	// The connector asks the daemon for the policy, so tags apply (and their
 	// errors are logged with the daemon's logger).
-	d = daemon.New(daemon.Config{Store: store, Master: master, Logins: mgr, AdminServices: admins, Idle: idle,
+	d = daemon.New(daemon.Config{Store: store, Logins: mgr, AdminServices: admins, Idle: idle,
 		Connector: daemon.GotdConnector(key, func(h home.Home) func() policy.Policy { return d.PolicyFn(h) }), Log: log})
 	defer d.Close()
 

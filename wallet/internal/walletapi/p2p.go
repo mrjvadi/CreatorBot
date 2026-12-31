@@ -35,7 +35,7 @@ func (a *API) P2P(ctx context.Context, req walletv1.P2PRequest) (walletv1.P2PRep
 	if err := req.Validate(); err != nil {
 		return walletv1.P2PReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.FromTelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.FromTelegramID) {
 		return walletv1.P2PReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {
@@ -116,7 +116,7 @@ func (a *API) Statement(ctx context.Context, req walletv1.StatementRequest) (wal
 	if err := req.Validate(); err != nil {
 		return walletv1.StatementReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.TelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.TelegramID) {
 		return walletv1.StatementReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Readers...); err != nil {

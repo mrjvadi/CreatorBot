@@ -5,10 +5,7 @@ package daemon
 
 import (
 	"context"
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"log/slog"
 	"path/filepath"
@@ -17,6 +14,7 @@ import (
 
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 	tgagentv1 "github.com/mrjvadi/platform-contracts/tgagent/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 
 	"github.com/mrjvadi/tgagent/internal/accounts"
 	"github.com/mrjvadi/tgagent/internal/agent"
@@ -44,10 +42,7 @@ type Connector func(ctx context.Context, name string, h home.Home) (*Conn, error
 
 // Config wires a Daemon.
 type Config struct {
-	Store accounts.Store
-	// Master is SERVICE_HMAC_SECRET; callers' service keys derive from it. Empty
-	// means every request is refused.
-	Master    string
+	Store     accounts.Store
 	Connector Connector
 	Logins    *login.Manager
 	// AdminServices may use the admin subjects (default: panel).
@@ -108,21 +103,14 @@ func (discard) Write(p []byte) (int, error) { return len(p), nil }
 
 // ── authorization ──────────────────────────────────────────────────────────
 
-func deriveKey(master, id string) string {
-	m := hmac.New(sha256.New, []byte(master))
-	m.Write([]byte(id))
-	return hex.EncodeToString(m.Sum(nil))
-}
-
 func fail(code errorsv1.Code, reason, msg string) *errorsv1.Error {
 	return errorsv1.New(code, msg).WithReason(reason)
 }
 
-func (d *Daemon) verify(c tgagentv1.Caller) bool {
-	if d.cfg.Master == "" || c.ServiceID == "" {
-		return false
-	}
-	return hmac.Equal([]byte(deriveKey(d.cfg.Master, c.ServiceID)), []byte(c.ServiceKey))
+// verify reports whether the claimed caller is the verified signer of the
+// delivery (signed transport identity, LAW-SECCLOSE-01).
+func (d *Daemon) verify(ctx context.Context, c tgagentv1.Caller) bool {
+	return c.ServiceID != "" && identity.Matches(ctx, c.ServiceID)
 }
 
 func (d *Daemon) isAdminService(id string) bool {
@@ -136,8 +124,8 @@ func (d *Daemon) isAdminService(id string) bool {
 
 // authAdmin checks the key, then that the caller is the panel, then the actor.
 // A wrong key and an unknown service look the same to the caller.
-func (d *Daemon) authAdmin(a tgagentv1.Admin) *errorsv1.Error {
-	if a.Caller.Validate() != nil || !d.verify(a.Caller) {
+func (d *Daemon) authAdmin(ctx context.Context, a tgagentv1.Admin) *errorsv1.Error {
+	if a.Caller.Validate() != nil || !d.verify(ctx, a.Caller) {
 		return fail(errorsv1.CodeUnauthenticated, tgagentv1.ReasonCallerNotAllowed, "caller not allowed")
 	}
 	if !d.isAdminService(a.Caller.ServiceID) {
@@ -354,7 +342,7 @@ func (d *Daemon) policyFn(h home.Home) func() policy.Policy {
 
 func (d *Daemon) call(ctx context.Context, req tgagentv1.CallRequest) (tgagentv1.CallReply, *errorsv1.Error) {
 	var zero tgagentv1.CallReply
-	if req.Caller.Validate() != nil || !d.verify(req.Caller) {
+	if req.Caller.Validate() != nil || !d.verify(ctx, req.Caller) {
 		return zero, fail(errorsv1.CodeUnauthenticated, tgagentv1.ReasonCallerNotAllowed, "caller not allowed")
 	}
 	if req.Validate() != nil {

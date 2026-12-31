@@ -79,7 +79,7 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 		return err
 	}
 	defer st.Close()
-	conn, err := natsx.Connect(cfg.natsURL, "nilopsd", log, natsx.WithEnvAuth(), natsx.WithTimeout(10*time.Second))
+	conn, err := natsx.Connect(cfg.natsURL, "nilopsd", log, natsx.WithEnvAuth(), natsx.WithEnvIdentity(), natsx.WithTimeout(10*time.Second))
 	if err != nil {
 		return err
 	}

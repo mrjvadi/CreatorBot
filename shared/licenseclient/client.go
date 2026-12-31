@@ -7,16 +7,15 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/mrjvadi/creatorbot/shared/protocol"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/protocol"
 )
 
 // Config تنظیمات کلاینت.
 type Config struct {
-	ServiceID  string // فقط برای Issue/Revoke لازم است: "agentmanager" یا "botmanager"
-	ServiceKey string
-	Timeout    time.Duration
+	ServiceID string // فقط برای Issue/Revoke لازم است: "agentmanager" یا "botmanager"
+	Timeout   time.Duration
 }
 
 type Client struct {
@@ -32,12 +31,12 @@ func New(nc *natsclient.Client, cfg Config) *Client {
 }
 
 // Issue یک لایسنس تازه برای یک instance صادر می‌کند. فقط agentmanager/botmanager
-// (که ServiceKey معتبر دارند) اجازه‌ی این کار را دارند.
+// با هویت امضاشده‌ی خودشان اجازه‌ی این کار را دارند.
 func (c *Client) Issue(ctx context.Context, botID int64, instanceID, ownerID, serverID, planID string) (string, error) {
 	var resp protocol.LicenseIssueResponse
 	err := c.nc.Request(ctx, protocol.SubjLicenseIssue, protocol.LicenseIssueRequest{
-		ServiceID:  c.cfg.ServiceID,
-		ServiceKey: c.cfg.ServiceKey,
+		ServiceID: c.cfg.ServiceID,
+
 		BotID:      botID,
 		InstanceID: instanceID,
 		OwnerID:    ownerID,
@@ -53,7 +52,7 @@ func (c *Client) Issue(ctx context.Context, botID int64, instanceID, ownerID, se
 	return resp.Token, nil
 }
 
-// Verify از خودِ bot instance صدا زده می‌شود — نیازی به ServiceKey ندارد
+// Verify از خودِ bot instance صدا زده می‌شود
 // (احراز آن با تطبیق خودِ token در سمت سرور انجام می‌شود).
 func (c *Client) Verify(ctx context.Context, botID int64, token, serverID string) (valid bool, status string, cloneWarning bool, err error) {
 	var resp protocol.LicenseVerifyResponse
@@ -139,10 +138,10 @@ func RunLicenseLoop(ctx context.Context, nc *natsclient.Client, botID int64, tok
 func (c *Client) Revoke(ctx context.Context, botID int64, reason string) error {
 	var resp protocol.LicenseRevokeResponse
 	err := c.nc.Request(ctx, protocol.SubjLicenseRevoke, protocol.LicenseRevokeRequest{
-		ServiceID:  c.cfg.ServiceID,
-		ServiceKey: c.cfg.ServiceKey,
-		BotID:      botID,
-		Reason:     reason,
+		ServiceID: c.cfg.ServiceID,
+
+		BotID:  botID,
+		Reason: reason,
 	}, &resp, c.cfg.Timeout)
 	if err != nil {
 		return fmt.Errorf("license revoke: %w", err)

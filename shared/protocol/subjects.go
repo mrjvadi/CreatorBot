@@ -95,10 +95,9 @@ type DeployCommand struct {
 	// دستور deploy را تأیید کند (همان الگوی source-service/internal/bus.authorize).
 	// اختیاری‌اند تا پیام‌های قدیمی همچنان unmarshal شوند؛ ولی نبودشان در
 	// agentmanager منجر به رد شدن دستور می‌شود.
-	ServiceID  string `json:"service_id,omitempty"`  // هویت سرویس فرستنده (مثلاً "botmanager")
-	ServiceKey string `json:"service_key,omitempty"` // ComputeServiceKey(SERVICE_HMAC_SECRET, ServiceID)
-	IssuedAt   int64  `json:"issued_at,omitempty"`   // unix seconds؛ برای پنجره‌ی تازگی
-	Nonce      string `json:"nonce,omitempty"`       // یکتا به‌ازای هر دستور؛ برای جلوگیری از replay
+	ServiceID string `json:"service_id,omitempty"` // هویت سرویس فرستنده (مثلاً "botmanager")
+	IssuedAt  int64  `json:"issued_at,omitempty"`  // unix seconds؛ برای پنجره‌ی تازگی
+	Nonce     string `json:"nonce,omitempty"`      // یکتا به‌ازای هر دستور؛ برای جلوگیری از replay
 }
 
 // DeploySettings تنظیمات اختیاری امنیتی و محدودیت منابع برای هر container است.
@@ -213,174 +212,9 @@ type ServiceProvisionPayload struct {
 	Error       string `json:"error,omitempty"`
 }
 
-// ══════════════════════════════════════════════════════════════
-// Pay subjects (NATS request/reply) — botpay به‌عنوان responder
-// همه‌ی سرویس‌ها برای موجودی و پرداخت از این‌ها استفاده می‌کنند.
-// هیچ سرویسی مستقیم به DB کیف پول دست نمی‌زند.
-// ══════════════════════════════════════════════════════════════
-
-const (
-	// SubjPayBalance — گرفتن موجودی یک کاربر (request/reply)
-	SubjPayBalance = "pay.balance"
-	// SubjPayAuthorize — تأیید دسترسی یک سرویس به حساب کاربر
-	SubjPayAuthorize = "pay.authorize"
-	// SubjPayDeduct — کسر از حساب (پرداخت)؛ همه سرویس‌ها از این استفاده می‌کنند
-	SubjPayDeduct = "pay.deduct"
-	// SubjPayCredit — افزودن اعتبار (فقط admin/داخلی)
-	SubjPayCredit = "pay.credit"
-	// SubjPayTransfer — انتقال بین دو کاربر
-	SubjPayTransfer = "pay.transfer"
-	// SubjPayCreateInvoice — ساخت invoice واریز TON (برای شارژ کیف پول
-	// از طریق انتقال مستقیم TON با کد comment، نه لینک پرداخت آنلاین)
-	SubjPayCreateInvoice = "pay.invoice.create"
-	// SubjPayInvoiceStatus — استعلامِ وضعیتِ یک فاکتورِ خاص با کُد آن.
-	// botpay باید این را هندل کند: فاکتور را با Code پیدا و وضعیتش را برگرداند.
-	SubjPayInvoiceStatus = "pay.invoice.status"
-	// SubjPayQueue — queue group برای load balancing بین instanceهای botpay
-	SubjPayQueue = "botpay-workers"
-	// SubjWalletUpdated — رویداد تغییر موجودی (botpay → همه سرویس‌ها)
-	// کلاینت‌ها با شنیدن این، کش Redis خود را باطل می‌کنند.
-	SubjWalletUpdated = "wallet.updated"
-)
-
-// InvoiceRequest درخواست ساخت یک invoice واریز TON.
-type InvoiceRequest struct {
-	PayRequest
-	AmountTON float64 `json:"amount_ton"`
-	Ref       string  `json:"ref"` // مثلا plan_id
-}
-
-// InvoiceResponse پاسخ — کاربر باید AmountTON را به MasterAddress با
-// comment = Code بفرستد (نه یک لینک پرداخت آنلاین؛ TON-deposit مبتنی بر
-// تطبیق comment تراکنش است، طبق معماری واقعی botpay).
-type InvoiceResponse struct {
-	Code          string  `json:"code"`           // کد یکتا — کاربر باید این را در comment تراکنش بنویسد
-	MasterAddress string  `json:"master_address"` // آدرس کیف پول پلتفرم
-	AmountTON     float64 `json:"amount_ton"`
-	ExpiresAt     int64   `json:"expires_at"` // unix timestamp
-	Error         string  `json:"error,omitempty"`
-}
-
-// ── وضعیتِ فاکتور (Invoice Status) ────────────────────────────
-// مقادیرِ ممکنِ وضعیتِ یک فاکتور.
-const (
-	InvoiceStatusPending  = "pending"   // هنوز پرداخت/دریافت نشده
-	InvoiceStatusPaid     = "paid"      // کامل دریافت شد
-	InvoiceStatusPartial  = "partial"   // بخشی دریافت شد
-	InvoiceStatusExpired  = "expired"   // منقضی شده
-	InvoiceStatusNotFound = "not_found" // یافت نشد
-)
-
-// InvoiceStatusRequest استعلامِ وضعیتِ یک فاکتور با کُد آن.
-type InvoiceStatusRequest struct {
-	PayRequest
-	Code string `json:"code"`
-}
-
-// InvoiceStatusResponse وضعیتِ فاکتور.
-type InvoiceStatusResponse struct {
-	Status    string  `json:"status"`     // یکی از InvoiceStatus* بالا
-	AmountTON float64 `json:"amount_ton"` // مبلغِ موردِ انتظار
-	PaidTON   float64 `json:"paid_ton"`   // مبلغِ دریافت‌شده تا این لحظه
-	ExpiresAt int64   `json:"expires_at"` // unix
-	Error     string  `json:"error,omitempty"`
-}
-
-// WalletUpdatedEvent رویداد تغییر موجودی یک کاربر.
-type WalletUpdatedEvent struct {
-	TelegramID int64  `json:"telegram_id"`
-	Reason     string `json:"reason"` // deposit | payment | refund | transfer
-}
-
-// PayCompletedSubject رویداد اتمام پرداخت برای یک سرویس خاص.
-// هر سرویس به pay.completed.<service_id> خودش گوش می‌دهد.
-func PayCompletedSubject(serviceID string) string {
-	return "pay.completed." + serviceID
-}
-
-// PayCompletedEvent جزئیات یک پرداخت تکمیل‌شده برای سرویس درخواست‌کننده.
-type PayCompletedEvent struct {
-	ServiceID  string  `json:"service_id"`
-	TelegramID int64   `json:"telegram_id"`
-	AmountTON  float64 `json:"amount_ton"`
-	Reason     string  `json:"reason"`   // مثلا "plan:pro"
-	Ref        string  `json:"ref"`      // شناسه مرجع سرویس
-	Metadata   string  `json:"metadata"` // JSON آزاد
-	TxID       string  `json:"tx_id"`
-	Success    bool    `json:"success"`
-}
-
-// ── Request/Response contracts ────────────────────────────────
-
-// PayRequest پایه‌ی همه‌ی درخواست‌های pay — شامل احراز هویت سرویس.
-type PayRequest struct {
-	ServiceID  string `json:"service_id"`  // مثلا "botmanager", "uploader"
-	ServiceKey string `json:"service_key"` // کلید احراز هویت سرویس
-	TelegramID int64  `json:"telegram_id"` // کاربر هدف
-}
-
-// BalanceRequest درخواست موجودی.
-type BalanceRequest struct {
-	PayRequest
-}
-
-// BalanceResponse پاسخ موجودی (واحدها TON، نه nano).
-type BalanceResponse struct {
-	TelegramID int64   `json:"telegram_id"`
-	TONBalance float64 `json:"ton_balance"`
-	Credit     float64 `json:"credit"`
-	Total      float64 `json:"total"`
-	Frozen     float64 `json:"frozen"`
-	TONAddress string  `json:"ton_address"`
-	Error      string  `json:"error,omitempty"`
-}
-
-// AuthorizeRequest درخواست تأیید دسترسی سرویس به حساب کاربر.
-type AuthorizeRequest struct {
-	PayRequest
-}
-
-// AuthorizeResponse نتیجه‌ی تأیید.
-type AuthorizeResponse struct {
-	Authorized bool   `json:"authorized"`
-	Error      string `json:"error,omitempty"`
-}
-
-// DeductRequest درخواست کسر (پرداخت).
-type DeductRequest struct {
-	PayRequest
-	AmountTON      float64 `json:"amount_ton"`
-	Reason         string  `json:"reason"`          // مثلا "plan:starter", "vpn:monthly"
-	Ref            string  `json:"ref"`             // شناسه مرجع در سرویس درخواست‌کننده
-	Metadata       string  `json:"metadata"`        // JSON آزاد برای شفافیت
-	IdempotencyKey string  `json:"idempotency_key"` // جلوگیری از کسر دوباره
-}
-
-// DeductResponse نتیجه‌ی کسر.
-// ErrorCode کدهای خطای عددی pay — برای تشخیص قابل‌اعتماد نوع خطا، نه
-// string matching روی پیام (که با تغییر فرمت پیام شکننده می‌شود).
-type ErrorCode int
-
-const (
-	ErrCodeNone                ErrorCode = 0
-	ErrCodeUnauthorized        ErrorCode = 1
-	ErrCodeInsufficientBalance ErrorCode = 2
-	ErrCodeInternal            ErrorCode = 3
-)
-
-type DeductResponse struct {
-	Success    bool      `json:"success"`
-	NewBalance float64   `json:"new_balance"`
-	TxID       string    `json:"tx_id,omitempty"`
-	Error      string    `json:"error,omitempty"`
-	Code       ErrorCode `json:"code,omitempty"`
-}
-
-// ══════════════════════════════════════════════════════════════
-// Member subjects (NATS request/reply) — member-bot به‌عنوان
-// زیرساخت متمرکز چک عضویت. bot های فرعی به‌جای ادمین‌شدن در هر
-// کانال، از این مسیر می‌پرسند «کاربر X عضو کانال Y هست؟».
-// ══════════════════════════════════════════════════════════════
+// The legacy pay.* subjects and types are removed (LAW-SECCLOSE-05). Money
+// moves only on svc.v1.wallet.* with integer minor units; see
+// shared/natspayclient.
 
 const (
 	// SubjMemberCheck — درخواست چک عضویت (request/reply)
@@ -472,11 +306,8 @@ type BotStatusResponse struct {
 // معتبر پردازش می‌کند و اجاره‌ی همان instance روی بیش از یک سرور فیزیکی
 // (کپی/کلون) را تشخیص می‌دهد.
 //
-// نکته‌ی طراحی: درست مثل pay.*، هر درخواست یک ServiceID/ServiceKey با خودش
-// حمل می‌کند تا فقط سرویس‌های مرکزی مورد اعتماد (agentmanager, botmanager)
-// بتوانند لایسنس صادر/باطل کنند — نه هر کلاینت NATS. license.verify از
-// خودِ bot instance می‌آید و با instance_id+server_id خودش احراز می‌شود، نه
-// با ServiceKey (چون container مشتری هرگز راز مادر را نمی‌بیند).
+// احراز هویت با هویت امضاشده‌ی هر سرویس روی transport است (LAW-SECCLOSE-01)؛
+// ادعای service_id باید با امضاکننده‌ی تأییدشده یکی باشد.
 // ══════════════════════════════════════════════════════════════
 
 const (
@@ -504,8 +335,7 @@ const (
 
 // LicenseIssueRequest — درخواست صدور لایسنس برای یک instance تازه.
 type LicenseIssueRequest struct {
-	ServiceID  string `json:"service_id"`  // "agentmanager" یا "botmanager"
-	ServiceKey string `json:"service_key"` // HMAC(SERVICE_HMAC_SECRET, service_id)
+	ServiceID  string `json:"service_id"` // "agentmanager" یا "botmanager"
 	BotID      int64  `json:"bot_id"`
 	InstanceID string `json:"instance_id"` // "bot_<BotID>"
 	OwnerID    string `json:"owner_id"`    // uuid کاربر مالک
@@ -538,10 +368,9 @@ type LicenseVerifyResponse struct {
 
 // LicenseRevokeRequest — ابطال دستی (فقط سرویس‌های مرکزی).
 type LicenseRevokeRequest struct {
-	ServiceID  string `json:"service_id"`
-	ServiceKey string `json:"service_key"`
-	BotID      int64  `json:"bot_id"`
-	Reason     string `json:"reason"`
+	ServiceID string `json:"service_id"`
+	BotID     int64  `json:"bot_id"`
+	Reason    string `json:"reason"`
 }
 
 // LicenseRevokeResponse — پاسخ ابطال.

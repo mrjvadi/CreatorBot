@@ -1,48 +1,60 @@
-// Package natspayclient کلاینت مشترک همه‌ی سرویس‌ها برای ارتباط با botpay است.
-// به‌جای HTTP از NATS request/reply استفاده می‌کند و موجودی را در Redis کش می‌کند.
+// Package natspayclient is the legacy managers' wallet client. It speaks
+// only svc.v1.wallet.* (LAW-SECCLOSE-05): the legacy pay.* subjects, their
+// float amounts on the bus and their events are removed. Amounts cross the
+// bus as integer nano-TON; the float64 in this package's own API is converted
+// exactly or refused, never rounded.
 //
-// الگوی خواندن موجودی:
-//  1. اول از Redis می‌خواند (سریع)
-//  2. اگر نبود → NATS request به botpay → نتیجه را در Redis می‌گذارد
-//
-// موجودی فقط زمانی در Redis تغییر می‌کند که botpay یک پرداخت/واریز را تأیید کند.
+// Authentication is the signed per-service identity on the transport
+// (LAW-SECCLOSE-01): the connection signs with this service's own key and
+// verifies replies against the public registry. No shared secret.
 package natspayclient
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
+	"strconv"
+	"strings"
 	"time"
 
-	"github.com/mrjvadi/creatorbot/shared/protocol"
+	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
+	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
+	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
+
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
 )
 
-// ErrInsufficientBalance خطای موجودی ناکافی.
-var ErrInsufficientBalance = fmt.Errorf("insufficient balance")
+// ErrInsufficientBalance is returned when the wallet refuses for funds.
+var ErrInsufficientBalance = errors.New("insufficient balance")
 
-// IsInsufficientBalance بررسی نوع خطا.
+// ErrUnsupported is returned for the invoice calls: the legacy invoice
+// subjects were never served, and charging happens through the wallet bot.
+var ErrUnsupported = errors.New("pay: invoices are not served here; charge through the wallet bot")
+
+// IsInsufficientBalance reports whether err is a funds refusal.
 func IsInsufficientBalance(err error) bool {
-	return err == ErrInsufficientBalance
+	return errors.Is(err, ErrInsufficientBalance)
 }
 
-// Config تنظیمات کلاینت.
+// Config is the client's identity and timing. ServiceID must be the identity
+// this process signs as; the wallet checks it against the verified signer.
 type Config struct {
-	ServiceID  string // مثلا "botmanager"
-	ServiceKey string // کلید احراز هویت این سرویس
-	Timeout    time.Duration
-	CacheTTL   time.Duration // مدت کش موجودی در Redis (پیش‌فرض 30s)
+	ServiceID string
+	Timeout   time.Duration
+	CacheTTL  time.Duration
 }
 
-// Client کلاینت NATS برای pay.
+// Client talks to the wallet over the signed bus.
 type Client struct {
 	nc    *natsclient.Client
-	cache ports.Cache // اختیاری — اگر nil باشد، همیشه از NATS می‌خواند
+	cache ports.Cache
 	cfg   Config
 }
 
-// BalanceResp سازگار با payclient قدیمی.
+// BalanceResp is the managers' balance shape, in TON.
 type BalanceResp struct {
 	TelegramID int64   `json:"telegram_id"`
 	TONBalance float64 `json:"ton_balance"`
@@ -62,19 +74,53 @@ func New(nc *natsclient.Client, cache ports.Cache, cfg Config) *Client {
 	return &Client{nc: nc, cache: cache, cfg: cfg}
 }
 
-func (c *Client) base(tgID int64) protocol.PayRequest {
-	return protocol.PayRequest{
-		ServiceID:  c.cfg.ServiceID,
-		ServiceKey: c.cfg.ServiceKey,
-		TelegramID: tgID,
+// ask sends one wallet request and unwraps the error envelope: a refused
+// charge is an error here, never a zero reply mistaken for success.
+func ask[Req, Res any](c *Client, ctx context.Context, subject string, req Req) (Res, error) {
+	var reply errorsv1.Reply[Res]
+	var zero Res
+	if err := c.nc.Request(ctx, subject, req, &reply, c.cfg.Timeout); err != nil {
+		return zero, err
 	}
+	if reply.Error != nil {
+		return zero, reply.Error
+	}
+	if reply.Result == nil {
+		return zero, fmt.Errorf("pay: empty reply from %s", subject)
+	}
+	return *reply.Result, nil
+}
+
+func (c *Client) caller() walletv1.Caller {
+	return walletv1.Caller{ServiceID: c.cfg.ServiceID}
+}
+
+func userParty(tgID int64) walletv1.Party {
+	return walletv1.Party{Kind: walletv1.PartyUser, ID: strconv.FormatInt(tgID, 10)}
 }
 
 func cacheKey(tgID int64) string { return fmt.Sprintf("wallet:%d", tgID) }
 
-// Balance موجودی کاربر را برمی‌گرداند. اول Redis، بعد NATS.
+// nano converts a TON float to integer nano-TON exactly or refuses: a value
+// that cannot be written with at most 9 decimals is an error, not a rounding.
+func nano(amountTON float64) (moneyv1.Positive, error) {
+	if math.IsNaN(amountTON) || math.IsInf(amountTON, 0) || amountTON <= 0 {
+		return moneyv1.Positive{}, fmt.Errorf("pay: amount %v is not a positive TON value", amountTON)
+	}
+	s := strconv.FormatFloat(amountTON, 'f', -1, 64)
+	p, err := moneyv1.ParsePositive(moneyv1.NewRegistry(), moneyv1.AssetTON, s)
+	if err != nil {
+		return moneyv1.Positive{}, fmt.Errorf("pay: amount %s TON is not exact in nano-TON: %w", s, err)
+	}
+	return p, nil
+}
+
+func ton(minor int64) float64 { return float64(minor) / 1e9 }
+
+// Balance reads svc.v1.wallet.balance, with the short Redis cache in front.
+// The cache is invalidated by every write this client makes and expires on
+// its own; there is no wallet.updated event any more.
 func (c *Client) Balance(ctx context.Context, telegramID int64) (*BalanceResp, error) {
-	// ① تلاش از Redis
 	if c.cache != nil {
 		if raw, err := c.cache.Get(ctx, cacheKey(telegramID)); err == nil && raw != "" {
 			var b BalanceResp
@@ -83,29 +129,21 @@ func (c *Client) Balance(ctx context.Context, telegramID int64) (*BalanceResp, e
 			}
 		}
 	}
-
-	// ② از botpay با NATS request
-	var resp protocol.BalanceResponse
-	err := c.nc.Request(ctx, protocol.SubjPayBalance, protocol.BalanceRequest{
-		PayRequest: c.base(telegramID),
-	}, &resp, c.cfg.Timeout)
+	reply, err := ask[walletv1.BalanceRequest, walletv1.BalanceReply](c, ctx, walletv1.SubjBalance, walletv1.BalanceRequest{
+		Caller: c.caller(), Party: userParty(telegramID),
+	})
 	if err != nil {
 		return nil, err
 	}
-	if resp.Error != "" {
-		return nil, fmt.Errorf("pay: %s", resp.Error)
+	b := &BalanceResp{TelegramID: telegramID, Total: ton(reply.Spendable.Minor())}
+	for _, a := range reply.PerAsset {
+		switch a.Asset() {
+		case moneyv1.AssetTON:
+			b.TONBalance = ton(a.Minor())
+		default:
+			b.Credit += ton(a.Minor())
+		}
 	}
-
-	b := &BalanceResp{
-		TelegramID: resp.TelegramID,
-		TONBalance: resp.TONBalance,
-		Credit:     resp.Credit,
-		Total:      resp.Total,
-		Frozen:     resp.Frozen,
-		TONAddress: resp.TONAddress,
-	}
-
-	// ③ نوشتن در Redis برای دفعات بعد
 	if c.cache != nil {
 		if data, e := json.Marshal(b); e == nil {
 			_ = c.cache.Set(ctx, cacheKey(telegramID), string(data), c.cfg.CacheTTL)
@@ -114,25 +152,17 @@ func (c *Client) Balance(ctx context.Context, telegramID int64) (*BalanceResp, e
 	return b, nil
 }
 
-// Authorize بررسی می‌کند این سرویس مجاز به دسترسی حساب کاربر است.
-// قبل از اولین دسترسی یا اولین پرداخت صدا زده می‌شود.
+// Authorize reports whether this service may read the user's balance. There
+// is no separate authorize subject any more; the balance read is the check.
 func (c *Client) Authorize(ctx context.Context, telegramID int64) (bool, error) {
-	var resp protocol.AuthorizeResponse
-	err := c.nc.Request(ctx, protocol.SubjPayAuthorize, protocol.AuthorizeRequest{
-		PayRequest: c.base(telegramID),
-	}, &resp, c.cfg.Timeout)
+	_, err := c.Balance(ctx, telegramID)
 	if err != nil {
 		return false, err
 	}
-	if resp.Error != "" {
-		return false, fmt.Errorf("pay: %s", resp.Error)
-	}
-	return resp.Authorized, nil
+	return true, nil
 }
 
-// Invoice یک درخواست واریز TON — کاربر باید AmountTON را به MasterAddress
-// با comment = Code بفرستد (نه یک لینک پرداخت آنلاین؛ این یک واریز مستقیم
-// TON با تطبیق comment تراکنش است).
+// Invoice is kept for the managers' call sites; see CreateInvoice.
 type Invoice struct {
 	Code          string
 	MasterAddress string
@@ -140,121 +170,77 @@ type Invoice struct {
 	ExpiresAt     int64
 }
 
-// CreateInvoice یک invoice واریز TON می‌سازد — برای شارژ کیف پول وقتی
-// موجودی کافی نیست.
+// CreateInvoice refuses explicitly: the legacy invoice subject was defined
+// but never served, so this call never worked; charging is the wallet bot's.
 func (c *Client) CreateInvoice(ctx context.Context, telegramID int64, amountTON float64, ref string) (*Invoice, error) {
-	var resp protocol.InvoiceResponse
-	err := c.nc.Request(ctx, protocol.SubjPayCreateInvoice, protocol.InvoiceRequest{
-		PayRequest: c.base(telegramID),
-		AmountTON:  amountTON,
-		Ref:        ref,
-	}, &resp, c.cfg.Timeout)
-	if err != nil {
-		return nil, err
-	}
-	if resp.Error != "" {
-		return nil, fmt.Errorf("pay: %s", resp.Error)
-	}
-	return &Invoice{
-		Code:          resp.Code,
-		MasterAddress: resp.MasterAddress,
-		AmountTON:     resp.AmountTON,
-		ExpiresAt:     resp.ExpiresAt,
-	}, nil
+	return nil, ErrUnsupported
 }
 
-// InvoiceStatusResult وضعیتِ یک فاکتورِ خاص.
+// InvoiceStatusResult is kept for the managers' call sites.
 type InvoiceStatusResult struct {
-	Status    string // protocol.InvoiceStatus* (pending|paid|partial|expired|not_found)
+	Status    string
 	AmountTON float64
 	PaidTON   float64
 	ExpiresAt int64
 }
 
-// InvoiceStatus وضعیتِ یک فاکتور را با کُد آن از botpay می‌گیرد.
+// InvoiceStatus refuses explicitly, like CreateInvoice.
 func (c *Client) InvoiceStatus(ctx context.Context, telegramID int64, code string) (*InvoiceStatusResult, error) {
-	var resp protocol.InvoiceStatusResponse
-	err := c.nc.Request(ctx, protocol.SubjPayInvoiceStatus, protocol.InvoiceStatusRequest{
-		PayRequest: c.base(telegramID),
-		Code:       code,
-	}, &resp, c.cfg.Timeout)
-	if err != nil {
-		return nil, err
-	}
-	if resp.Error != "" {
-		return nil, fmt.Errorf("pay: %s", resp.Error)
-	}
-	return &InvoiceStatusResult{
-		Status:    resp.Status,
-		AmountTON: resp.AmountTON,
-		PaidTON:   resp.PaidTON,
-		ExpiresAt: resp.ExpiresAt,
-	}, nil
+	return nil, ErrUnsupported
 }
 
-// Deduct کسر از حساب (پرداخت). idempotencyKey از کسر دوباره جلوگیری می‌کند.
+// Deduct charges the user through svc.v1.wallet.pay to platform revenue.
 func (c *Client) Deduct(ctx context.Context, telegramID int64, amountTON float64, reason, idempotencyKey string) (float64, error) {
 	return c.DeductWithMeta(ctx, telegramID, amountTON, reason, idempotencyKey, "", "")
 }
 
-// DeductWithMeta نسخه‌ی کامل کسر با ref و metadata شفاف.
+// DeductWithMeta is Deduct with a reference folded into the reason label.
 func (c *Client) DeductWithMeta(ctx context.Context, telegramID int64, amountTON float64, reason, idempotencyKey, ref, metadata string) (float64, error) {
-	var resp protocol.DeductResponse
-	err := c.nc.Request(ctx, protocol.SubjPayDeduct, protocol.DeductRequest{
-		PayRequest:     c.base(telegramID),
-		AmountTON:      amountTON,
-		Reason:         reason,
-		Ref:            ref,
-		Metadata:       metadata,
-		IdempotencyKey: idempotencyKey,
-	}, &resp, c.cfg.Timeout)
+	price, err := nano(amountTON)
 	if err != nil {
 		return 0, err
 	}
-	if resp.Error != "" {
-		if resp.Code == protocol.ErrCodeInsufficientBalance {
-			return 0, ErrInsufficientBalance
-		}
-		return 0, fmt.Errorf("pay: %s", resp.Error)
+	if idempotencyKey == "" {
+		return 0, fmt.Errorf("pay: an idempotency key is required")
 	}
-
-	// موجودی تغییر کرد → کش را باطل کن (botpay منبع حقیقت است)
+	label := reason
+	if ref != "" && ref != reason {
+		label = reason + ":" + ref
+	}
+	_, err = ask[walletv1.PayRequest, walletv1.PayReply](c, ctx, walletv1.SubjPay, walletv1.PayRequest{
+		Caller:         c.caller(),
+		IdempotencyKey: idempotencyKey,
+		Payer:          userParty(telegramID),
+		Payee:          walletv1.Party{Kind: walletv1.PartySystem, ID: "revenue"},
+		Price:          price,
+		Reason:         label,
+	})
+	if err != nil {
+		return 0, classify(err)
+	}
 	if c.cache != nil {
 		_ = c.cache.Del(ctx, cacheKey(telegramID))
 	}
-	return resp.NewBalance, nil
-}
-
-// ── سازگاری با payclient قدیمی ─────────────────────────────────
-
-// SubscribePayCompleted به رویداد اتمام پرداخت برای این سرویس گوش می‌دهد.
-// هر سرویس (مثلا یک instance اپلودر) با این می‌فهمد پرداخت کاربرش تمام شد.
-func (c *Client) SubscribePayCompleted(handler func(protocol.PayCompletedEvent)) error {
-	subject := protocol.PayCompletedSubject(c.cfg.ServiceID)
-	return c.nc.Subscribe(subject, func(data []byte) {
-		var ev protocol.PayCompletedEvent
-		if json.Unmarshal(data, &ev) == nil {
-			handler(ev)
-		}
-	})
-}
-
-// SubscribeWalletUpdates به رویداد wallet.updated گوش می‌دهد و با هر تغییر
-// موجودی، کش Redis آن کاربر را باطل می‌کند. سرویس‌ها باید این را در startup
-// صدا بزنند تا موجودی نمایش‌داده‌شده همیشه تازه باشد.
-func (c *Client) SubscribeWalletUpdates() error {
-	if c.cache == nil {
-		return nil // بدون کش، نیازی به invalidation نیست
+	b, err := c.Balance(ctx, telegramID)
+	if err != nil {
+		return 0, nil // charged; the balance read is best-effort for display
 	}
-	return c.nc.Subscribe(protocol.SubjWalletUpdated, func(data []byte) {
-		var ev protocol.WalletUpdatedEvent
-		if json.Unmarshal(data, &ev) != nil {
-			return
-		}
-		_ = c.cache.Del(context.Background(), cacheKey(ev.TelegramID))
-	})
+	return b.Total, nil
 }
 
+func classify(err error) error {
+	if err != nil && (strings.Contains(err.Error(), "insufficient") || strings.Contains(err.Error(), "failed_precondition")) {
+		return ErrInsufficientBalance
+	}
+	return err
+}
+
+// SubscribeWalletUpdates is gone with the legacy event: the balance cache
+// expires by TTL and is invalidated by this client's own writes. It remains
+// as a no-op so startup wiring does not silently subscribe to a dead subject.
+func (c *Client) SubscribeWalletUpdates() error { return nil }
+
+// DeductForService charges a plan purchase, idempotent per attempt.
 func (c *Client) DeductForService(ctx context.Context, telegramID int64, amountTON float64, planID, attemptID string) (string, error) {
 	if attemptID == "" {
 		return "", fmt.Errorf("pay: attempt_id is required")
@@ -268,22 +254,26 @@ func (c *Client) DeductForService(ctx context.Context, telegramID int64, amountT
 	return reason, nil
 }
 
-// Credit افزودن اعتبار به کیف پول کاربر (پرداخت پلتفرم به کاربر، نه کسر).
-// برای موارد مثل پاداش owner ربات رایگان یا استرداد. metadata شفاف برای ردیابی.
+// Credit pays the user from platform revenue through svc.v1.wallet.transfer,
+// idempotent on the reference.
 func (c *Client) Credit(ctx context.Context, telegramID int64, amountTON float64, ref, metadata string) error {
-	var resp protocol.DeductResponse
-	err := c.nc.Request(ctx, protocol.SubjPayCredit, protocol.DeductRequest{
-		PayRequest: c.base(telegramID),
-		AmountTON:  amountTON,
-		Reason:     ref,
-		Ref:        ref,
-		Metadata:   metadata,
-	}, &resp, c.cfg.Timeout)
+	amount, err := nano(amountTON)
 	if err != nil {
 		return err
 	}
-	if resp.Error != "" {
-		return fmt.Errorf("pay: %s", resp.Error)
+	if ref == "" {
+		return fmt.Errorf("pay: a reference is required to credit")
+	}
+	_, err = ask[walletv1.TransferRequest, walletv1.PayReply](c, ctx, walletv1.SubjTransfer, walletv1.TransferRequest{
+		Caller:         c.caller(),
+		IdempotencyKey: "credit:" + ref,
+		From:           walletv1.Party{Kind: walletv1.PartySystem, ID: "revenue"},
+		To:             userParty(telegramID),
+		Amount:         amount,
+		Reason:         ref,
+	})
+	if err != nil {
+		return err
 	}
 	if c.cache != nil {
 		_ = c.cache.Del(ctx, cacheKey(telegramID))
@@ -291,7 +281,7 @@ func (c *Client) Credit(ctx context.Context, telegramID int64, amountTON float64
 	return nil
 }
 
-// RefundService استرداد در صورت شکست provisioning (کسر منفی = افزودن).
+// RefundService credits the user back after a failed provisioning.
 func (c *Client) RefundService(ctx context.Context, telegramID int64, amountTON float64, ref string) error {
 	return c.Credit(ctx, telegramID, amountTON, "refund:"+ref, "")
 }

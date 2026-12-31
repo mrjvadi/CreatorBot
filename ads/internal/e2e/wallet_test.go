@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"log/slog"
@@ -38,6 +39,7 @@ import (
 	memberv1 "github.com/mrjvadi/platform-contracts/member/v1"
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 	sponsorv1 "github.com/mrjvadi/platform-contracts/sponsor/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 
 	"github.com/mrjvadi/ads/internal/auth"
@@ -46,7 +48,38 @@ import (
 	"github.com/mrjvadi/ads/internal/store"
 )
 
-const secret = "e2e-master-secret-not-a-real-one"
+// Fake per-service identities for the e2e (LAW-SECCLOSE-01).
+var e2eKeys, e2eSeeds = func() (map[string]*identity.Signer, map[string][]byte) {
+	out := map[string]*identity.Signer{}
+	seeds := map[string][]byte{}
+	for _, id := range []string{"wallet", "creator", "ads", "panel"} {
+		sg, seed, _, err := identity.Generate(id)
+		if err != nil {
+			panic(err)
+		}
+		out[id], seeds[id] = sg, seed
+	}
+	return out, seeds
+}()
+
+func e2eRegistry() string {
+	raw := ""
+	for id, sg := range e2eKeys {
+		if raw != "" {
+			raw += ","
+		}
+		raw += id + "=" + base64.StdEncoding.EncodeToString(sg.Public())
+	}
+	return raw
+}
+
+func e2eIdentityEnv(id string) []string {
+	return []string{
+		"SERVICE_IDENTITY_ID=" + id,
+		"SERVICE_SIGNING_KEY=" + base64.StdEncoding.EncodeToString(e2eSeeds[id]),
+		"SERVICE_PUBLIC_KEYS=" + e2eRegistry(),
+	}
+}
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
@@ -118,6 +151,30 @@ func db(t *testing.T, admin, name string, dirs ...string) string {
 	return dsn
 }
 
+// runtimeDSN creates the service's runtime login (LAW-SECCLOSE-04) and
+// returns a DSN for it; the owner DSN is refused by the store.
+func runtimeDSN(t *testing.T, ownerDSN, role, login string) string {
+	t.Helper()
+	ctx := context.Background()
+	c, err := pgx.Connect(ctx, ownerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	for _, stmt := range []string{
+		"drop role if exists " + login,
+		"create role " + login + " login password 'fake-e2e' nosuperuser nobypassrls",
+		"grant " + role + " to " + login,
+	} {
+		if _, err := c.Exec(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	u, _ := url.Parse(ownerDSN)
+	u.User = url.UserPassword(login, "fake-e2e")
+	return u.String()
+}
+
 func start(t *testing.T, name string, env []string, bin string, args ...string) {
 	t.Helper()
 	cmd := exec.Command(bin, args...)
@@ -138,7 +195,7 @@ func start(t *testing.T, name string, env []string, bin string, args ...string) 
 			<-done
 		}
 		if t.Failed() {
-			// Process output never carries the secret (walletd does not log it).
+			// Process output never carries key material (walletd does not log it).
 			t.Logf("%s output:\n%s", name, strings.TrimSpace(out.String()))
 		}
 	})
@@ -162,8 +219,8 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 	tmp := t.TempDir()
 
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano()%1_000_000_000)
-	walletDSN := db(t, admin, "wallet_e2e_"+suffix, "../../../wallet/migrations")
-	adsDSN := db(t, admin, "ads_e2e_"+suffix, "../../migrations")
+	walletDSN := runtimeDSN(t, db(t, admin, "wallet_e2e_"+suffix, "../../../wallet/migrations"), "wallet_app", "wallet_e2e_login_"+suffix)
+	adsDSN := runtimeDSN(t, db(t, admin, "ads_e2e_"+suffix, "../../migrations"), "ads_app", "ads_e2e_login_"+suffix)
 
 	natsPort := freePort(t)
 	start(t, "nats-server", nil, natsBin, "-a", "127.0.0.1", "-p", fmt.Sprint(natsPort))
@@ -177,15 +234,19 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 		t.Fatalf("building walletd: %v\n%s", err, out)
 	}
 	healthPort := freePort(t)
-	start(t, "walletd", []string{
-		"POSTGRES_DSN=" + walletDSN, "NATS_URL=" + natsURL, "SERVICE_HMAC_SECRET=" + secret,
+	start(t, "walletd", append([]string{
+		"POSTGRES_DSN=" + walletDSN, "NATS_URL=" + natsURL,
 		fmt.Sprintf("HEALTH_ADDR=127.0.0.1:%d", healthPort),
-	}, walletd)
+	}, e2eIdentityEnv("wallet")...), walletd)
 	waitTCP(t, healthPort)
 
 	log := quiet()
+	reg, err := identity.ParseRegistry(e2eRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
 	connect := func(name string) *natsx.Conn {
-		c, err := natsx.Connect(natsURL, name, log)
+		c, err := natsx.Connect(natsURL, name, log, natsx.WithIdentity(e2eKeys[name], reg))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -194,11 +255,11 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 	}
 	// Two roles, as in production: creator tops users up out of the treasury;
 	// ads does everything else.
-	creatorW, err := clients.New(connect("creator"), "creator", auth.ComputeServiceKey(secret, "creator"))
+	creatorW, err := clients.New(connect("creator"), "creator")
 	if err != nil {
 		t.Fatal(err)
 	}
-	adsW, err := clients.New(connect("ads"), "ads", auth.ComputeServiceKey(secret, "ads"))
+	adsW, err := clients.New(connect("ads"), "ads")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,13 +308,13 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	_ = pub
 	now := time.Date(2026, 9, 22, 8, 0, 0, 0, time.UTC)
-	svc, err := service.New(st, creatorFake{}, adsW, nil, auth.New(secret, "panel"), func() time.Time { return now },
+	svc, err := service.New(st, creatorFake{}, adsW, nil, auth.New("panel"), func() time.Time { return now },
 		service.Config{Key: priv, AdsAccount: "system:ads", Revenue: "system:revenue"}, log)
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc.SetStanding(coveredEverywhere{})
-	hub := adsv1.Caller{ServiceID: "panel", ServiceKey: auth.ComputeServiceKey(secret, "panel")}
+	hub := adsv1.Caller{ServiceID: "panel"}
 
 	c, err := svc.CreateCampaign(ctx, adsv1.CreateCampaign{Caller: hub, User: adv, ChatID: -300, Title: "Ad", JoinURL: "https://t.me/+ad",
 		PricePer100: adsv1.Money{Asset: asset, Minor: 100000}, Key: "form"})
@@ -299,7 +360,7 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 	}
 	for u := int64(1); u <= 2; u++ {
 		if err := svc.JoinIntent(ctx, sponsorv1.JoinIntent{Instance: "inst_paid", CampaignID: c.ID, ChatID: -300,
-			UserID: u, Nonce: fmt.Sprintf("e2e-nonce-%d", u), ClickedAt: now}); err != nil {
+			UserID: u, Nonce: fmt.Sprintf("e2e-nonce-0123456789abcdef-%d", u), ClickedAt: now}); err != nil {
 			t.Fatal(err)
 		}
 		if d := decide(u); d.Action != memberv1.JoinApprove {

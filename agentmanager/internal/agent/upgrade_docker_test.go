@@ -183,7 +183,7 @@ func newDockerRig(t *testing.T) *dockerRig {
 		UpgradeRollbackWait: 15 * time.Second, JobRetention: 3 * time.Second,
 	}
 	a, err := New(cfg, Deps{
-		Runtime: rt, Auth: auth.New(secret, "creator"),
+		Runtime: rt, Auth: auth.New("creator"),
 		Prober:       containerIPProber{client: &http.Client{Timeout: 2 * time.Second}},
 		MemAvailable: func() (int64, error) { return 4096, nil },
 	})

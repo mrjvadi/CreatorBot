@@ -11,7 +11,7 @@
 
 ## ارتباطات
 - NATS: publish `campaign.revenue.generated` (مصرف‌کننده: `community-service`)، `earning.created`؛ subscribe `membership.joined`, `fraud.detected`, `freebot.created`؛ responder `ads.confirm_channel_admin`.
-- یکی از سه سرویس مرکزی مورد اعتماد `botpay` (`service_id="ads-bot"`، کلید از `SERVICE_HMAC_SECRET`).
+- یکی از سه سرویس مرکزی مورد اعتماد `botpay` (`service_id="ads-bot"`، کلید از `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`).
 - PostgreSQL: `LockRentalCampaign`, `FreeBotSlot`, `RentalJoinReward`, `FreeBotOwnerReward` (idempotency با `uniqueIndex` واقعی روی DB، نه فقط منطق اپلیکیشن).
 
 ## ایرادها و نکات

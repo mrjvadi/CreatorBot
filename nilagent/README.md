@@ -177,7 +177,7 @@ docker compose run --rm -e NILOPS_MIGRATE_DSN="postgres://postgres:$PG_PASSWORD@
    کلید مشتق‌شده است و خود راز اصلی به nilopsd داده نمی‌شود:
 
 ```sh
-K="$(grep '^SERVICE_HMAC_SECRET=' .env | cut -d= -f2-)" python3 -c 'import hmac,hashlib,os;print(hmac.new(os.environ["K"].encode(),b"nilops",hashlib.sha256).hexdigest())'
+K="$(grep '^SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)=' .env | cut -d= -f2-)" python3 -c 'import hmac,hashlib,os;print(hmac.new(os.environ["K"].encode(),b"nilops",hashlib.sha256).hexdigest())'
 ```
 
 5. `deploy/compose.nilops.yml` را کنار بقیه بگذارید و بعد از `compose.monitor.yml` و

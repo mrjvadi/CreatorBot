@@ -15,16 +15,15 @@ import (
 	"github.com/mrjvadi/creatorbot/shared/licenseclient"
 	"github.com/mrjvadi/creatorbot/shared/models"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared/store"
-	"github.com/mrjvadi/creatorbot/shared/ton"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/adapters/postgres"
 	sharedredis "github.com/mrjvadi/creatorbot/shared/pkg/adapters/redis"
-	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/pkg/botprofile"
 	"github.com/mrjvadi/creatorbot/shared/pkg/config"
 	"github.com/mrjvadi/creatorbot/shared/pkg/logger"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/store"
+	"github.com/mrjvadi/creatorbot/shared/ton"
 )
 
 type Config struct {
@@ -51,11 +50,6 @@ type Config struct {
 	BotpayURL   string `mapstructure:"BOTPAY_URL"`
 	BotpayKey   string `mapstructure:"BOTPAY_API_KEY"`
 	BotpaySvcID string `mapstructure:"BOTPAY_SERVICE_ID"`
-
-	// ServiceHMACSecret همان راز مادری است که botpay هم دارد — این سرویس
-	// کلید pay.* خودش را از آن مشتق می‌کند (auth.ComputeServiceKey)، به‌جای
-	// یک کلید ثابت جداگانه که باید دستی هماهنگ نگه داشته شود.
-	ServiceHMACSecret string `mapstructure:"SERVICE_HMAC_SECRET"`
 }
 
 func main() {
@@ -99,11 +93,8 @@ func main() {
 		log.Info("NATS not configured — docker commands disabled")
 	}
 
-	// ── Docker Manager (از طریق NATS) ────────────────────────
-	// امضاشده: هر دستور deploy با HMAC امضا می‌شود تا agentmanager اصالتش را
-	// تأیید کند. اگر SERVICE_HMAC_SECRET خالی باشد، دستورها بدون امضا می‌روند و
-	// agentmanagerِ به‌روز آن‌ها را رد می‌کند (هشدارِ همان بلوکِ HMAC پایین‌تر).
-	dockerManager := sharedocker.NewSignedManager(nc, "botmanager", cfg.ServiceHMACSecret)
+	// ── Docker Manager (از طریق NATS، با هویت امضاشده‌ی botmanager) ──
+	dockerManager := sharedocker.NewManager(nc, "botmanager")
 
 	// ── Telegram Bot ──────────────────────────────────────────
 	settings := tele.Settings{
@@ -135,20 +126,15 @@ func main() {
 	var payClient *natspayclient.Client
 	var licenseClient *licenseclient.Client
 	if nc != nil {
-		if cfg.ServiceHMACSecret == "" {
-			log.Error("SERVICE_HMAC_SECRET not set — botpay/license-service will reject all requests from botmanager")
-		}
 		payClient = natspayclient.New(nc, cache, natspayclient.Config{
-			ServiceID:  "botmanager",
-			ServiceKey: auth.ComputeServiceKey(cfg.ServiceHMACSecret, "botmanager"),
+			ServiceID: "botmanager",
 		})
 		log.Info("botpay connected via NATS")
 		if err := payClient.SubscribeWalletUpdates(); err != nil {
 			log.Error("wallet updates subscription failed", ports.F("err", err))
 		}
 		licenseClient = licenseclient.New(nc, licenseclient.Config{
-			ServiceID:  "botmanager",
-			ServiceKey: auth.ComputeServiceKey(cfg.ServiceHMACSecret, "botmanager"),
+			ServiceID: "botmanager",
 		})
 	}
 	h := tgbot.NewHandler(rawBot, st, cache, dockerManager, log, cfg.OwnerID, cfg.EncryptKey, tonClient, payClient, nc, licenseClient)
@@ -176,13 +162,8 @@ func main() {
 		log.Info("NATS listeners started")
 
 		// source-service worker contract (source.worker.register/heartbeat/update)
-		// — شرح در shared/protocol/source_worker.go و
-		// shared/PENDING_CHANGES.md. تا امروز پیاده نشده بود؛ اگر
-		// SERVICE_HMAC_SECRET ست نباشد، پاسخ‌ها همیشه unauthorized خواهند بود
-		// (همان رفتاری که pay.*/license.* هم دارند).
 		if err := sourceworker.Register(nc, st, sourceworker.Config{
-			ServiceHMACSecret: cfg.ServiceHMACSecret,
-			EncryptKey:        cfg.EncryptKey,
+			EncryptKey: cfg.EncryptKey,
 		}, log); err != nil {
 			log.Error("source-service worker responders failed to register", ports.F("err", err))
 		}

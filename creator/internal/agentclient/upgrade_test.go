@@ -68,7 +68,7 @@ func upgradeSetup(t *testing.T) (*agentclient.Client, *upgradeStub) {
 	url := broker(t)
 	a := &upgradeStub{known: map[string]agentv1.InstanceStatus{}}
 	a.serve(t, dial(t, url), "srv-1")
-	c, err := agentclient.New(dial(t, url), "creator", "key")
+	c, err := agentclient.New(dial(t, url), "creator")
 	if err != nil {
 		t.Fatal(err)
 	}

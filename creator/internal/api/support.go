@@ -89,7 +89,7 @@ func (s *Support) once(op, id string) error {
 
 // Find answers svc.v1.creator.instance.find.
 func (s *Support) Find(ctx context.Context, req creatorv1.FindRequest) (creatorv1.Instance, error) {
-	if err := s.api.service(req.Caller); err != nil {
+	if err := s.api.service(ctx, req.Caller); err != nil {
 		return creatorv1.Instance{}, err
 	}
 	name := strings.TrimPrefix(strings.TrimSpace(req.Username), "@")
@@ -111,7 +111,7 @@ func (s *Support) Find(ctx context.Context, req creatorv1.FindRequest) (creatorv
 // only operators and the monitor may ask.
 func (s *Support) Names(ctx context.Context, req creatorv1.NamesRequest) (creatorv1.NamesReply, error) {
 	var zero creatorv1.NamesReply
-	if err := s.monitorOrOperator(req.Caller); err != nil {
+	if err := s.monitorOrOperator(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if len(req.Instances) > creatorv1.MaxNames {
@@ -124,20 +124,20 @@ func (s *Support) Names(ctx context.Context, req creatorv1.NamesRequest) (creato
 	return creatorv1.NamesReply{Items: items}, nil
 }
 
-func (s *Support) monitorOrOperator(c creatorv1.Caller) error {
-	if err := s.api.service(c); err != nil {
+func (s *Support) monitorOrOperator(ctx context.Context, c creatorv1.Caller) error {
+	if err := s.api.service(ctx, c); err != nil {
 		return err
 	}
 	if c.ServiceID == monitorService {
 		return nil
 	}
-	return s.api.operator(c)
+	return s.api.operator(ctx, c)
 }
 
 // Restart answers svc.v1.creator.instance.restart.
 func (s *Support) Restart(ctx context.Context, req creatorv1.RestartRequest) (creatorv1.Instance, error) {
 	var zero creatorv1.Instance
-	if err := s.api.nilopsOr(req.Caller, s.monitorOrOperator); err != nil {
+	if err := s.api.nilopsOr(ctx, req.Caller, s.monitorOrOperator); err != nil {
 		return zero, err
 	}
 	if req.Instance == "" || req.Operator == "" {
@@ -200,7 +200,7 @@ func (s *Support) restart(ctx context.Context, req creatorv1.RestartRequest) (cr
 // Check answers svc.v1.creator.instance.check.
 func (s *Support) Check(ctx context.Context, req creatorv1.CheckRequest) (creatorv1.CheckReply, error) {
 	var zero creatorv1.CheckReply
-	if err := s.api.service(req.Caller); err != nil {
+	if err := s.api.service(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if req.Instance == "" {

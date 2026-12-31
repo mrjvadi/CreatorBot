@@ -9,7 +9,7 @@ DC=(docker compose -f "$DEV/docker-compose.yml" --env-file "$ENV_FILE")
 PSQL=(docker exec -i devstack-postgres psql -U postgres -v ON_ERROR_STOP=1 -q)
 
 # Never inherit a stale shell environment into the stack or the driver.
-unset POSTGRES_DSN NATS_URL SERVICE_HMAC_SECRET SETTINGS_KEY DOCKER_HOST 2>/dev/null || true
+unset POSTGRES_DSN NATS_URL SETTINGS_KEY DOCKER_HOST 2>/dev/null || true
 
 # set_kv KEY VALUE: set or replace KEY in .env (mode 600).
 set_kv() {

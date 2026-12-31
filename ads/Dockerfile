@@ -8,7 +8,6 @@
 # No secrets are baked in; everything comes from the environment:
 #
 # Required:  POSTGRES_DSN, PLATFORM_PRIVATE_KEY (64 hex chars, ed25519 seed)
-# Needed in practice: SERVICE_HMAC_SECRET, NATS_URL (default
 #             nats://127.0.0.1:4222)
 # Optional:  BOT_TOKEN (adsbot's token; only used to SEND decision notices,
 #             off when empty), ADS_BOT_USERNAME

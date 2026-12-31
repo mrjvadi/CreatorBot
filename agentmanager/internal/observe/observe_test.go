@@ -125,7 +125,7 @@ func observer(t *testing.T, d *daemon) *observe.Observer {
 		t.Fatal(err)
 	}
 	return observe.New(observe.Config{
-		Engine: cli, Server: "s1", Auth: auth.New(secret, "monitor"), Secrets: []string{secret},
+		Engine: cli, Server: "s1", Auth: auth.New("monitor"), Secrets: []string{secret},
 		Now: func() time.Time { return t0.Add(time.Minute) },
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
@@ -133,7 +133,7 @@ func observer(t *testing.T, d *daemon) *observe.Observer {
 
 func request(marks map[string]time.Time) monitorv1.ObserveRequest {
 	return monitorv1.ObserveRequest{
-		Caller: agentv1.Caller{ServiceID: "monitor", ServiceKey: auth.ComputeServiceKey(secret, "monitor")},
+		Caller: agentv1.Caller{ServiceID: "monitor"},
 		Logs:   true, Marks: marks,
 	}
 }
@@ -304,7 +304,7 @@ func TestOnlyTheMonitorMayLook(t *testing.T) {
 	o := observer(t, shared())
 	for _, id := range []string{"creator", "panel", "bot_1"} {
 		req := request(nil)
-		req.Caller = agentv1.Caller{ServiceID: id, ServiceKey: auth.ComputeServiceKey(secret, id)}
+		req.Caller = agentv1.Caller{ServiceID: id}
 		if _, err := o.Observe(context.Background(), req); err == nil {
 			t.Errorf("%s observed", id)
 		}

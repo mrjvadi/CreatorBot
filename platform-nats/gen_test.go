@@ -74,7 +74,7 @@ func TestAWiderExistingEnvFileIsTightened(t *testing.T) {
 	if _, err := natsroles.Generate(dir, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	p := filepath.Join(dir, "env", "product.env")
+	p := filepath.Join(dir, "env", "creator.env")
 	if err := os.Chmod(p, 0o644); err != nil {
 		t.Fatal(err)
 	}

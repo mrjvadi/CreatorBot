@@ -3,7 +3,6 @@
 #
 #   docker build -f ads/Dockerfile.adsbot -t registry/adsbot:<version> .
 #
-# Required env: BOT_TOKEN, REDIS_URL, SERVICE_HMAC_SECRET, NATS_URL (default
 #   nats://127.0.0.1:4222), NATS_NKEY_SEED or NATS_NKEY_SEED_FILE and
 #   NATS_INBOX_PREFIX=_INBOX.adsbot (platform-nats role "adsbot").
 # Optional: SERVICE_ID (adsbot), ADS_ASSET (TON), HEALTH_ADDR (:8091),

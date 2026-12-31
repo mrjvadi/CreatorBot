@@ -52,12 +52,12 @@ func TestMemoryWith100Bots(t *testing.T) {
 		t.Fatalf("build: %v %s", err, out)
 	}
 	cmd := exec.Command(bin)
-	cmd.Env = []string{
-		"NATS_URL=" + url, "MONITOR_DSN=" + db.AppDSN, "SERVICE_HMAC_SECRET=" + secret,
+	cmd.Env = append([]string{
+		"NATS_URL=" + url, "MONITOR_DSN=" + db.AppDSN,
 		"MONITOR_OWNER_ID=42", "MONITOR_BOT_TOKEN=123456:test-token", "TELEGRAM_API_BASE=" + telegram.URL,
 		"HEALTH_ADDR=127.0.0.1:0", "HEALTH_TARGETS=walletd=" + telegram.URL,
 		"JUDGE_EVERY=200ms", "OBSERVE_EVERY=500ms", "PROBE_EVERY=500ms",
-	}
+	}, identityEnv("monitor")...)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

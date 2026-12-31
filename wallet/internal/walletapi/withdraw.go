@@ -80,7 +80,7 @@ func (a *API) WithdrawRequest(ctx context.Context, req walletv1.WithdrawRequest)
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.TelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.TelegramID) {
 		return walletv1.WithdrawReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {
@@ -146,7 +146,7 @@ func (a *API) WithdrawCancel(ctx context.Context, req walletv1.WithdrawCancelReq
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.TelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.TelegramID) {
 		return walletv1.WithdrawReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, ServiceWalletBot); err != nil {
@@ -168,7 +168,7 @@ func (a *API) Withdrawals(ctx context.Context, req walletv1.WithdrawalsRequest) 
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawalList{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.TelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.TelegramID) {
 		return walletv1.WithdrawalList{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Readers...); err != nil {
@@ -182,7 +182,7 @@ func (a *API) AdminWithdrawals(ctx context.Context, req walletv1.AdminWithdrawal
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawalList{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.WithdrawalList{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Admin...); err != nil {
@@ -215,7 +215,7 @@ func (a *API) AdminWithdrawClaim(ctx context.Context, req walletv1.AdminWithdraw
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.WithdrawReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Admin...); err != nil {
@@ -234,7 +234,7 @@ func (a *API) AdminWithdrawDecide(ctx context.Context, req walletv1.AdminWithdra
 	if err := req.Validate(); err != nil {
 		return walletv1.WithdrawReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.WithdrawReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Admin...); err != nil {
@@ -281,7 +281,7 @@ func (a *API) AdminWithdrawTotals(ctx context.Context, req walletv1.AdminWithdra
 	if err := req.Validate(); err != nil {
 		return walletv1.AdminWithdrawTotals{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, 0) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, 0) {
 		return walletv1.AdminWithdrawTotals{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Totals...); err != nil {
@@ -305,7 +305,7 @@ func (a *API) Limits(ctx context.Context, req walletv1.LimitsRequest) (walletv1.
 	if err := req.Validate(); err != nil {
 		return walletv1.LimitsReply{}, fault(CodeInvalidArgument, "%v", err)
 	}
-	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.Caller.ServiceKey, req.TelegramID) {
+	if !a.auth.Authorize(ctx, req.Caller.ServiceID, req.TelegramID) {
 		return walletv1.LimitsReply{}, fault(CodeUnauthenticated, "caller %q is not authorized", req.Caller.ServiceID)
 	}
 	if err := requireService(req.Caller, a.access.Readers...); err != nil {

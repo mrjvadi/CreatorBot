@@ -1,32 +1,36 @@
 package auth
 
-import "testing"
+import (
+	"context"
+	"testing"
 
-func TestKeysAndRoles(t *testing.T) {
-	a := New("secret", "panel", " ", "")
-	key := ComputeServiceKey("secret", "panel")
+	"github.com/mrjvadi/platform-sdk-go/identity"
+)
 
-	if !a.Service("panel", key) || !a.Operator("panel", key) {
-		t.Fatal("the hub with the right key was refused")
+func as(id string) context.Context { return identity.WithSigner(context.Background(), id) }
+
+func TestSignerAndRoles(t *testing.T) {
+	a := New("panel", " ", "")
+	if !a.Service(as("panel"), "panel") || !a.Operator(as("panel"), "panel") {
+		t.Fatal("the verified hub was refused")
 	}
-	other := ComputeServiceKey("secret", "ads")
-	if !a.Service("ads", other) {
-		t.Fatal("a central service with the right key was refused")
+	if !a.Service(as("ads"), "ads") {
+		t.Fatal("a verified central service was refused")
 	}
-	if a.Operator("ads", other) {
+	if a.Operator(as("ads"), "ads") {
 		t.Fatal("a non-operator got operator access")
 	}
-	if a.Service("panel", other) || a.Service("panel", "") || a.Service("pan el", key) {
-		t.Fatal("a wrong key was accepted")
+	// A claim that is not the verified signer is always refused.
+	if a.Service(as("ads"), "panel") || a.Operator(as("ads"), "panel") {
+		t.Fatal("a forged caller claim was accepted")
 	}
-	bot := ComputeServiceKey("secret", "bot_1")
-	if a.Service("bot_1", bot) {
+	if a.Service(as("bot_1"), "bot_1") {
 		t.Fatal("a product instance was accepted as a caller")
 	}
-	if New("").Service("panel", ComputeServiceKey("", "panel")) {
-		t.Fatal("an unconfigured authorizer accepted something")
+	if a.Service(as("panel"), "") || a.Service(as("pan el"), "pan el") {
+		t.Fatal("a malformed caller was accepted")
 	}
-	if New("").Configured() || !a.Configured() {
-		t.Fatal("Configured")
+	if New().Operator(as("panel"), "panel") {
+		t.Fatal("with no operators someone was an operator")
 	}
 }

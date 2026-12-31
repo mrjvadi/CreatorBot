@@ -15,7 +15,6 @@ type config struct {
 	NATSURL    string
 	RedisURL   string
 	ServiceID  string
-	HMACSecret string
 	HealthAddr string
 	Asset      string
 	WalletBot  string
@@ -31,7 +30,6 @@ func loadConfig() (config, error) {
 		NATSURL:     envOr("NATS_URL", "nats://127.0.0.1:4222"),
 		RedisURL:    strings.TrimSpace(os.Getenv("REDIS_URL")),
 		ServiceID:   envOr("SERVICE_ID", "adsbot"),
-		HMACSecret:  os.Getenv("SERVICE_HMAC_SECRET"),
 		HealthAddr:  envOr("HEALTH_ADDR", ":8091"),
 		Asset:       strings.ToUpper(envOr("ADS_ASSET", "TON")),
 		WalletBot:   strings.TrimPrefix(strings.TrimSpace(os.Getenv("WALLET_BOT_USERNAME")), "@"),
@@ -39,7 +37,7 @@ func loadConfig() (config, error) {
 		CreatorBot:  strings.TrimPrefix(strings.TrimSpace(os.Getenv("CREATOR_BOT_USERNAME")), "@"),
 		TelegramAPI: strings.TrimSpace(os.Getenv("TELEGRAM_API_URL")),
 	}
-	for name, v := range map[string]string{"BOT_TOKEN": c.BotToken, "REDIS_URL": c.RedisURL, "SERVICE_HMAC_SECRET": c.HMACSecret} {
+	for name, v := range map[string]string{"BOT_TOKEN": c.BotToken, "REDIS_URL": c.RedisURL} {
 		if v == "" {
 			return config{}, fmt.Errorf("config: %s is required", name)
 		}

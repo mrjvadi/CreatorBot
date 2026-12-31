@@ -17,7 +17,6 @@ import (
 	"github.com/mrjvadi/platform-sdk-go/botkit/pbot"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 	"github.com/mrjvadi/platform-sdk-go/redisx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 	"github.com/mrjvadi/products/kit/bottoken"
 	"github.com/mrjvadi/products/kit/pbotcast"
@@ -49,12 +48,12 @@ func run(log *slog.Logger) error {
 		return fmt.Errorf("redis: %w", err)
 	}
 	defer rdb.Close()
-	conn, err := natsx.Connect(cfg.NATSURL, "adsbot/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.NATSURL, "adsbot/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	backend, err := botui.NewNATS(conn, cfg.ServiceID, servicekey.Derive(cfg.HMACSecret, cfg.ServiceID))
+	backend, err := botui.NewNATS(conn, cfg.ServiceID)
 	if err != nil {
 		return err
 	}
@@ -72,7 +71,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	switches := pbot.Connect(ctx, conn, pbotv1.Ads, cfg.HMACSecret, rdb, log)
+	switches := pbot.Connect(ctx, conn, pbotv1.Ads, rdb, log)
 	emojiWriter := emoji.NewWriter(emoji.Default())
 	emojiWriter.Log = log
 	emojiWriter.Enabled = func(context.Context) bool { return switches.On(pbotv1.KeyCustomEmoji) }
@@ -109,7 +108,7 @@ func run(log *slog.Logger) error {
 			log.Error("health server", "err", err)
 		}
 	}()
-	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Ads, cfg.HMACSecret), api,
+	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Ads), api,
 		func() bool { return switches.On(pbotv1.KeyBroadcast) }, log.With("loop", "broadcast"))
 	if err != nil {
 		return err

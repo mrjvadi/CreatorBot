@@ -81,7 +81,6 @@ ZZ_EDGE_IP=192.0.2.12
 ZZ_PANEL_IP=192.0.2.12
 ZZ_BOT_TOKEN=$token
 ZZ_PRODUCT_IMAGE=creatorbot-e2e/vpn@$id
-SERVICE_HMAC_SECRET=secret
 SETTINGS_KEY=$(head -c 32 /dev/zero | base64)
 BOTS_DOMAIN=example.net
 EDGE_IMAGE=example/edgenode@sha256:$(printf 'a%.0s' $(seq 64))

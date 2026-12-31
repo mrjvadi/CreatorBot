@@ -128,7 +128,7 @@ CHANGELOG برای جزئیاتِ کاملِ هر دو فاز (migration اول�
 
 ### Request/Reply (پولی — `natspayclient` ↔ `botpay`)
 `pay.balance`, `pay.authorize`, `pay.deduct`, `pay.credit`, `pay.transfer`,
-`pay.invoice.create`, `member.check`. احراز هویت: HMAC با `SERVICE_HMAC_SECRET` و
+`pay.invoice.create`, `member.check`. احراز هویت: HMAC با `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` و
 `service_key = ComputeServiceKey(secret, service_id)`. برای named services فقط HMAC کافی است؛
 `bot_<BotID>` علاوه بر HMAC نیاز به DB check (instance فعال) دارد.
 

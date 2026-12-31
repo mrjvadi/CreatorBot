@@ -11,7 +11,6 @@ import (
 	"github.com/mrjvadi/creatorbot/botmanager/internal/tgbot/i18n"
 	"github.com/mrjvadi/creatorbot/shared/models"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared/protocol"
 	"github.com/mrjvadi/creatorbot/shared/pkg/metrics"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
 )
@@ -343,7 +342,7 @@ func (h *User) CheckPlanAfterDeposit(ctx context.Context, c tele.Context, planID
 	}
 
 	// تراکنش دریافت شد → خرید را نهایی کن (پیام به موفقیت ویرایش می‌شود)
-	if st.Status == protocol.InvoiceStatusPaid {
+	if st.Status == "paid" {
 		return h.ExecutePlanPurchase(ctx, c, planID)
 	}
 

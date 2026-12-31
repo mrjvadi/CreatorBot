@@ -101,7 +101,7 @@ func TestIntegrationUpgradeAndJobOverNATS(t *testing.T) {
 	if errorsv1.CodeOf(err) != errorsv1.CodeFailedPrecondition || errorsv1.Reason(err) != agent.ReasonImageNotAllowed {
 		t.Errorf("refusal = %v", err)
 	}
-	up.Caller.ServiceKey = "nope"
+	up.Caller.ServiceID = "wallet"
 	_, err = natsx.Request[agentv1.UpgradeRequest, agentv1.UpgradeReply](ctx, s.client, agentv1.Subject("s1", agentv1.CmdUpgrade), up)
 	if errorsv1.CodeOf(err) != errorsv1.CodeUnauthenticated {
 		t.Errorf("wrong key: %v", err)

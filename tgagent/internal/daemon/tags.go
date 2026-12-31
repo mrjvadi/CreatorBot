@@ -132,8 +132,8 @@ func (d *Daemon) tagReply(tf tags.File, id string) tgagentv1.TagReply {
 	return tgagentv1.TagReply{Tag: d.tagInfo(tf.Tags[tf.Find(id)], car, joins)}
 }
 
-func (d *Daemon) adminTags(_ context.Context, r tgagentv1.TagsRequest) (tgagentv1.TagsReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminTags(ctx context.Context, r tgagentv1.TagsRequest) (tgagentv1.TagsReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.TagsReply{}, e
 	}
 	if r.Validate() != nil {
@@ -179,8 +179,8 @@ func dedupe(in []string, fold bool) []string {
 	return out
 }
 
-func (d *Daemon) adminTagSave(_ context.Context, r tgagentv1.TagSaveRequest) (tgagentv1.TagReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminTagSave(ctx context.Context, r tgagentv1.TagSaveRequest) (tgagentv1.TagReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.TagReply{}, e
 	}
 	if r.Validate() != nil {
@@ -261,8 +261,8 @@ func (d *Daemon) adminTagSave(_ context.Context, r tgagentv1.TagSaveRequest) (tg
 	return d.tagReply(tf, id), nil
 }
 
-func (d *Daemon) adminTagDelete(_ context.Context, r tgagentv1.TagDeleteRequest) (tgagentv1.TagDeleteReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminTagDelete(ctx context.Context, r tgagentv1.TagDeleteRequest) (tgagentv1.TagDeleteReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.TagDeleteReply{}, e
 	}
 	if r.Validate() != nil {
@@ -320,8 +320,8 @@ func without(ids []string, drop string) []string {
 	return out
 }
 
-func (d *Daemon) adminAccountTags(_ context.Context, r tgagentv1.AccountTagsRequest) (tgagentv1.AccountTagsReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminAccountTags(ctx context.Context, r tgagentv1.AccountTagsRequest) (tgagentv1.AccountTagsReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.AccountTagsReply{}, e
 	}
 	if r.Validate() != nil {
@@ -412,8 +412,8 @@ func (d *Daemon) adminAccountTags(_ context.Context, r tgagentv1.AccountTagsRequ
 	return out, nil
 }
 
-func (d *Daemon) adminJoinRetry(_ context.Context, r tgagentv1.JoinRetryRequest) (tgagentv1.JoinRetryReply, *errorsv1.Error) {
-	if e := d.authAdmin(r.Admin); e != nil {
+func (d *Daemon) adminJoinRetry(ctx context.Context, r tgagentv1.JoinRetryRequest) (tgagentv1.JoinRetryReply, *errorsv1.Error) {
+	if e := d.authAdmin(ctx, r.Admin); e != nil {
 		return tgagentv1.JoinRetryReply{}, e
 	}
 	if r.Validate() != nil {

@@ -16,7 +16,7 @@ import (
 func runBot(ctx context.Context, cfg config, p parts, log *slog.Logger) {
 	var conn *natsx.Conn
 	if cfg.opsURL != "" {
-		c, err := natsx.Connect(cfg.opsURL, "nilagentd-token", log, natsx.WithEnvAuth(), natsx.WithTimeout(5*time.Second),
+		c, err := natsx.Connect(cfg.opsURL, "nilagentd-token", log, natsx.WithEnvAuth(), natsx.WithEnvIdentity(), natsx.WithTimeout(5*time.Second),
 			natsx.WithNATSOptions(nats.RetryOnFailedConnect(true)))
 		if err != nil {
 			log.Error("the saved token is not followed: the bus was not reached", "err", err)

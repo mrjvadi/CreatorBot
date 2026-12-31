@@ -145,9 +145,8 @@ services:
       nats: {condition: service_healthy}
     env_file: ./nats-auth/env/wallet.env
     environment:
-      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/wallet?sslmode=disable
+      POSTGRES_DSN: postgres://wallet_login:${WALLET_DB_PASSWORD}@postgres:5432/wallet?sslmode=disable
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       HEALTH_ADDR: ":8087"
     networks: [products]
     mem_limit: 128m
@@ -163,11 +162,10 @@ services:
       nats: {condition: service_healthy}
     env_file: ./nats-auth/env/creator.env
     environment:
-      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/creator?sslmode=disable
+      POSTGRES_DSN: postgres://creator_login:${CREATOR_DB_PASSWORD}@postgres:5432/creator?sslmode=disable
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: creator
-      OPERATOR_SERVICES: panel,ads
+      OPERATOR_SERVICES: panel,ads,e2e
       SETTINGS_KEY: ${SETTINGS_KEY}
       SWEEP_EVERY: 5s
       MAX_SILENCE: 1m
@@ -229,8 +227,7 @@ services:
       CAPACITY: "12"
       MEMORY_BUDGET_MB: "2560"
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
-      ALLOWED_CALLERS: creator
+      ALLOWED_CALLERS: creator,e2e
       ALLOWED_IMAGES: ${ALLOWED_IMAGES:-}
       # More images, re-read on SIGHUP (docker kill -s HUP devstack-agentd).
       ALLOWED_IMAGES_FILE: /etc/agentd/env/allowed-images.txt
@@ -299,7 +296,6 @@ services:
     env_file: ./nats-auth/env/edge.env
     environment:
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: edge
       ACME_MODE: local
       BOTS_DOMAIN: bots.test
@@ -373,7 +369,6 @@ services:
       PLATFORM_PRIVATE_KEY: ${PLATFORM_PRIVATE_KEY:?run scripts/up.sh}
       SESSION_SECRET: ${SESSION_SECRET:?run scripts/up.sh}
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: panel
       PLATFORM_ADMINS: "900000001"
       TELEGRAM_API_URL: http://faketg:8080
@@ -407,7 +402,6 @@ services:
       BOT_TOKEN: ${WALLETBOT_TOKEN:?run scripts/up.sh}
       NATS_URL: nats://nats:4222
       REDIS_URL: redis://redis:6379/1
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       TELEGRAM_API_URL: http://faketg:8080
       TON_DEPOSIT_ADDRESS: ${TON_DEPOSIT_ADDRESS}
       CREATOR_BOT_USERNAME: devstack_creator_bot
@@ -436,7 +430,6 @@ services:
       BOT_TOKEN: ${CREATORBOT_TOKEN:?run scripts/up.sh}
       NATS_URL: nats://nats:4222
       REDIS_URL: redis://redis:6379/2
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       TELEGRAM_API_URL: http://faketg:8080
       PANEL_URL: http://127.0.0.1:${PANEL_PORT:-58090}
       WALLET_BOT_USERNAME: devstack_wallet_bot
@@ -465,7 +458,6 @@ services:
       BOT_TOKEN: ${ADSBOT_TOKEN:?run scripts/up.sh}
       NATS_URL: nats://nats:4222
       REDIS_URL: redis://redis:6379/3
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       TELEGRAM_API_URL: http://faketg:8080
       WALLET_BOT_USERNAME: devstack_wallet_bot
       ADS_BOT_USERNAME: devstack_ads_bot
@@ -492,11 +484,10 @@ services:
       faketg: {condition: service_started}
     env_file: ./nats-auth/env/ads.env
     environment:
-      POSTGRES_DSN: postgres://postgres:${PG_PASSWORD}@postgres:5432/ads?sslmode=disable
+      POSTGRES_DSN: postgres://ads_login:${ADS_DB_PASSWORD}@postgres:5432/ads?sslmode=disable
       NATS_URL: nats://nats:4222
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       SERVICE_ID: ads
-      OPERATOR_SERVICES: panel
+      OPERATOR_SERVICES: panel,e2e
       PLATFORM_PRIVATE_KEY: ${PLATFORM_PRIVATE_KEY:?run scripts/up.sh}
       BOT_TOKEN: ${ADSBOT_TOKEN:?run scripts/up.sh}
       ADS_BOT_USERNAME: devstack_ads_bot

@@ -11,7 +11,6 @@ import (
 
 	pbotv1 "github.com/mrjvadi/platform-contracts/pbot/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 
 	"github.com/mrjvadi/products/kit/broadcast"
@@ -23,10 +22,10 @@ type Calls struct {
 	Settle func(context.Context, pbotv1.BroadcastSettle) (pbotv1.BroadcastSettleReply, error)
 }
 
-// NATS is the calls of one bot; secret is its SERVICE_HMAC_SECRET.
-func NATS(conn *natsx.Conn, bot, secret string) Calls {
+// NATS is the calls of one bot, signed with its own identity.
+func NATS(conn *natsx.Conn, bot string) Calls {
 	id := pbotv1.Service(bot)
-	caller := pbotv1.Caller{ServiceID: id, ServiceKey: servicekey.Derive(secret, id)}
+	caller := pbotv1.Caller{ServiceID: id}
 	return Calls{
 		Claim: func(ctx context.Context, q pbotv1.BroadcastClaim) (pbotv1.BroadcastClaimReply, error) {
 			q.Caller = caller

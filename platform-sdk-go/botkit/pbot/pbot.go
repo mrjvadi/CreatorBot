@@ -18,7 +18,6 @@ import (
 
 	"github.com/mrjvadi/platform-sdk-go/botkit"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 )
 
 // Gate says which switch closes which route of one bot (botkit.Router.Routes,
@@ -126,10 +125,10 @@ func (c *Client) Remember(ctx context.Context, cache Cache) {
 // Connect starts from what cache kept, fetches now and goes on until ctx ends:
 // every 2 seconds until the service answers, then every 30. A bot listens only
 // on its own inbox, so there is no change event. A service that is not there is
-// not an error. secret is the bot's SERVICE_HMAC_SECRET.
-func Connect(ctx context.Context, conn *natsx.Conn, bot, secret string, cache Cache, log *slog.Logger) *Client {
+// not an error. Authentication is the signed transport identity.
+func Connect(ctx context.Context, conn *natsx.Conn, bot string, cache Cache, log *slog.Logger) *Client {
 	id := pbotv1.Service(bot)
-	caller := pbotv1.Caller{ServiceID: id, ServiceKey: servicekey.Derive(secret, id)}
+	caller := pbotv1.Caller{ServiceID: id}
 	var c *Client
 	c = New(bot, func(ctx context.Context) (pbotv1.ConfigReply, error) {
 		req := pbotv1.ConfigRequest{Caller: caller}

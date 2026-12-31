@@ -23,7 +23,6 @@ import (
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 )
 
 const (
@@ -31,7 +30,7 @@ const (
 	slug      = "uploader"
 	versionID = "ver-uploader-1"
 	oneTON    = int64(1_000_000_000)
-	callerID  = "panel"
+	callerID  = "e2e"
 
 	// memberCaller is who asks memberbotd in step 8: the ads service is the
 	// caller with the highest rate allowance in production.
@@ -47,27 +46,26 @@ func env(k, d string) string {
 
 func main() {
 	natsURL := flag.String("nats", env("NATS_URL", "nats://127.0.0.1:54222"), "NATS URL")
-	secret := flag.String("secret", os.Getenv("SERVICE_HMAC_SECRET"), "service HMAC secret (prefer env)")
 	dsn := flag.String("creator-dsn", os.Getenv("CREATOR_DSN"), "creator database DSN")
 	ref := flag.String("artifact", os.Getenv("ARTIFACT_REF"), "artifact ref, uploader@sha256:<hex>")
 	userID := flag.String("user", env("E2E_USER", "900000001"), "numeric user id")
 	planID := flag.String("plan", env("E2E_PLAN", "plan-uploader-dev"), "plan id")
 	flag.Parse()
 
-	if *secret == "" || *dsn == "" || *ref == "" {
-		fail("SERVICE_HMAC_SECRET, CREATOR_DSN and ARTIFACT_REF are required")
+	if *dsn == "" || *ref == "" {
+		fail("CREATOR_DSN and ARTIFACT_REF are required")
 	}
 	r := &runner{
 		user:   "user:" + *userID,
 		plan:   *planID,
 		ref:    *ref,
-		caller: creatorv1.Caller{ServiceID: callerID, ServiceKey: servicekey.Derive(*secret, callerID)},
+		caller: creatorv1.Caller{ServiceID: callerID},
 	}
-	r.wcaller = walletv1.Caller{ServiceID: r.caller.ServiceID, ServiceKey: r.caller.ServiceKey}
+	r.wcaller = walletv1.Caller{ServiceID: r.caller.ServiceID}
 	// The wallet's debit policy lets only creator draw on system:treasury (the
 	// panel may not), so the step-3 seed transfer is made as creator, which is
 	// who credits top-ups in production.
-	r.treasuryCaller = walletv1.Caller{ServiceID: "creator", ServiceKey: servicekey.Derive(*secret, "creator")}
+	r.treasuryCaller = walletv1.Caller{ServiceID: callerID}
 
 	ctx := context.Background()
 	pg, err := pgx.Connect(ctx, *dsn)
@@ -86,7 +84,7 @@ func main() {
 	r.productEnv = os.Getenv("PRODUCT_ENV_FILE")
 	// The e2e role's identity comes from NATS_NKEY_SEED / NATS_INBOX_PREFIX in
 	// the environment (scripts/e2e.sh loads env/e2e.env).
-	conn, err := natsx.Connect(*natsURL, "devstack-e2e", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth())
+	conn, err := natsx.Connect(*natsURL, "devstack-e2e", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		fail("nats: " + err.Error())
 	}

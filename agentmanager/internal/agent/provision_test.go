@@ -13,6 +13,7 @@ import (
 	productv1 "github.com/mrjvadi/platform-contracts/product/v1"
 
 	"github.com/mrjvadi/agentmanager/internal/runtime"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 )
 
 // ── authentication comes first ────────────────────────────────────────────
@@ -20,23 +21,25 @@ import (
 func TestABadCallerIsRefusedBeforeAnyValidationDetailIsRevealed(t *testing.T) {
 	r := newRig(t)
 	bad := provReq("", "") // invalid in several ways
-	bad.Caller = agentv1.Caller{ServiceID: "creator", ServiceKey: "wrong"}
-	_, err := r.a.Provision(context.Background(), bad)
+	bad.Caller = agentv1.Caller{ServiceID: "creator"}
+	// The verified signer is wallet; claiming creator is a forgery.
+	ctx := identity.WithSigner(context.Background(), "wallet")
+	_, err := r.a.Provision(ctx, bad)
 	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
 	if strings.Contains(err.Error(), "required") {
 		t.Fatalf("a bad caller learned a validation detail: %v", err)
 	}
 
-	_, err = r.a.Teardown(context.Background(), agentv1.TeardownRequest{Caller: bad.Caller})
+	_, err = r.a.Teardown(ctx, agentv1.TeardownRequest{Caller: bad.Caller})
 	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
-	_, err = r.a.Status(context.Background(), agentv1.StatusRequest{Caller: bad.Caller})
+	_, err = r.a.Status(ctx, agentv1.StatusRequest{Caller: bad.Caller})
 	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
 }
 
 func TestAValidServiceThatIsNotAllowedIsPermissionDenied(t *testing.T) {
 	r := newRig(t)
 	req := provReq("a", "k1")
-	req.Caller = agentv1.Caller{ServiceID: "wallet", ServiceKey: authKey("wallet")}
+	req.Caller = agentv1.Caller{ServiceID: "wallet"}
 	_, err := r.provisionWith(req)
 	wantErr(t, err, errorsv1.CodePermissionDenied, "")
 	if len(r.rt.Calls()) != 0 {
@@ -47,12 +50,12 @@ func TestAValidServiceThatIsNotAllowedIsPermissionDenied(t *testing.T) {
 func TestAProductInstanceCallerIsRefused(t *testing.T) {
 	r := newRig(t)
 	req := provReq("a", "k1")
-	req.Caller = agentv1.Caller{ServiceID: "bot_9", ServiceKey: authKey("bot_9")}
+	req.Caller = agentv1.Caller{ServiceID: "bot_9"}
 	_, err := r.provisionWith(req)
 	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
 }
 
-func TestAnAgentWithNoSecretRefusesEveryCommand(t *testing.T) {
+func TestAnAgentWithNoAllowedCallersRefusesEveryCommand(t *testing.T) {
 	r := newRig(t)
 	a, err := New(r.cfg, Deps{Runtime: r.rt, Auth: newAuth(""), Now: r.clk.Now})
 	if err != nil {
@@ -60,7 +63,7 @@ func TestAnAgentWithNoSecretRefusesEveryCommand(t *testing.T) {
 	}
 	defer a.Close()
 	_, err = a.Provision(context.Background(), provReq("a", "k"))
-	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
+	wantErr(t, err, errorsv1.CodePermissionDenied, "")
 }
 
 // ── validation ────────────────────────────────────────────────────────────
@@ -543,7 +546,7 @@ func TestNeitherSettingsNorEnvValuesAreLogged(t *testing.T) {
 	}
 	r.a.Wait()
 	r.tick()
-	for _, s := range []string{"hunter2-secret", "tok-123456", authKey("creator")} {
+	for _, s := range []string{"hunter2-secret", "tok-123456"} {
 		if strings.Contains(buf.String(), s) {
 			t.Fatalf("log contains %q:\n%s", s, buf.String())
 		}

@@ -19,7 +19,6 @@ import (
 	"github.com/mrjvadi/platform-sdk-go/botkit/pbot"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 	"github.com/mrjvadi/platform-sdk-go/redisx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 	"github.com/mrjvadi/products/kit/bottoken"
 	"github.com/mrjvadi/products/kit/pbotcast"
@@ -40,17 +39,17 @@ func main() {
 }
 
 type config struct {
-	token, natsURL, redisURL, serviceID, secret, healthAddr, telegramAPI string
-	topupAddr                                                            string
-	creatorURL, adsURL                                                   string
-	creatorName, adsName                                                 string
-	noticeEvery                                                          time.Duration
+	token, natsURL, redisURL, serviceID, healthAddr, telegramAPI string
+	topupAddr                                                    string
+	creatorURL, adsURL                                           string
+	creatorName, adsName                                         string
+	noticeEvery                                                  time.Duration
 }
 
 func loadConfig(get func(string) string) (config, error) {
 	c := config{
 		token: get("BOT_TOKEN"), natsURL: get("NATS_URL"), redisURL: get("REDIS_URL"),
-		serviceID: get("SERVICE_ID"), secret: get("SERVICE_HMAC_SECRET"),
+		serviceID:  get("SERVICE_ID"),
 		healthAddr: get("HEALTH_ADDR"), telegramAPI: get("TELEGRAM_API_URL"),
 		topupAddr: strings.TrimSpace(get("TON_DEPOSIT_ADDRESS")),
 	}
@@ -60,7 +59,7 @@ func loadConfig(get func(string) string) (config, error) {
 	if c.healthAddr == "" {
 		c.healthAddr = ":8088"
 	}
-	for name, v := range map[string]string{"BOT_TOKEN": c.token, "NATS_URL": c.natsURL, "REDIS_URL": c.redisURL, "SERVICE_HMAC_SECRET": c.secret} {
+	for name, v := range map[string]string{"BOT_TOKEN": c.token, "NATS_URL": c.natsURL, "REDIS_URL": c.redisURL} {
 		if strings.TrimSpace(v) == "" {
 			return config{}, fmt.Errorf("config: %s is required", name)
 		}
@@ -109,12 +108,12 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := natsx.Connect(cfg.natsURL, "walletbot/"+version, log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(cfg.natsURL, "walletbot/"+version, log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	be, err := botui.NewNATS(conn, cfg.serviceID, servicekey.Derive(cfg.secret, cfg.serviceID))
+	be, err := botui.NewNATS(conn, cfg.serviceID)
 	if err != nil {
 		return err
 	}
@@ -138,7 +137,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	switches := pbot.Connect(ctx, conn, pbotv1.Wallet, cfg.secret, rdb, log)
+	switches := pbot.Connect(ctx, conn, pbotv1.Wallet, rdb, log)
 	emojiWriter := emoji.NewWriter(emoji.Default())
 	emojiWriter.Log = log
 	emojiWriter.Enabled = func(context.Context) bool { return switches.On(pbotv1.KeyCustomEmoji) }
@@ -170,7 +169,7 @@ func run(log *slog.Logger) error {
 			log.Error("health server", "err", err)
 		}
 	}()
-	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Wallet, cfg.secret), api,
+	broadcasts, err := pbotcast.Start(ctx, pbotcast.NATS(conn, pbotv1.Wallet), api,
 		func() bool { return switches.On(pbotv1.KeyBroadcast) }, log.With("loop", "broadcast"))
 	if err != nil {
 		return err

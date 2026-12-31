@@ -84,7 +84,6 @@ func TestRemoteModeNeedsAnAccountAndKey(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 	t.Setenv("TGAGENT_SERVICE_KEY", "")
-	t.Setenv("SERVICE_HMAC_SECRET", "")
 	if err := withRemote(context.Background(), "main", nil); err == nil || !strings.Contains(err.Error(), "TGAGENT_SERVICE_KEY") {
 		t.Fatalf("%v", err)
 	}

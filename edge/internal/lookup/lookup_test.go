@@ -2,9 +2,6 @@ package lookup
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -80,24 +77,5 @@ func TestSingleflight(t *testing.T) {
 	wg.Wait()
 	if n := f.routeN.Load(); n != 1 {
 		t.Fatalf("calls=%d", n)
-	}
-}
-
-func TestNoSecretNeverCallsOut(t *testing.T) {
-	n := &NATS{ServiceID: "edge"}
-	if ok, err := n.Allow(context.Background(), "a.example.com"); ok || !errors.Is(err, ErrNotConfigured) {
-		t.Fatal("must refuse")
-	}
-	if _, err := n.Route(context.Background(), "a.example.com"); !errors.Is(err, ErrNotConfigured) {
-		t.Fatal("must refuse")
-	}
-}
-
-func TestServiceKeyMatchesCreator(t *testing.T) {
-	// The derivation of creator/internal/auth.ComputeServiceKey, spelled out.
-	mac := hmac.New(sha256.New, []byte("secret"))
-	mac.Write([]byte("edge"))
-	if got, want := ServiceKey("secret", "edge"), hex.EncodeToString(mac.Sum(nil)); got != want {
-		t.Fatalf("%s != %s", got, want)
 	}
 }

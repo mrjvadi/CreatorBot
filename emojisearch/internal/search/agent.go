@@ -26,7 +26,7 @@ func (b Bus) Call(ctx context.Context, tool string, args any) (json.RawMessage, 
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	rep, err := natsx.Request[tgagentv1.CallRequest, tgagentv1.CallReply](ctx, b.Conn, tgagentv1.SubjCall,
-		tgagentv1.CallRequest{Caller: tgagentv1.Caller{ServiceID: tgagentv1.CallerEmojiSearch, ServiceKey: b.Key}, Tool: tool, Args: raw})
+		tgagentv1.CallRequest{Caller: tgagentv1.Caller{ServiceID: tgagentv1.CallerEmojiSearch}, Tool: tool, Args: raw})
 	if err != nil {
 		return nil, err
 	}

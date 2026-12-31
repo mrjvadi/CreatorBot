@@ -20,12 +20,12 @@ import (
 // cached is the lookup edged runs with, against the test broker.
 func cached(t *testing.T, url string) lookup.Lookup {
 	t.Helper()
-	conn, err := natsx.Connect(url, "t", quiet())
+	conn, err := natsx.Connect(url, "t", quiet(), natsx.WithIdentity(testKeys["edge"], testRegistry()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(conn.Close)
-	return lookup.NewCached(&lookup.NATS{Conn: conn, ServiceID: "edge", Secret: secret}, lookup.TTLs{})
+	return lookup.NewCached(&lookup.NATS{Conn: conn, ServiceID: "edge"}, lookup.TTLs{})
 }
 
 func send(t *testing.T, addr, method, path, host, body string, hdr map[string]string) (int, string) {

@@ -22,7 +22,6 @@ import (
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 )
 
 const (
@@ -55,7 +54,6 @@ type runner struct {
 	tg      tgc
 	panel   *panelc
 	natsURL string
-	secret  string
 	faketon string
 	deposit string
 	base    int64 // first user id of this run
@@ -79,19 +77,18 @@ func main() {
 	flag.Parse()
 	r := &runner{
 		natsURL: env("NATS_URL", "nats://127.0.0.1:54222"),
-		secret:  os.Getenv("SERVICE_HMAC_SECRET"),
 		faketon: env("FAKETON_URL", "http://127.0.0.1:58091"),
 		deposit: os.Getenv("TON_DEPOSIT_ADDRESS"),
 		tg:      tgc{base: env("FAKETG_URL", "http://127.0.0.1:58092")},
 	}
-	if r.secret == "" || r.deposit == "" || os.Getenv("CREATOR_DSN") == "" {
-		fatal("SERVICE_HMAC_SECRET, TON_DEPOSIT_ADDRESS and CREATOR_DSN are required (run scripts/e2e-bots.sh)")
+	if r.deposit == "" || os.Getenv("CREATOR_DSN") == "" {
+		fatal("TON_DEPOSIT_ADDRESS and CREATOR_DSN are required (run scripts/e2e-bots.sh)")
 	}
 	// Unique users per run, so a re-run on the same stack starts clean.
 	r.base = 930_000_000 + (time.Now().Unix()%1_000_000)*100
-	r.caller = creatorv1.Caller{ServiceID: "panel", ServiceKey: servicekey.Derive(r.secret, "panel")}
-	r.wcaller = walletv1.Caller{ServiceID: "panel", ServiceKey: servicekey.Derive(r.secret, "panel")}
-	r.adscall = adsv1.Caller{ServiceID: "panel", ServiceKey: servicekey.Derive(r.secret, "panel")}
+	r.caller = creatorv1.Caller{ServiceID: "e2e"}
+	r.wcaller = walletv1.Caller{ServiceID: "e2e"}
+	r.adscall = adsv1.Caller{ServiceID: "e2e"}
 
 	ctx := context.Background()
 	pg, err := pgx.Connect(ctx, os.Getenv("CREATOR_DSN"))
@@ -100,7 +97,7 @@ func main() {
 	}
 	defer pg.Close(ctx)
 	r.pg = pg
-	nc, err := natsx.Connect(r.natsURL, "devstack-e2ebots", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth())
+	nc, err := natsx.Connect(r.natsURL, "devstack-e2ebots", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		fatal("nats: " + err.Error())
 	}

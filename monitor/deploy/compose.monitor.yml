@@ -22,7 +22,6 @@ services:
     environment:
       NATS_URL: nats://cb-nats:4222
       MONITOR_DSN: postgres://monitor_svc:${MONITOR_DB_PASSWORD:?see monitor/deploy/README.md}@postgres:5432/monitor?sslmode=disable
-      SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET}
       MONITOR_BOT_TOKEN: ${MONITOR_BOT_TOKEN:-}
       # Opens the tokens the operator saves for the platform's bots; empty = env only.
       PLATFORMBOT_TOKEN_KEY: ${PLATFORMBOT_TOKEN_KEY:-}

@@ -330,8 +330,7 @@ const (
 // A responder that finds no master secret configured must refuse everything
 // rather than let a misconfiguration open the door (G-32).
 type Caller struct {
-	ServiceID  string `json:"service_id"`
-	ServiceKey string `json:"service_key"`
+	ServiceID string `json:"service_id"`
 }
 
 // Validate checks the caller identified itself.
@@ -341,8 +340,6 @@ func (c Caller) Validate() error {
 		return fmt.Errorf("walletv1: service_id is required")
 	case strings.ContainsAny(c.ServiceID, " \t\n"):
 		return fmt.Errorf("walletv1: service_id %q must not contain whitespace", c.ServiceID)
-	case c.ServiceKey == "":
-		return fmt.Errorf("walletv1: service_key is required")
 	}
 	return nil
 }

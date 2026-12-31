@@ -5,7 +5,6 @@
 #   docker build -f creator/Dockerfile.creatorbot -t registry/creatorbot:<version> .
 #
 # No secrets are baked in; everything comes from the environment.
-# Required:  BOT_TOKEN, NATS_URL, REDIS_URL, SERVICE_HMAC_SECRET
 # NATS auth: NATS_NKEY_SEED (or _FILE) and NATS_INBOX_PREFIX=_INBOX.creatorbot
 # Optional:  PANEL_URL, WALLET_BOT_USERNAME, SERVICE_ID (default creatorbot),
 #            HEALTH_ADDR (default :8089, /healthz)

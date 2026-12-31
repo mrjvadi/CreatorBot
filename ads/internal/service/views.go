@@ -85,7 +85,7 @@ func (s *Service) View(ctx context.Context, e sponsorv1.ViewEvent) (bool, error)
 
 // CreativeGet answers svc.v1.ads.creative.get with a stored photo.
 func (s *Service) CreativeGet(ctx context.Context, req adsv1.CreativeGet) (adsv1.CreativeImage, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.CreativeImage{}, err
 	}
 	if b, err := hex.DecodeString(req.SHA); err != nil || len(b) != 32 {

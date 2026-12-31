@@ -42,7 +42,7 @@ func TestIntegrationNATSWithFakeRuntime(t *testing.T) {
 	}
 
 	// A wrong key is an error envelope, not silence.
-	bad := agentv1.StatusRequest{Caller: agentv1.Caller{ServiceID: "creator", ServiceKey: "nope"}, Instance: "inst1"}
+	bad := agentv1.StatusRequest{Caller: agentv1.Caller{ServiceID: "creator"}, Instance: "inst1"}
 	_, err := natsx.Request[agentv1.StatusRequest, agentv1.StatusReply](ctx, s.client,
 		agentv1.Subject("s1", agentv1.CmdStatus), bad)
 	if errorsv1.CodeOf(err) != errorsv1.CodeUnauthenticated {

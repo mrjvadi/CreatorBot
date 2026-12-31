@@ -49,7 +49,7 @@ func (r *rig) addSecurityRelease(t *testing.T, id, name string, at time.Time) {
 func TestRolloutSubjectsAreOperatorOnly(t *testing.T) {
 	r := setup(t)
 	ctx := context.Background()
-	bad := creatorv1.Caller{ServiceID: "panel", ServiceKey: "nope"}
+	bad := creatorv1.Caller{ServiceID: "panel"}
 	for name, c := range map[string]creatorv1.Caller{"ads (a service, not an operator)": r.ads, "edge": r.edge, "a wrong key": bad} {
 		want := "permission_denied"
 		if name == "a wrong key" {

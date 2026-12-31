@@ -110,7 +110,7 @@ minor و گِرد به پایین (`internal/settle`؛ تست: مجموعِ پر
 | `NATS_NKEY_SEED_FILE` | به‌جای seed: مسیرِ فایلی که seed در آن است (فقط یکی از این دو) |
 | `NATS_INBOX_PREFIX` | پیشوندِ پاسخ‌های این نقش، مثلاً `_INBOX.<نقش>`؛ `platform-nats/cmd/natsauth` همراهِ seed می‌نویسد |
 | `PLATFORM_PRIVATE_KEY` | همان seedِ hub؛ جوابِ slots با آن امضا می‌شود |
-| `SERVICE_HMAC_SECRET`, `SERVICE_ID` (`ads`), `OPERATOR_SERVICES` (`panel`) | احراز؛ ads خودش باید در `OPERATOR_SERVICES`ِ creator باشد (instance را از creator می‌پرسد) |
+| `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`, `SERVICE_ID` (`ads`), `OPERATOR_SERVICES` (`panel`) | احراز؛ ads خودش باید در `OPERATOR_SERVICES`ِ creator باشد (instance را از creator می‌پرسد) |
 | `ADS_ACCOUNT` (`system:ads`), `REVENUE_ACCOUNT` (`system:revenue`) | مبدأ پرداخت و مقصدِ کارمزد (walletd هر دو را باز می‌کند) |
 | `SETTLE_EVERY` (1h), `RECHECK_AFTER` (6h) | حلقه‌ها |
 | `BOT_TOKEN`, `ADS_BOT_USERNAME` | اختیاری: فقط **ارسالِ** خبرِ تأیید/ردِ کمپین به آگهی‌دهنده (توکنِ adsbot؛ polling با adsbot است). بدونِ `BOT_TOKEN` خبری فرستاده نمی‌شود. `ADS_BOT_USERNAME` برای لینکِ «ربات را باز کنید» |
@@ -191,9 +191,9 @@ docker build -f ads/Dockerfile --build-arg VERSION=<version> -t registry/adsd:<v
 
 | متغیر | چیست |
 |---|---|
-| `BOT_TOKEN`, `REDIS_URL`, `SERVICE_HMAC_SECRET` | لازم؛ نبودنِ هرکدام = بالا نمی‌آید |
+| `BOT_TOKEN`, `REDIS_URL`, `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` | لازم؛ نبودنِ هرکدام = بالا نمی‌آید |
 | `NATS_URL`, `NATS_NKEY_SEED`/`_FILE`, `NATS_INBOX_PREFIX=_INBOX.adsbot` | اتصال و نقش |
-| `SERVICE_ID` (`adsbot`) | هویتِ سرویس؛ کلید = `servicekey.Derive` |
+| `SERVICE_ID` (`adsbot`) | هویتِ سرویس؛ کلید امضای جدا (LAW-SECCLOSE-01) |
 | `ADS_ASSET` (`TON`) | واحدِ قیمت؛ ربات نمی‌تواند از ads بپرسد (`settings` فقط اپراتور) |
 | `WALLET_BOT_USERNAME`, `ADS_BOT_USERNAME`, `CREATOR_BOT_USERNAME` | لینکِ عمیق؛ خالی = دکمه نمی‌آید |
 | `HEALTH_ADDR` (`:8091`) | `/healthz` (NATS و Redis) |

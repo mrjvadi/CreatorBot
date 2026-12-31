@@ -20,7 +20,6 @@ import (
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 	tgagentv1 "github.com/mrjvadi/platform-contracts/tgagent/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 
 	"github.com/mrjvadi/tgagent/internal/accounts"
 	"github.com/mrjvadi/tgagent/internal/agent"
@@ -236,7 +235,7 @@ func newEnv(t *testing.T) *env {
 }
 
 func caller(id string) tgagentv1.Caller {
-	return tgagentv1.Caller{ServiceID: id, ServiceKey: servicekey.Derive(master, id)}
+	return tgagentv1.Caller{ServiceID: id}
 }
 
 func panelAdmin() tgagentv1.Admin { return tgagentv1.Admin{Caller: caller("panel"), Actor: 4242} }
@@ -465,7 +464,7 @@ func TestEveryAdminSubjectRefusesNonPanelAndMissingActor(t *testing.T) {
 			t.Errorf("%s: non-panel got %v", subj, err)
 		}
 		// A forged key for "panel".
-		forged := tgagentv1.Caller{ServiceID: "panel", ServiceKey: "deadbeef"}
+		forged := tgagentv1.Caller{ServiceID: "panel"}
 		if _, err := e.ask(e.client, subj, body(forged, 1)); reason(err) != tgagentv1.ReasonCallerNotAllowed {
 			t.Errorf("%s: forged key got %v", subj, err)
 		}
@@ -495,7 +494,7 @@ func TestCallAuthorization(t *testing.T) {
 	}
 	// A bad key is refused the same way.
 	raw, _ := json.Marshal(map[string]any{})
-	if _, err := e.ask(e.client, tgagentv1.SubjCall, tgagentv1.CallRequest{Caller: tgagentv1.Caller{ServiceID: "tgagent-mcp", ServiceKey: "nope"}, Account: "main", Tool: "get_me", Args: raw}); reason(err) != tgagentv1.ReasonCallerNotAllowed {
+	if _, err := e.ask(e.client, tgagentv1.SubjCall, tgagentv1.CallRequest{Caller: tgagentv1.Caller{ServiceID: "tgagent-mcp"}, Account: "main", Tool: "get_me", Args: raw}); reason(err) != tgagentv1.ReasonCallerNotAllowed {
 		t.Fatalf("%v", err)
 	}
 	// The listed caller reads; Telegram content is marked untrusted.

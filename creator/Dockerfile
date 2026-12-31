@@ -8,7 +8,6 @@
 # No secrets are baked in; everything comes from the environment:
 #
 # Required:  POSTGRES_DSN
-# Needed in practice: SERVICE_HMAC_SECRET, NATS_URL (default
 #             nats://127.0.0.1:4222), SETTINGS_KEY (32 bytes, base64; without
 #             it purchases that carry settings are refused)
 # NATS auth: NATS_NKEY_SEED (secret) or NATS_NKEY_SEED_FILE, and
@@ -19,7 +18,6 @@
 # Domains:   BOTS_DOMAIN (empty = custom domains off), EDGE_TARGET, EDGE_IPS,
 #             PANEL_DOMAIN, DNS_RESOLVERS, DOMAIN_RECHECK, DANGLING_GRACE,
 #             DOMAINS_PER_INSTANCE (default for plans with no max_domains), EDGE_SERVICES (default edge), DOMAIN_SALT
-#             (default derived from SERVICE_HMAC_SECRET; never change it)
 #
 # The only embedded files are the Persian words (internal/lang); no web assets.
 

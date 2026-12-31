@@ -9,7 +9,6 @@ import (
 	monitorv1 "github.com/mrjvadi/platform-contracts/monitor/v1"
 	"github.com/mrjvadi/platform-sdk-go/botkit"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 	"github.com/mrjvadi/products/kit/lang"
 	"github.com/mrjvadi/products/kit/updateloop"
@@ -54,7 +53,7 @@ func newTelegramBot(cfg config, log *slog.Logger) (*telegramBot, error) {
 // directory asks creator whose bots are whose.
 func directory(cfg config, conn *natsx.Conn) creator.Client {
 	return creator.NewClient(creator.Client{Conn: conn, Caller: agentv1.Caller{
-		ServiceID: serviceID, ServiceKey: servicekey.Derive(cfg.Secret, serviceID),
+		ServiceID: serviceID,
 	}})
 }
 

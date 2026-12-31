@@ -107,7 +107,7 @@ type target struct {
 // Observe reads the server once. Only one look runs at a time.
 func (o *Observer) Observe(ctx context.Context, req monitorv1.ObserveRequest) (monitorv1.ObserveReply, error) {
 	var none monitorv1.ObserveReply
-	if err := o.auth.Check(req.Caller.ServiceID, req.Caller.ServiceKey); err != nil {
+	if err := o.auth.Check(ctx, req.Caller.ServiceID); err != nil {
 		o.log.Warn("observe refused", "caller", req.Caller.ServiceID, "reason", err.Error())
 		return none, errorsv1.New(errorsv1.CodePermissionDenied, "not allowed to observe")
 	}

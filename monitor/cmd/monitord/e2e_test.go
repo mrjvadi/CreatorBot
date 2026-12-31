@@ -16,7 +16,6 @@ import (
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 	monitorv1 "github.com/mrjvadi/platform-contracts/monitor/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/platform-sdk-go/tg"
 
 	"github.com/mrjvadi/monitor/internal/collect"
@@ -26,8 +25,6 @@ import (
 	"github.com/mrjvadi/monitor/internal/testdb"
 	"github.com/mrjvadi/monitor/internal/watch"
 )
-
-const secret = "test-master-secret"
 
 // clock is the time every part of the monitor sees.
 type clock struct {
@@ -106,7 +103,7 @@ func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)
 
 func connect(t *testing.T, url, name string) *natsx.Conn {
 	t.Helper()
-	c, err := natsx.Connect(url, name, quiet(), natsx.WithTimeout(3*time.Second))
+	c, err := natsx.Connect(url, name, quiet(), natsx.WithTimeout(3*time.Second), identityOption(name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +130,7 @@ func newRig(t *testing.T) *rig {
 		t.Fatal(err)
 	}
 
-	cfg := config{Secret: secret, Owner: 42, Callers: []string{"panel"}}
+	cfg := config{Owner: 42, Callers: []string{"panel"}}
 	conn := connect(t, url, "monitord")
 	w, err := wire(cfg, st, conn, quiet())
 	if err != nil {
@@ -200,7 +197,7 @@ func (r *rig) pass() {
 }
 
 func panel() agentv1.Caller {
-	return agentv1.Caller{ServiceID: "panel", ServiceKey: servicekey.Derive(secret, "panel")}
+	return agentv1.Caller{ServiceID: "panel"}
 }
 
 func ask[Req, Res any](r *rig, subject string, req Req) Res {
@@ -463,8 +460,8 @@ func TestThePanelForgetsAServiceThatIsGoneAndReadsTheActions(t *testing.T) {
 func TestOnlyThePanelWithItsKeyIsAnswered(t *testing.T) {
 	r := newRig(t)
 	for name, c := range map[string]agentv1.Caller{
-		"no key":    {ServiceID: "panel", ServiceKey: "wrong"},
-		"other":     {ServiceID: "creator", ServiceKey: servicekey.Derive(secret, "creator")},
+		"no key":    {ServiceID: "panel"},
+		"other":     {ServiceID: "creator"},
 		"anonymous": {},
 	} {
 		for _, subject := range monitorv1.AllSubjects() {
@@ -484,7 +481,7 @@ func TestWithoutABotTokenAlertsAreRecordedAndNothingIsSent(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	w, err := wire(config{Secret: secret}, st, connect(t, testdb.NATS(t), "monitord"), quiet())
+	w, err := wire(config{}, st, connect(t, testdb.NATS(t), "monitord"), quiet())
 	if err != nil {
 		t.Fatal(err)
 	}

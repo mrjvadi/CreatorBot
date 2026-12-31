@@ -19,21 +19,21 @@ import (
 // caller (the hub); the two console subjects need any trusted service and
 // scope by the user it names.
 
-func (s *Service) service(c adsv1.Caller) error {
+func (s *Service) service(ctx context.Context, c adsv1.Caller) error {
 	if err := c.Validate(); err != nil {
 		return fault(CodeInvalidArgument, "%v", err)
 	}
-	if !s.auth.Service(c.ServiceID, c.ServiceKey) {
+	if !s.auth.Service(ctx, c.ServiceID) {
 		return fault(CodeUnauthenticated, "caller %q is not authorized", c.ServiceID)
 	}
 	return nil
 }
 
-func (s *Service) operator(c adsv1.Caller) error {
-	if err := s.service(c); err != nil {
+func (s *Service) operator(ctx context.Context, c adsv1.Caller) error {
+	if err := s.service(ctx, c); err != nil {
 		return err
 	}
-	if !s.auth.Operator(c.ServiceID, c.ServiceKey) {
+	if !s.auth.Operator(ctx, c.ServiceID) {
 		return fault(CodePermissionDenied, "caller %q is not an operator", c.ServiceID)
 	}
 	return nil
@@ -49,7 +49,7 @@ func categoryView(c store.Category) adsv1.Category {
 
 // Categories answers svc.v1.ads.categories.
 func (s *Service) Categories(ctx context.Context, req adsv1.AdminRequest) (adsv1.CategoryList, error) {
-	if err := s.service(req.Caller); err != nil { // renters pick from it too
+	if err := s.service(ctx, req.Caller); err != nil { // renters pick from it too
 		return adsv1.CategoryList{}, err
 	}
 	list, err := s.store.Categories(ctx)
@@ -65,7 +65,7 @@ func (s *Service) Categories(ctx context.Context, req adsv1.AdminRequest) (adsv1
 
 // SaveCategory answers svc.v1.ads.category.save.
 func (s *Service) SaveCategory(ctx context.Context, req adsv1.SaveCategory) (adsv1.Category, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Category{}, err
 	}
 	c := req.Category
@@ -107,7 +107,7 @@ func creativeView(c store.Campaign) *adsv1.Creative {
 
 // Campaigns answers svc.v1.ads.campaigns.
 func (s *Service) Campaigns(ctx context.Context, req adsv1.AdminRequest) (adsv1.CampaignList, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.CampaignList{}, err
 	}
 	list, err := s.store.Campaigns(ctx)
@@ -124,7 +124,7 @@ func (s *Service) Campaigns(ctx context.Context, req adsv1.AdminRequest) (adsv1.
 // SaveCampaign answers svc.v1.ads.campaign.save. The price must be in the
 // platform's asset: one unit of account, so payouts add up.
 func (s *Service) SaveCampaign(ctx context.Context, req adsv1.SaveCampaign) (adsv1.Campaign, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Campaign{}, err
 	}
 	c := req.Campaign
@@ -198,7 +198,7 @@ func settingsView(st store.Settings) adsv1.Settings {
 
 // Settings answers svc.v1.ads.settings.
 func (s *Service) Settings(ctx context.Context, req adsv1.AdminRequest) (adsv1.Settings, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Settings{}, err
 	}
 	st, err := s.store.Settings(ctx)
@@ -210,7 +210,7 @@ func (s *Service) Settings(ctx context.Context, req adsv1.AdminRequest) (adsv1.S
 
 // SaveSettings answers svc.v1.ads.settings.save.
 func (s *Service) SaveSettings(ctx context.Context, req adsv1.SaveSettings) (adsv1.Settings, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Settings{}, err
 	}
 	if err := req.Settings.Validate(); err != nil {
@@ -255,7 +255,7 @@ func settlementView(st store.Settlement) adsv1.Settlement {
 // ReleaseSettlement answers svc.v1.ads.settlement.release: the operator
 // looked and the payout goes through.
 func (s *Service) ReleaseSettlement(ctx context.Context, req adsv1.SettlementAction) (adsv1.Settlement, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Settlement{}, err
 	}
 	if req.ID <= 0 {
@@ -282,7 +282,7 @@ func (s *Service) ReleaseSettlement(ctx context.Context, req adsv1.SettlementAct
 // VoidSettlement answers svc.v1.ads.settlement.void: the traffic was not
 // real; nobody is paid and the advertisers get their spend back.
 func (s *Service) VoidSettlement(ctx context.Context, req adsv1.SettlementAction) (adsv1.Settlement, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Settlement{}, err
 	}
 	if req.ID <= 0 {
@@ -304,18 +304,18 @@ func (s *Service) VoidSettlement(ctx context.Context, req adsv1.SettlementAction
 // Settlements answers svc.v1.ads.settlements: all for an operator; one
 // bot's for its owner.
 func (s *Service) Settlements(ctx context.Context, req adsv1.SettlementsRequest) (adsv1.SettlementList, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.SettlementList{}, err
 	}
 	if req.User != "" || req.Instance == "" {
 		if req.Instance == "" {
-			if err := s.operator(req.Caller); err != nil {
+			if err := s.operator(ctx, req.Caller); err != nil {
 				return adsv1.SettlementList{}, err
 			}
 		} else if _, err := s.owned(ctx, req.Instance, req.User); err != nil {
 			return adsv1.SettlementList{}, err
 		}
-	} else if err := s.operator(req.Caller); err != nil {
+	} else if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.SettlementList{}, err
 	}
 	list, err := s.store.Settlements(ctx, req.Instance, req.Limit)
@@ -331,7 +331,7 @@ func (s *Service) Settlements(ctx context.Context, req adsv1.SettlementsRequest)
 
 // Stats answers svc.v1.ads.stats.
 func (s *Service) Stats(ctx context.Context, req adsv1.AdminRequest) (adsv1.Stats, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Stats{}, err
 	}
 	st, err := s.store.Stats(ctx)
@@ -352,7 +352,7 @@ func (s *Service) Stats(ctx context.Context, req adsv1.AdminRequest) (adsv1.Stat
 
 // SettleNow answers svc.v1.ads.settle: run a pass on demand.
 func (s *Service) SettleNow(ctx context.Context, req adsv1.AdminRequest) (adsv1.SettleReply, error) {
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.SettleReply{}, err
 	}
 	reply, err := s.Settle(ctx)
@@ -452,14 +452,14 @@ func (s *Service) instanceView(ctx context.Context, inst store.Instance) (adsv1.
 
 // Instance answers svc.v1.ads.instance.
 func (s *Service) Instance(ctx context.Context, req adsv1.InstanceRequest) (adsv1.Instance, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Instance{}, err
 	}
 	if req.Instance == "" {
 		return adsv1.Instance{}, fault(CodeInvalidArgument, "instance is required")
 	}
 	if req.User == "" {
-		if err := s.operator(req.Caller); err != nil {
+		if err := s.operator(ctx, req.Caller); err != nil {
 			return adsv1.Instance{}, err
 		}
 	}
@@ -480,7 +480,7 @@ func (s *Service) Instance(ctx context.Context, req adsv1.InstanceRequest) (adsv
 
 // SetCategory answers svc.v1.ads.instance.category.
 func (s *Service) SetCategory(ctx context.Context, req adsv1.SetCategory) (adsv1.Instance, error) {
-	if err := s.service(req.Caller); err != nil {
+	if err := s.service(ctx, req.Caller); err != nil {
 		return adsv1.Instance{}, err
 	}
 	if err := req.Validate(); err != nil {
@@ -488,7 +488,7 @@ func (s *Service) SetCategory(ctx context.Context, req adsv1.SetCategory) (adsv1
 	}
 	// The operator alone says what kind of channel a bot serves (AD-03):
 	// the rate hangs on it, and a renter would pick the dearest.
-	if err := s.operator(req.Caller); err != nil {
+	if err := s.operator(ctx, req.Caller); err != nil {
 		return adsv1.Instance{}, err
 	}
 	if req.User != "" {

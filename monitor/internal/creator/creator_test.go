@@ -39,7 +39,7 @@ func TestItAsksWithItsOwnIdentityAndKeepsOnlyWhatMayBeShown(t *testing.T) {
 	must(conn.QueueRespond(creatorv1.SubjInstance, "q", func(context.Context, []byte) (any, error) {
 		return errorsv1.Ok(bot), nil
 	}))
-	c := creator.Client{Conn: conn, Caller: agentv1.Caller{ServiceID: "monitor", ServiceKey: "k"}}
+	c := creator.Client{Conn: conn, Caller: agentv1.Caller{ServiceID: "monitor"}}
 	ctx := context.Background()
 	got, err := c.Bots(ctx, 500)
 	must(err)

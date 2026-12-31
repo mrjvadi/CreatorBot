@@ -33,16 +33,6 @@ import (
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 )
 
-// The legacy botpay-compatible subjects live in wallet's internal package,
-// which this module cannot import. They are repeated here and pinned by a test
-// against the shape the wallet uses (see roles_test.go).
-const (
-	legacyPayPrefix        = "pay"
-	legacyPayQueue         = "botpay-workers"
-	legacyPayCompleted     = "pay.completed.*"
-	legacyWalletUpdatedSub = "wallet.updated"
-)
-
 // Role is one identity on the bus.
 type Role struct {
 	// Name is the file and key name: "creator", "agent-s1".
@@ -215,7 +205,7 @@ func edgeCreatorSubjects() []string {
 
 // creatorSubjects is everything creator answers.
 func creatorSubjects() []string {
-	return cat(consoleCreatorSubjects(), edgeCreatorSubjects(), []string{creatorv1.SubjUserStart, creatorv1.SubjInstanceFind, creatorv1.SubjTrafficReport})
+	return cat(consoleCreatorSubjects(), edgeCreatorSubjects(), []string{creatorv1.SubjUserStart, creatorv1.SubjInstanceFind, creatorv1.SubjTrafficReport, entitlementGetSubject})
 }
 
 func adsSubjects() []string {
@@ -296,11 +286,11 @@ func wallet() Role {
 		Name: "wallet",
 		Subscribe: cat(
 			queued(walletv1.SubjQueue, walletSubjects()...),
-			[]string{subQueue(legacyPayPrefix+".>", legacyPayQueue), inbox("wallet") + ".>"},
+			[]string{inbox("wallet") + ".>"},
 		),
 		// The one Toman-to-TON path: wallet asks baseprog's currency
 		// service for the live TON rate; the reply lands in its inbox.
-		Publish:        []string{legacyPayCompleted, legacyWalletUpdatedSub, "svc.v1.currency.symbol"},
+		Publish:        []string{"svc.v1.currency.symbol"},
 		AllowResponses: true,
 		InboxPrefix:    inbox("wallet"),
 	}
@@ -319,7 +309,7 @@ func creator() Role {
 		// totals; creator cannot list or decide withdrawals.
 		walletv1.SubjAdminWithdrawTotals,
 		// «the edge servers changed»: edged asks for the list again.
-		creatorv1.EvtEdgesChanged,
+		creatorv1.EvtEdgesChanged, entitlementChangedPrefix+"*",
 		// Its notices are sent with creatorbot's and walletbot's tokens.
 		pbotv1.SubjToken(pbotv1.Creator), pbotv1.SubjToken(pbotv1.Wallet), pbotv1.SubjNames)
 	return Role{
@@ -573,23 +563,64 @@ func edge() Role {
 	}
 }
 
-// product is the one role every rented product container shares. It can ask
-// the three questions a product has to ask, and it may ask and answer on the
-// link subjects (linkv1) that a customer's bots use to talk to each other.
-// DESIGN §4 lists what this does not close: products are not told apart on the
-// bus, so a container can publish on any link address; the HMAC in every link
-// message, under a key only the two paired bots hold, is what stops it.
-func product() Role {
+// ProductRoleName is the bus role of one rented instance. The role is named
+// for the instance itself, so its inbox and its entitlement subject are its
+// own and no other instance can read them (LAW-SECCLOSE-03).
+func ProductRoleName(instance string) string { return "product-" + instance }
+
+// ValidInstanceID reports whether an instance id can be one subject token
+// and one identity id. A dot or wildcard would widen the instance's inbox
+// and entitlement subscription past itself.
+func ValidInstanceID(id string) error {
+	if id == "" || len(id) > 96 {
+		return fmt.Errorf("natsroles: empty or over-long instance id")
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			return fmt.Errorf("natsroles: instance id %q is not a single literal subject token", id)
+		}
+	}
+	return nil
+}
+
+// entitlement subjects a product instance uses, named here because the
+// plantype contract lives in the products kit, which this module cannot
+// import. The instance publishes its own get and hears only its own change
+// event.
+const (
+	entitlementGetSubject    = "svc.v1.creator.entitlement.get"
+	entitlementChangedPrefix = "evt.v1.creator.entitlement.changed."
+)
+
+// Product is the role of one rented product instance. It can ask the
+// questions a product has to ask and answer on the link subjects that a
+// customer's bots use to talk to each other. The link subscription is queued
+// and shared, so the signed link message (a key only the two paired bots
+// hold) plus the transport signature under this instance's own key are what
+// tell instances apart there; the inbox and entitlement subjects are this
+// instance's alone.
+func Product(instance string) (Role, error) {
+	if err := ValidInstanceID(instance); err != nil {
+		return Role{}, err
+	}
 	return Role{
-		Name: "product",
-		// The link subscription is queued: a plain subscriber on a wildcard
-		// would see every link request on the bus, not only its own.
-		Subscribe: cat([]string{inbox("product") + ".>"}, queued(linkv1.SubjQueue, linkv1.SubjAll)),
-		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, sponsorv1.SubjJoinIntent, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch},
+		Name: ProductRoleName(instance),
+		Subscribe: cat([]string{inbox(instance) + ".>", entitlementChangedPrefix + instance},
+			queued(linkv1.SubjQueue, linkv1.SubjAll)),
+		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, sponsorv1.SubjJoinIntent, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch, entitlementGetSubject},
 			aiv1.ProductSubjects(), posterSubjects()),
 		AllowResponses: true,
-		InboxPrefix:    inbox("product"),
-	}
+		InboxPrefix:    inbox(instance),
+	}, nil
+}
+
+// productDev is the shared product template for local fake-data tests only.
+// It is never issued to a real instance: production instances get Product.
+func productDev() Role {
+	r, _ := Product("dev-instance")
+	r.Name = "product"
+	r.DevOnly = true
+	return r
 }
 
 // platformbots holds the switches and users of the platform's own bots. It
@@ -638,6 +669,46 @@ func monitor() Role {
 	}
 }
 
+// botmanager and apimanager are the legacy managers. They hold their own
+// signed identities like every other service (LAW-SECCLOSE-01) and may ask
+// the wallet only on svc.v1.wallet.* (LAW-SECCLOSE-05); the legacy pay.*
+// subjects are in no role. Their remaining subjects are the legacy deploy,
+// license and source-worker lines, named exactly.
+func botmanager() Role {
+	return Role{
+		Name: "botmanager",
+		Subscribe: cat(
+			queued("managers", "agent.*.heartbeat", "agent.*.result"),
+			queued("botmanager", "source.worker.register", "source.worker.update", "source.worker.heartbeat", "freebot.created", "membership.joined"),
+			[]string{inbox("botmanager") + ".>"},
+		),
+		Publish: []string{
+			walletv1.SubjBalance, walletv1.SubjPay, walletv1.SubjTransfer,
+			"deploy.*", "license.issue", "license.revoke", "license.verify",
+			"gateway.register", "gateway.unregister",
+		},
+		AllowResponses: true,
+		InboxPrefix:    inbox("botmanager"),
+	}
+}
+
+func apimanager() Role {
+	return Role{
+		Name: "apimanager",
+		Subscribe: cat(
+			queued("managers", "agent.*.heartbeat", "agent.*.result"),
+			[]string{inbox("apimanager") + ".>"},
+		),
+		Publish: []string{
+			walletv1.SubjBalance, walletv1.SubjPay, walletv1.SubjTransfer,
+			"deploy.*", "license.issue", "license.revoke", "license.verify",
+			"gateway.register", "gateway.unregister",
+		},
+		AllowResponses: true,
+		InboxPrefix:    inbox("apimanager"),
+	}
+}
+
 // e2e is the role the end-to-end test harness uses to play panel and ads at
 // once. NEVER in production: it is the union of two roles' publish rights.
 func e2e() Role {
@@ -651,9 +722,15 @@ func e2e() Role {
 	}
 }
 
-// For returns every role for the given servers, in a stable order. includeDev
-// adds the dev-only roles.
+// For returns every central role for the given servers, in a stable order.
+// includeDev adds the dev-only roles. Real instances are added with
+// ForInstances; the shared product template exists only as a dev role.
 func For(servers []string, includeDev bool) ([]Role, error) {
+	return ForInstances(servers, nil, includeDev)
+}
+
+// ForInstances is For plus one role per rented instance.
+func ForInstances(servers, instances []string, includeDev bool) ([]Role, error) {
 	roles := []Role{wallet(), creator()}
 	seen := map[string]bool{}
 	for _, s := range servers {
@@ -667,10 +744,22 @@ func For(servers []string, includeDev bool) ([]Role, error) {
 		}
 		roles = append(roles, r)
 	}
-	roles = append(roles, baseprog(), memberbot(), groupwatch(), ads(), panel(), edge(), product(),
-		walletbot(), creatorbot(), adsbot(), tgagent(), tgagentClient(), mediaarchive(), aigate(), monitor(), platformbots(), nilops(), nilagent(), emojisearch())
+	roles = append(roles, baseprog(), memberbot(), groupwatch(), ads(), panel(), edge(),
+		walletbot(), creatorbot(), adsbot(), tgagent(), tgagentClient(), mediaarchive(), aigate(), monitor(), platformbots(), nilops(), nilagent(), emojisearch(), botmanager(), apimanager())
+	seenInst := map[string]bool{}
+	for _, inst := range instances {
+		if seenInst[inst] {
+			continue
+		}
+		seenInst[inst] = true
+		r, err := Product(inst)
+		if err != nil {
+			return nil, err
+		}
+		roles = append(roles, r)
+	}
 	if includeDev {
-		roles = append(roles, e2e())
+		roles = append(roles, e2e(), productDev())
 	}
 	return roles, nil
 }

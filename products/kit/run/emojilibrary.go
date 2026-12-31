@@ -38,7 +38,7 @@ func EmojiLibrary(e Emoji) (*emojilib.Library, error) {
 	o := emojilib.Options{Store: emojilib.PGStore{Pool: e.Pool}, Telegram: tgfiles.New(e.Token, base, nil), Log: e.Log,
 		On: func(ctx context.Context) bool { return e.Switches.On(ctx, features.EmojiLibraryKey) }}
 	if e.Bus != nil {
-		o.Search = emojilib.Platform{Bus: e.Bus.Raw(), Instance: e.Instance}
+		o.Search = emojilib.Platform{Bus: e.Bus, Instance: e.Instance}
 	}
 	wearPack(e.Client, emoji.Default(), e.Switches, e.Log, emojilib.Fallback)
 	return emojilib.New(o)

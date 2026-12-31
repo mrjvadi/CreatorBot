@@ -38,7 +38,7 @@ With NATS_URL set, mcp and call go through the tgagentd daemon (svc.v1.tgagent.c
 instead of connecting to Telegram themselves.
 Environment: TGAGENT_HOME, TGAGENT_PROXY (socks5://[user:pass@]host:port), TG_API_ID, TG_API_HASH,
 and for daemon mode NATS_URL, NATS_NKEY_SEED(_FILE), NATS_INBOX_PREFIX, TGAGENT_SERVICE_ID,
-TGAGENT_SERVICE_KEY (or SERVICE_HMAC_SECRET).
+SERVICE_IDENTITY_ID, SERVICE_SIGNING_KEY, SERVICE_PUBLIC_KEYS.
 `)
 	return 2
 }

@@ -16,10 +16,9 @@ type config struct {
 	PostgresDSN string
 	NATSURL     string
 
-	ServiceHMACSecret string
-	ServiceID         string
-	Operators         []string
-	AdminIDs          []int64
+	ServiceID string
+	Operators []string
+	AdminIDs  []int64
 
 	// Key signs slot replies: the platform's private key (the same seed the
 	// hub holds as PLATFORM_PRIVATE_KEY).
@@ -55,20 +54,19 @@ type config struct {
 
 func loadConfig() (config, error) {
 	c := config{
-		PostgresDSN:       os.Getenv("POSTGRES_DSN"),
-		NATSURL:           envOr("NATS_URL", "nats://127.0.0.1:4222"),
-		ServiceHMACSecret: os.Getenv("SERVICE_HMAC_SECRET"),
-		ServiceID:         envOr("SERVICE_ID", "ads"),
-		AdsAccount:        envOr("ADS_ACCOUNT", "system:ads"),
-		Revenue:           envOr("REVENUE_ACCOUNT", "system:revenue"),
-		HealthAddr:        envOr("HEALTH_ADDR", ":8089"),
-		Instance:          os.Getenv("INSTANCE_ID"),
-		BotToken:          strings.TrimSpace(os.Getenv("BOT_TOKEN")),
-		AdsBotUsername:    strings.TrimPrefix(strings.TrimSpace(os.Getenv("ADS_BOT_USERNAME")), "@"),
-		TelegramAPI:       strings.TrimSpace(os.Getenv("TELEGRAM_API_URL")),
-		PublicURL:         strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_URL")), "/"),
-		ChannelBotURL:     strings.TrimSpace(os.Getenv("PUBLISHER_CHANNEL_BOT_URL")),
-		GroupBotURL:       strings.TrimSpace(os.Getenv("PUBLISHER_GROUP_BOT_URL")),
+		PostgresDSN:    os.Getenv("POSTGRES_DSN"),
+		NATSURL:        envOr("NATS_URL", "nats://127.0.0.1:4222"),
+		ServiceID:      envOr("SERVICE_ID", "ads"),
+		AdsAccount:     envOr("ADS_ACCOUNT", "system:ads"),
+		Revenue:        envOr("REVENUE_ACCOUNT", "system:revenue"),
+		HealthAddr:     envOr("HEALTH_ADDR", ":8089"),
+		Instance:       os.Getenv("INSTANCE_ID"),
+		BotToken:       strings.TrimSpace(os.Getenv("BOT_TOKEN")),
+		AdsBotUsername: strings.TrimPrefix(strings.TrimSpace(os.Getenv("ADS_BOT_USERNAME")), "@"),
+		TelegramAPI:    strings.TrimSpace(os.Getenv("TELEGRAM_API_URL")),
+		PublicURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_URL")), "/"),
+		ChannelBotURL:  strings.TrimSpace(os.Getenv("PUBLISHER_CHANNEL_BOT_URL")),
+		GroupBotURL:    strings.TrimSpace(os.Getenv("PUBLISHER_GROUP_BOT_URL")),
 	}
 	if c.PostgresDSN == "" {
 		return config{}, fmt.Errorf("config: POSTGRES_DSN is required")

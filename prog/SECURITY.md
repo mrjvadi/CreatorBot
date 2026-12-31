@@ -36,7 +36,7 @@
 
 فعلاً فقط env درست شد. `member-bot/internal/lock/server.go`'s `authMiddleware` هنوز اگر
 `apiKey` خالی برسد هیچ `log.Fatal`ای در startup نمی‌زند — برخلافِ الگویی که fraud-engine
-(۲۰۲۶-۰۷-۱۴) و webhook-gateway/`SERVICE_HMAC_SECRET` دنبال می‌کنند. باید همان الگو این‌جا هم
+(۲۰۲۶-۰۷-۱۴) و webhook-gateway/`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` دنبال می‌کنند. باید همان الگو این‌جا هم
 اضافه شود.
 
 ### agentmanager deploy envelope — بخش اصالت رفع شد (۲۰۲۶-۰۷-۱۵، Plan 001)
@@ -44,7 +44,7 @@
 DeployCommand حالا احراز هویت درون‌پیام دارد: چهار فیلد envelope
 (`service_id/service_key/issued_at/nonce`)، یک `Verifier` در
 `agentmanager/internal/queue/authz.go` با HMAC + پنجره‌ی تازگی + nonce store، و رد شدن
-دستور پیش از enqueue در `worker.go`. `agentmanager` بدون `SERVICE_HMAC_SECRET` fail-closed
+دستور پیش از enqueue در `worker.go`. `agentmanager` بدون `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` fail-closed
 است. همه‌ی publisher های deploy (botmanager wizard/svctest، apimanager handler،
 e2e-provision) از مسیر امضاشده‌ی `shared-core/docker.Manager` می‌روند.
 

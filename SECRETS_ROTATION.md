@@ -12,7 +12,7 @@
 ### ۱. چرخش secret های اپلیکیشنی (self-contained)
 مقادیر نو با `openssl rand -hex 32` تولید و در `.env` ها جایگزین شدند؛ گروه‌های مشترک
 بین‌سرویسی هماهنگ ماندند (تأییدشده با مقایسه‌ی hash):
-- **مشترک (یک مقدار):** `SERVICE_HMAC_SECRET` (۷ سرویس)، `ENCRYPTION_KEY` (۷ فایل)،
+- **مشترک (یک مقدار):** `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` (۷ سرویس)، `ENCRYPTION_KEY` (۷ فایل)،
   `JWT_ACCESS_SECRET`، `JWT_REFRESH_SECRET`، `AGENT_API_KEY`، `INTERNAL_KEY`،
   `LOCK_API_SECRET`، `SERVICE_KEY_BOTMANAGER/UPLOADER/VPN`، `BOTPAY_API_KEY`.
 - **جفت‌های admin (هر دو طرف یک مقدار):** `fraud-engine.ADMIN_KEY = ads-bot.FRAUD_ADMIN_KEY`،
@@ -57,7 +57,7 @@
 
 ## بعد از rotation — سلامت‌سنجی
 1. `run.sh` را با `.env` های نو بالا بیاور.
-2. چک کن سرویس‌ها HMAC handshake را رد نمی‌کنند (چون `SERVICE_HMAC_SECRET` مشترک هماهنگ عوض شده).
+2. چک کن سرویس‌ها HMAC handshake را رد نمی‌کنند (چون `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` مشترک هماهنگ عوض شده).
 3. `git log --all -- '*.env'` (به‌جز `.env.example`) باید خالی باشد.
 4. اگر داده‌ی رمزشده‌ی قبلی وجود داشت (session/رمز پنل)، به‌خاطر تغییر `ENCRYPTION_KEY`
    ناخوانا می‌شود (در dev قابل‌قبول؛ داده دورریختنی).

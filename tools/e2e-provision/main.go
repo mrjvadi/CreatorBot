@@ -4,7 +4,7 @@
 // ولی از بیرون و مرحله‌به‌مرحله با گزارش PASS/FAIL، تا هر حلقه‌ی زنجیره
 // جدا تأیید شود:
 //
-//	۱. pay.credit → pay.balance → pay.deduct   (botpay + HMAC auth)
+//	۱. svc.v1.wallet.transfer/balance/pay (signed botmanager identity)
 //	۲. license.issue                            (license-service)
 //	۳. publish DeployCommand به deploy.<serverID> (agentmanager → image-registry → docker)
 //	۴. انتظار برای agent.<serverID>.result
@@ -14,7 +14,7 @@
 //
 // اجرا (از پوشه‌ی tools/e2e-provision):
 //
-//	go run . -hmac <SERVICE_HMAC_SECRET> -bot-token <token> -server-id cbe9f282-...
+//	SERVICE_IDENTITY_ID=botmanager SERVICE_SIGNING_KEY=... SERVICE_PUBLIC_KEYS=... go run . -bot-token <token> -server-id ...
 package main
 
 import (
@@ -30,7 +30,6 @@ import (
 	"github.com/mrjvadi/creatorbot/shared/licenseclient"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
-	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/protocol"
 )
 
@@ -38,7 +37,6 @@ func main() {
 	natsURL := flag.String("nats", "nats://localhost:4222", "آدرس NATS")
 	natsUser := flag.String("nats-user", "nats", "")
 	natsPass := flag.String("nats-pass", "nats_secret", "")
-	hmacSecret := flag.String("hmac", os.Getenv("SERVICE_HMAC_SECRET"), "SERVICE_HMAC_SECRET (همان مقدار سرویس‌ها)")
 	botToken := flag.String("bot-token", "", "توکن تلگرام ربات uploader ای که deploy می‌شود")
 	serverID := flag.String("server-id", "cbe9f282-06a4-4c23-83b2-fe52b8ff9e17", "SERVER_ID سرور هدف (agentmanager)")
 	tgID := flag.Int64("tg", 900000001, "TelegramID کاربر تست برای کیف‌پول")
@@ -48,8 +46,8 @@ func main() {
 	flag.Parse()
 	_ = keep
 
-	if *hmacSecret == "" || *botToken == "" {
-		fmt.Fprintln(os.Stderr, "فلگ‌های -hmac و -bot-token لازم‌اند")
+	if *botToken == "" {
+		fmt.Fprintln(os.Stderr, "فلگ -bot-token لازم است")
 		os.Exit(2)
 	}
 	botID, err := botIDFromToken(*botToken)
@@ -83,29 +81,28 @@ func main() {
 
 	// ── ۱. کیف‌پول (botpay از طریق NATS + HMAC، مثل خود botmanager) ──
 	pay := natspayclient.New(nc, nil, natspayclient.Config{
-		ServiceID:  "botmanager",
-		ServiceKey: auth.ComputeServiceKey(*hmacSecret, "botmanager"),
-		Timeout:    5 * time.Second,
+		ServiceID: "botmanager",
+
+		Timeout: 5 * time.Second,
 	})
 	if err := pay.Credit(ctx, *tgID, 1.5, "e2e-test-credit", `{"src":"e2e-provision"}`); err != nil {
-		fatal("pay.credit", err)
+		fatal("wallet credit", err)
 	}
-	pass("pay.credit", "1.5 TON به کاربر تست")
+	pass("wallet credit", "1.5 TON به کاربر تست")
 	bal, err := pay.Balance(ctx, *tgID)
 	if err != nil {
-		fatal("pay.balance", err)
+		fatal("wallet balance", err)
 	}
-	pass("pay.balance", fmt.Sprintf("total=%.2f TON", bal.Total))
+	pass("wallet balance", fmt.Sprintf("total=%.2f TON", bal.Total))
 	newBal, err := pay.Deduct(ctx, *tgID, 0.5, "e2e-test-deduct", fmt.Sprintf("e2e-%d", time.Now().UnixNano()))
 	if err != nil {
-		fatal("pay.deduct", err)
+		fatal("wallet pay", err)
 	}
-	pass("pay.deduct", fmt.Sprintf("0.5 TON کسر شد، مانده=%.2f", newBal))
+	pass("wallet pay", fmt.Sprintf("0.5 TON کسر شد، مانده=%.2f", newBal))
 
 	// ── ۲. صدور لایسنس (license-service) ─────────────────────────
 	lic := licenseclient.New(nc, licenseclient.Config{
-		ServiceID:  "botmanager",
-		ServiceKey: auth.ComputeServiceKey(*hmacSecret, "botmanager"),
+		ServiceID: "botmanager",
 	})
 	instanceID := "bot_" + strconv.FormatInt(botID, 10)
 	licToken, err := lic.Issue(ctx, botID, instanceID, "e2e-owner", *serverID, "")
@@ -136,7 +133,7 @@ func main() {
 	cmd.ServiceID = "botmanager"
 	cmd.IssuedAt = time.Now().Unix()
 	cmd.Nonce = fmt.Sprintf("e2e-%d", time.Now().UnixNano())
-	cmd.ServiceKey = auth.ComputeServiceKey(*hmacSecret, "botmanager")
+	cmd.ServiceID = "botmanager"
 	if err := nc.Publish(ctx, protocol.DeploySubject(*serverID), cmd); err != nil {
 		fatal("publish deploy", err)
 	}

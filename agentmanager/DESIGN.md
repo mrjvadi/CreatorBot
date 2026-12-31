@@ -245,7 +245,7 @@ heartbeat نمی‌فرستد (heartbeatِ کهنه همان علامتی است
 
 ## ۱۰. احرازِ هویت
 
-- هر فرمان `caller` دارد: `HMAC-SHA256(SERVICE_HMAC_SECRET, service_id)` در
+- هر فرمان `caller` دارد: `HMAC-SHA256(SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed), service_id)` در
   زمانِ ثابت مقایسه می‌شود — همان طرحِ creator و wallet
   (`platform-sdk-go/servicekey`). `bot_*` هرگز caller نیست.
 - علاوه بر آن فقط `ALLOWED_CALLERS` (پیش‌فرض `creator`) می‌توانند فرمان بدهند:
@@ -272,7 +272,7 @@ heartbeat نمی‌فرستد (heartbeatِ کهنه همان علامتی است
 ## ۱۲. پیکربندی (env، G-60)
 
 `SERVER_ID` (اجباری، بدونِ نقطه)، `REGION`، `CAPACITY`، `DRAINING`، `NATS_URL`،
-`SERVICE_HMAC_SECRET`، `ALLOWED_CALLERS`، `DOCKER_HOST`، `ALLOWED_IMAGES`،
+`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`، `ALLOWED_CALLERS`، `DOCKER_HOST`، `ALLOWED_IMAGES`،
 `DATA_ROOT`، `ENV_DIR`، `PRODUCT_NETWORK`، `PRODUCT_USER`، `PRODUCT_PLATFORM_KEY`،
 `DEFAULT_MEMORY_MB` (256)، `MAX_MEMORY_MB` (2048)، `MEMORY_BUDGET_MB`، `CPUS`،
 `PIDS_LIMIT`، `MAX_RESTARTS`، `TICK_EVERY` (5s)، `STARTUP_GRACE` (2m)،

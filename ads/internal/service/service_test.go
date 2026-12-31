@@ -199,15 +199,15 @@ func setup(t *testing.T) *rig {
 		"inst_free": {ID: "inst_free", User: "user:8", Free: true, PlatformSlots: 1},
 	}}
 	r.creator = creator
-	az := auth.New("secret", "panel")
+	az := auth.New("panel")
 	r.svc, err = service.New(st, creator, r.wallet, r.member, az, func() time.Time { return r.now },
 		service.Config{Key: priv, AdsAccount: "system:ads", Revenue: "system:revenue", PublicURL: "https://panel.example"}, quiet())
 	if err != nil {
 		t.Fatal(err)
 	}
 	r.svc.SetStanding(r.standing)
-	r.hub = adsv1.Caller{ServiceID: "panel", ServiceKey: auth.ComputeServiceKey("secret", "panel")}
-	r.product = adsv1.Caller{ServiceID: "uploader", ServiceKey: auth.ComputeServiceKey("secret", "uploader")}
+	r.hub = adsv1.Caller{ServiceID: "panel"}
+	r.product = adsv1.Caller{ServiceID: "uploader"}
 	// The platform's own campaigns are paid out of money the platform put in
 	// the ads account, not out of advertisers' budgets: fund that float here.
 	r.wallet.setBalance("system:ads", platformFloat)

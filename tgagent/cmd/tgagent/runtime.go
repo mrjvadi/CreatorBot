@@ -13,7 +13,6 @@ import (
 	"github.com/gotd/td/telegram"
 	tgagentv1 "github.com/mrjvadi/platform-contracts/tgagent/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 
 	"github.com/mrjvadi/tgagent/internal/accounts"
 	"github.com/mrjvadi/tgagent/internal/agent"
@@ -104,21 +103,13 @@ func withRemote(ctx context.Context, account string, fn func(ctx context.Context
 	if id == "" {
 		id = "tgagent-mcp"
 	}
-	key := os.Getenv("TGAGENT_SERVICE_KEY")
-	if key == "" {
-		master := os.Getenv("SERVICE_HMAC_SECRET")
-		if master == "" {
-			return errors.New("remote mode needs TGAGENT_SERVICE_KEY (or SERVICE_HMAC_SECRET to derive it)")
-		}
-		key = servicekey.Derive(master, id)
-	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
-	conn, err := natsx.Connect(os.Getenv("NATS_URL"), "tgagent-client", log, natsx.WithEnvAuth())
+	conn, err := natsx.Connect(os.Getenv("NATS_URL"), "tgagent-client", log, natsx.WithEnvAuth(), natsx.WithEnvIdentity())
 	if err != nil {
 		return fmt.Errorf("cannot connect to NATS: %w", err)
 	}
 	defer conn.Close()
-	return fn(ctx, remote.New(conn, tgagentv1.Caller{ServiceID: id, ServiceKey: key}, account))
+	return fn(ctx, remote.New(conn, tgagentv1.Caller{ServiceID: id}, account))
 }
 
 // withAgent connects locally with the stored session of one account and runs

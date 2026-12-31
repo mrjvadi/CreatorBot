@@ -9,8 +9,8 @@ import (
 	"github.com/mrjvadi/monitor/internal/collect"
 )
 
-func TestConfigNeedsItsDatabaseAndSecretAndChecksTheRest(t *testing.T) {
-	base := map[string]string{"MONITOR_DSN": "dsn", "SERVICE_HMAC_SECRET": "s"}
+func TestConfigNeedsItsDatabaseAndChecksTheRest(t *testing.T) {
+	base := map[string]string{"MONITOR_DSN": "dsn"}
 	load := func(extra ...string) (config, error) {
 		env := map[string]string{}
 		for k, v := range base {
@@ -31,7 +31,6 @@ func TestConfigNeedsItsDatabaseAndSecretAndChecksTheRest(t *testing.T) {
 	}
 	for name, bad := range map[string][]string{
 		"no dsn":     {"MONITOR_DSN", ""},
-		"no secret":  {"SERVICE_HMAC_SECRET", ""},
 		"owner":      {"MONITOR_OWNER_ID", "-1"},
 		"targets":    {"HEALTH_TARGETS", "walletd"},
 		"too often":  {"OBSERVE_EVERY", "1ms"},

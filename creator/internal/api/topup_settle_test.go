@@ -71,7 +71,7 @@ func (w *scriptedWallet) paid() int {
 // withWallet builds an API on the rig's store and a different wallet.
 func (r *rig) withWallet(t *testing.T, w api.Wallet) *api.API {
 	t.Helper()
-	a, err := api.New(r.store, r.runner, w, auth.New("secret", "panel"), func() time.Time { return r.now },
+	a, err := api.New(r.store, r.runner, w, auth.New("panel"), func() time.Time { return r.now },
 		api.Config{Treasury: "system:treasury"}, quiet())
 	if err != nil {
 		t.Fatal(err)

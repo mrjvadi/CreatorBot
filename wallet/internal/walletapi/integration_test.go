@@ -974,7 +974,7 @@ func TestManualCreditUsesTreasuryAndReplaysThroughLedger(t *testing.T) {
 func TestWalletbotOpensZeroBalanceWalletWithoutDeposit(t *testing.T) {
 	r := newRig(t)
 	req := walletv1.BalanceRequest{
-		Caller: walletv1.Caller{ServiceID: ServiceWalletBot, ServiceKey: "test"},
+		Caller: walletv1.Caller{ServiceID: ServiceWalletBot},
 		Party:  userParty(902),
 	}
 	for i := 0; i < 2; i++ {

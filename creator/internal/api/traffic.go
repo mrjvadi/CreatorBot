@@ -33,7 +33,7 @@ func (a *API) traffic() (trafficStore, error) {
 // (download/upload of its services). Only trusted services report; the
 // account is derived from the instance in the store.
 func (a *API) TrafficReport(ctx context.Context, req creatorv1.TrafficReport) (creatorv1.TrafficStatus, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.TrafficStatus{}, err
 	}
 	if (req.Source == "baseprog") != (req.Caller.ServiceID == "baseprog") {
@@ -70,7 +70,7 @@ func (a *API) TrafficReport(ctx context.Context, req creatorv1.TrafficReport) (c
 }
 
 func (a *API) TrafficStatus(ctx context.Context, req creatorv1.TrafficStatusRequest) (creatorv1.TrafficStatus, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.TrafficStatus{}, err
 	}
 	if !telegramUserID(req.User) {
@@ -90,7 +90,7 @@ func (a *API) TrafficStatus(ctx context.Context, req creatorv1.TrafficStatusRequ
 // TrafficPurchase buys account traffic at the one global fixed TON price.
 // While the owner has not set that price and unit, sale is closed.
 func (a *API) TrafficPurchase(ctx context.Context, req creatorv1.TrafficPurchase) (creatorv1.TrafficStatus, error) {
-	if err := a.service(req.Caller); err != nil {
+	if err := a.service(ctx, req.Caller); err != nil {
 		return creatorv1.TrafficStatus{}, err
 	}
 	if !telegramUserID(req.User) || len(req.Key) < 8 || len(req.Key) > 128 || req.Units < 1 || req.Units > 100000 {
@@ -131,7 +131,7 @@ func (a *API) TrafficPurchase(ctx context.Context, req creatorv1.TrafficPurchase
 }
 
 func (a *API) AdminTraffic(ctx context.Context, req creatorv1.AdminTrafficRequest) (creatorv1.AdminTrafficReport, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.AdminTrafficReport{}, err
 	}
 	ts, err := a.traffic()
@@ -146,7 +146,7 @@ func (a *API) AdminTraffic(ctx context.Context, req creatorv1.AdminTrafficReques
 }
 
 func (a *API) AdminTrafficEdit(ctx context.Context, req creatorv1.AdminTrafficEdit) (creatorv1.TrafficStatus, error) {
-	if err := a.operator(req.Caller); err != nil {
+	if err := a.operator(ctx, req.Caller); err != nil {
 		return creatorv1.TrafficStatus{}, err
 	}
 	if !telegramUserID(req.User) || len(req.Key) < 8 || len(req.Key) > 128 ||

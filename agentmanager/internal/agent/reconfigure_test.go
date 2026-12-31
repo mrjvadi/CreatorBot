@@ -14,6 +14,7 @@ import (
 	agentv1 "github.com/mrjvadi/platform-contracts/agent/v1"
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
 	productv1 "github.com/mrjvadi/platform-contracts/product/v1"
+	"github.com/mrjvadi/platform-sdk-go/identity"
 
 	"github.com/mrjvadi/agentmanager/internal/auth"
 	"github.com/mrjvadi/agentmanager/internal/runtime"
@@ -223,8 +224,8 @@ func TestReconfigureOfATornDownInstanceIsGone(t *testing.T) {
 
 func TestReconfigureChecksTheCallerBeforeTheRequest(t *testing.T) {
 	r := newRig(t)
-	_, err := r.a.Reconfigure(context.Background(), agentv1.ReconfigureRequest{
-		Caller: agentv1.Caller{ServiceID: "creator", ServiceKey: "bad"}, Instance: "", Key: "",
+	_, err := r.a.Reconfigure(identity.WithSigner(context.Background(), "wallet"), agentv1.ReconfigureRequest{
+		Caller: agentv1.Caller{ServiceID: "creator"}, Instance: "", Key: "",
 	})
 	wantErr(t, err, errorsv1.CodeUnauthenticated, "")
 	_, err = r.a.Reconfigure(context.Background(), agentv1.ReconfigureRequest{Caller: creator(), Instance: "a"})
@@ -316,7 +317,7 @@ func TestTickDoesNotRestartAContainerBeingReconfigured(t *testing.T) {
 func (r *rig) restart() *rig {
 	r.t.Helper()
 	a, err := New(r.cfg, Deps{
-		Runtime: r.rt, Auth: auth.New(secret, "creator"), Prober: r.probe,
+		Runtime: r.rt, Auth: auth.New("creator"), Prober: r.probe,
 		MemAvailable: func() (int64, error) { return r.mem, r.memErr },
 		Now:          r.clk.Now,
 	})

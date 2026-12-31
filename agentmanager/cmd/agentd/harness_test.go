@@ -113,7 +113,7 @@ func startStack(t *testing.T, natsURL string, rt runtime.Runtime, cfg agent.Conf
 }
 
 func (s *stack) caller() agentv1.Caller {
-	return agentv1.Caller{ServiceID: "creator", ServiceKey: auth.ComputeServiceKey(testSecret, "creator")}
+	return agentv1.Caller{ServiceID: "creator"}
 }
 
 // heartbeatWith waits for a heartbeat that satisfies ok.

@@ -9,6 +9,8 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+
+	"github.com/mrjvadi/platform-sdk-go/identity"
 )
 
 // Config تنظیمات اتصال به NATS.
@@ -25,6 +27,41 @@ type Config struct {
 type Client struct {
 	nc *nats.Conn
 	js jetstream.JetStream
+
+	// signer and registry are this process's own identity and the public
+	// keys it trusts (LAW-SECCLOSE-01). Every publish and request is signed
+	// with the process's own key; every delivery is verified against the
+	// registry and refused unsigned, forged, replayed or mis-claimed.
+	// There is no shared secret on this bus either.
+	signer   *identity.Signer
+	registry identity.Registry
+	replay   *identity.ReplayCache
+}
+
+// sign wraps data for subject under this process's own key.
+func (c *Client) sign(subject string, data []byte) ([]byte, error) {
+	env, err := c.signer.Sign(subject, data, identity.DefaultTTL, time.Now())
+	if err != nil {
+		return nil, fmt.Errorf("nats: sign %s: %w", subject, err)
+	}
+	return json.Marshal(env)
+}
+
+// verify unwraps one delivery for subject, refusing anything unsigned,
+// forged, replayed or claiming another identity.
+func (c *Client) verify(subject string, data []byte) ([]byte, error) {
+	var env identity.Envelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return nil, fmt.Errorf("nats: unsigned delivery on %s refused", subject)
+	}
+	signer, err := identity.Verify(c.registry, subject, env, c.replay, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if err := identity.CheckClaim(signer, env.Payload); err != nil {
+		return nil, err
+	}
+	return env.Payload, nil
 }
 
 // New اتصال به NATS برقرار می‌کند.
@@ -42,6 +79,20 @@ func New(cfg Config) (*Client, error) {
 		opts = append(opts, nats.UserInfo(cfg.Username, cfg.Password))
 	}
 
+	// Identity first, fail closed: a legacy manager without its own key and
+	// the public registry does not start on the bus at all.
+	signer, err := identity.LoadSignerFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	registry, err := identity.LoadRegistryFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := registry[signer.ID]; !ok {
+		return nil, fmt.Errorf("nats: registry does not list this identity %q", signer.ID)
+	}
+
 	nc, err := nats.Connect(cfg.URL, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("nats: connect: %w", err)
@@ -53,13 +104,16 @@ func New(cfg Config) (*Client, error) {
 		return nil, fmt.Errorf("nats: jetstream: %w", err)
 	}
 
-	return &Client{nc: nc, js: js}, nil
+	return &Client{nc: nc, js: js, signer: signer, registry: registry, replay: identity.NewReplayCache()}, nil
 }
 
 // Publish یک پیام JSON به یک subject publish می‌کند.
 func (c *Client) Publish(ctx context.Context, subject string, payload any) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
+		return err
+	}
+	if data, err = c.sign(subject, data); err != nil {
 		return err
 	}
 	_, err = c.js.Publish(ctx, subject, data)
@@ -72,6 +126,9 @@ func (c *Client) PublishCore(subject string, payload any) error {
 	if err != nil {
 		return err
 	}
+	if data, err = c.sign(subject, data); err != nil {
+		return err
+	}
 	return c.nc.Publish(subject, data)
 }
 
@@ -81,14 +138,12 @@ func (c *Client) PublishCore(subject string, payload any) error {
 // جهت سادگی فقط error برمی‌گرداند.
 func (c *Client) Subscribe(subject string, handler func([]byte)) error {
 	_, err := c.nc.Subscribe(subject, func(msg *nats.Msg) {
-		handler(msg.Data)
+		body, err := c.verify(msg.Subject, msg.Data)
+		if err != nil {
+			return // unsigned, forged or replayed: never reaches the handler
+		}
+		handler(body)
 	})
-	return err
-}
-
-// SubscribeRaw مستقیماً *nats.Subscription برمی‌گرداند — برای request/reply.
-func (c *Client) SubscribeRaw(subject string, handler func(*nats.Msg)) error {
-	_, err := c.nc.Subscribe(subject, handler)
 	return err
 }
 
@@ -96,7 +151,11 @@ func (c *Client) SubscribeRaw(subject string, handler func(*nats.Msg)) error {
 // هر پیام فقط به یک instance می‌رسد (load balancing).
 func (c *Client) QueueSubscribe(subject, queue string, handler func([]byte)) error {
 	_, err := c.nc.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
-		handler(msg.Data)
+		body, err := c.verify(msg.Subject, msg.Data)
+		if err != nil {
+			return
+		}
+		handler(body)
 	})
 	return err
 }
@@ -183,10 +242,18 @@ func (c *Client) Request(ctx context.Context, subject string, payload any, out a
 		timeout = 3 * time.Second
 	}
 
+	if data, err = c.sign(subject, data); err != nil {
+		return err
+	}
 	msg, err := c.nc.Request(subject, data, timeout)
 	if err != nil {
 		return fmt.Errorf("nats request %q: %w", subject, err)
 	}
+	body, err := c.verify(identity.ReplySubject(subject), msg.Data)
+	if err != nil {
+		return fmt.Errorf("nats request %q: reply refused: %w", subject, err)
+	}
+	msg.Data = body
 
 	// بررسی خطای سمت responder (در header یا body با فیلد error)
 	if out != nil {
@@ -202,12 +269,24 @@ func (c *Client) Request(ctx context.Context, subject string, payload any, out a
 // اگر خطا برگردد، پاسخ به صورت JSON با فیلد "error" ارسال می‌شود.
 func (c *Client) Respond(subject string, handler func(data []byte) (any, error)) error {
 	_, err := c.nc.Subscribe(subject, func(msg *nats.Msg) {
-		resp, herr := handler(msg.Data)
+		body, verr := c.verify(msg.Subject, msg.Data)
+		if verr != nil {
+			// Unsigned, forged or replayed: signed generic refusal, no handler.
+			out, _ := json.Marshal(map[string]string{"error": "unauthenticated"})
+			if out, verr = c.sign(identity.ReplySubject(msg.Subject), out); verr == nil {
+				_ = msg.Respond(out)
+			}
+			return
+		}
+		resp, herr := handler(body)
 		var out []byte
 		if herr != nil {
 			out, _ = json.Marshal(map[string]string{"error": herr.Error()})
 		} else {
 			out, _ = json.Marshal(resp)
+		}
+		if out, verr = c.sign(identity.ReplySubject(msg.Subject), out); verr != nil {
+			return
 		}
 		_ = msg.Respond(out)
 	})
@@ -221,12 +300,24 @@ func (c *Client) Respond(subject string, handler func(data []byte) (any, error))
 // بین چند instance از یک سرویس (فقط یکی پاسخ می‌دهد).
 func (c *Client) QueueRespond(subject, queue string, handler func(data []byte) (any, error)) error {
 	_, err := c.nc.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
-		resp, herr := handler(msg.Data)
+		body, verr := c.verify(msg.Subject, msg.Data)
+		if verr != nil {
+			// Unsigned, forged or replayed: signed generic refusal, no handler.
+			out, _ := json.Marshal(map[string]string{"error": "unauthenticated"})
+			if out, verr = c.sign(identity.ReplySubject(msg.Subject), out); verr == nil {
+				_ = msg.Respond(out)
+			}
+			return
+		}
+		resp, herr := handler(body)
 		var out []byte
 		if herr != nil {
 			out, _ = json.Marshal(map[string]string{"error": herr.Error()})
 		} else {
 			out, _ = json.Marshal(resp)
+		}
+		if out, verr = c.sign(identity.ReplySubject(msg.Subject), out); verr != nil {
+			return
 		}
 		_ = msg.Respond(out)
 	})

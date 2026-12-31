@@ -170,7 +170,7 @@ func TestOnlyTheOwnerTouchesAnInstancesDomains(t *testing.T) {
 		t.Fatalf("a stranger changed something: %+v", list)
 	}
 	// A caller that is not a trusted service gets nowhere, owner or not.
-	bad := creatorv1.DomainRequest{Caller: creatorv1.Caller{ServiceID: "panel", ServiceKey: "wrong"}, User: "user:7", Instance: inst.ID, Host: "x.customer.com"}
+	bad := creatorv1.DomainRequest{Caller: creatorv1.Caller{ServiceID: "panel"}, User: "user:7", Instance: inst.ID, Host: "x.customer.com"}
 	if _, err := r.api.DomainAdd(ctx, bad); err == nil {
 		t.Fatal("a wrong key added a domain")
 	} else if c, _ := code(err); c != api.CodeUnauthenticated {
@@ -249,7 +249,7 @@ func TestWithoutABotsDomainTheDomainSubjectsAreRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, withSvc := range map[string]bool{"unwired": false, "empty BOTS_DOMAIN": true} {
-		az := auth.New("secret", "panel").WithEdge("edge")
+		az := auth.New("panel").WithEdge("edge")
 		bare, err := api.New(r.store, r.runner, r.wallet, az, func() time.Time { return r.now }, api.Config{Treasury: "system:treasury"}, quiet())
 		if err != nil {
 			t.Fatal(err)
@@ -296,8 +296,8 @@ func TestOnlyTheEdgeMayAskAboutRoutesAndCertificates(t *testing.T) {
 		"the console":       r.hub,
 		"an operator":       r.hub,
 		"a plain service":   r.ads,
-		"a wrong key":       {ServiceID: "edge", ServiceKey: "nope"},
-		"a product":         {ServiceID: "bot_12", ServiceKey: auth.ComputeServiceKey("secret", "bot_12")},
+		"a wrong key":       {ServiceID: "edge"},
+		"a product":         {ServiceID: "bot_12"},
 		"an unnamed caller": {},
 	}
 	for who, c := range callers {
@@ -313,7 +313,7 @@ func TestOnlyTheEdgeMayAskAboutRoutesAndCertificates(t *testing.T) {
 	} else if gc, _ := code(err); gc != api.CodePermissionDenied {
 		t.Fatalf("a trusted non-edge service: want permission_denied, got %v", err)
 	}
-	if _, err := r.api.EdgeRoute(ctx, req(creatorv1.Caller{ServiceID: "edge", ServiceKey: "nope"})); err == nil {
+	if _, err := r.api.EdgeRoute(ctx, req(creatorv1.Caller{ServiceID: "edge"})); err == nil {
 		t.Fatal("setup")
 	} else if gc, _ := code(err); gc != api.CodeUnauthenticated {
 		t.Fatalf("a wrong key: want unauthenticated, got %v", err)
@@ -421,7 +421,7 @@ func TestDomainMainIsTheOwnersAndRefusesWhatIsNotActive(t *testing.T) {
 	}
 	// A caller that is not a service is refused too.
 	bad := req("user:7", "vpn.customer.com")
-	bad.Caller = creatorv1.Caller{ServiceID: "panel", ServiceKey: "wrong"}
+	bad.Caller = creatorv1.Caller{ServiceID: "panel"}
 	if _, err := r.api.DomainMain(ctx, bad); err == nil {
 		t.Fatal("an unauthenticated caller chose the main address")
 	}

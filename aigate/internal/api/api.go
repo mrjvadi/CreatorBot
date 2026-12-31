@@ -59,7 +59,7 @@ func (s *Server) Register(conn *natsx.Conn) error {
 		s.wg.Add(1)
 		go func() {
 			defer func() { <-s.slots; s.wg.Done() }()
-			s.chat(conn.Raw(), m)
+			s.chat(conn, m)
 		}()
 	})
 	if err != nil {

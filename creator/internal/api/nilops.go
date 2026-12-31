@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"strings"
 
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
@@ -16,22 +17,22 @@ const (
 	nilopsAudit = "nil."
 )
 
-func (a *API) isNilops(c creatorv1.Caller) bool {
-	return c.ServiceID == nilopsService && a.auth.Service(c.ServiceID, c.ServiceKey)
+func (a *API) isNilops(ctx context.Context, c creatorv1.Caller) bool {
+	return c.ServiceID == nilopsService && a.auth.Service(ctx, c.ServiceID)
 }
 
 // nilopsOr admits the broker, else asks check.
-func (a *API) nilopsOr(c creatorv1.Caller, check func(creatorv1.Caller) error) error {
-	if a.isNilops(c) {
+func (a *API) nilopsOr(ctx context.Context, c creatorv1.Caller, check func(context.Context, creatorv1.Caller) error) error {
+	if a.isNilops(ctx, c) {
 		return nil
 	}
-	return check(c)
+	return check(ctx, c)
 }
 
 // auditor is who may write the audit entry e.
-func (a *API) auditor(c creatorv1.Caller, e creatorv1.PanelAuditEntry) error {
-	if a.isNilops(c) && !strings.HasPrefix(e.Action, nilopsAudit) {
+func (a *API) auditor(ctx context.Context, c creatorv1.Caller, e creatorv1.PanelAuditEntry) error {
+	if a.isNilops(ctx, c) && !strings.HasPrefix(e.Action, nilopsAudit) {
 		return fault(CodePermissionDenied, "caller %q writes only its own actions", c.ServiceID)
 	}
-	return a.nilopsOr(c, a.operator)
+	return a.nilopsOr(ctx, c, a.operator)
 }

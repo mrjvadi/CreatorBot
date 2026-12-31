@@ -26,7 +26,6 @@ import (
 	productv1 "github.com/mrjvadi/platform-contracts/product/v1"
 	"github.com/mrjvadi/platform-sdk-go/botkit"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
-	"github.com/mrjvadi/platform-sdk-go/servicekey"
 	"github.com/mrjvadi/products/kit/migrate"
 
 	"github.com/mrjvadi/monitor/internal/api"
@@ -119,7 +118,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 		return err
 	}
 	defer st.Close()
-	conn, err := natsx.Connect(cfg.NATSURL, "monitord", log, natsx.WithEnvAuth(), natsx.WithTimeout(15*time.Second))
+	conn, err := natsx.Connect(cfg.NATSURL, "monitord", log, natsx.WithEnvAuth(), natsx.WithEnvIdentity(), natsx.WithTimeout(15*time.Second))
 	if err != nil {
 		return err
 	}
@@ -152,7 +151,7 @@ func wire(cfg config, st *store.Store, conn *natsx.Conn, log *slog.Logger) (*wat
 		Store: st, Targets: cfg.Targets, HTTP: &http.Client{}, Every: cfg.Every, Now: time.Now, Log: log,
 		Collector: &collect.Collector{
 			Store: st, Agents: agents{conn}, Now: time.Now, Log: log,
-			Caller: agentv1.Caller{ServiceID: serviceID, ServiceKey: servicekey.Derive(cfg.Secret, serviceID)},
+			Caller: agentv1.Caller{ServiceID: serviceID},
 		},
 	}
 	w.Edges = directory(cfg, conn).EdgeHealth
@@ -178,7 +177,7 @@ func subscribe(conn *natsx.Conn, cfg config, st *store.Store, c *collect.Collect
 	if err != nil {
 		return err
 	}
-	a := &api.API{Store: st, Secret: cfg.Secret, Callers: cfg.Callers, Now: c.Now, Log: log}
+	a := &api.API{Store: st, Callers: cfg.Callers, Now: c.Now, Log: log}
 	return a.Serve(conn)
 }
 

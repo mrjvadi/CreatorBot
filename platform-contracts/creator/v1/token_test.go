@@ -11,7 +11,7 @@ import (
 const goodToken = "123456789:AAFexampleexampleexampleexample_-abcd"
 
 func goodSet() SetInstanceToken {
-	return SetInstanceToken{Caller: Caller{ServiceID: "panel", ServiceKey: "k"}, User: "user:7", Instance: "inst_1",
+	return SetInstanceToken{Caller: Caller{ServiceID: "panel"}, User: "user:7", Instance: "inst_1",
 		Token: goodToken, Username: "new_files_bot", Key: "k1"}
 }
 

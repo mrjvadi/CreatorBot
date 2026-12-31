@@ -18,7 +18,6 @@ import (
 type config struct {
 	DSN        string
 	NATSURL    string
-	HMACSecret string
 	Upstreams  []upstream.Endpoint
 	Revenue    string
 	HoldStep   int64
@@ -48,9 +47,6 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("config: REVENUE_ACCOUNT must be system:<name>")
 	}
 	var err error
-	if c.HMACSecret, err = secret("SERVICE_HMAC_SECRET"); err != nil {
-		return config{}, err
-	}
 	if c.Upstreams, err = upstreams(os.Getenv("AIGATE_UPSTREAMS_FILE")); err != nil {
 		return config{}, err
 	}

@@ -33,8 +33,8 @@ type Client struct {
 
 // New builds a client. The service key is required, for the same reason as
 // in payclient: without it every NATS client could start containers.
-func New(conn *natsx.Conn, serviceID, serviceKey string) (*Client, error) {
-	caller := agentv1.Caller{ServiceID: serviceID, ServiceKey: serviceKey}
+func New(conn *natsx.Conn, serviceID string) (*Client, error) {
+	caller := agentv1.Caller{ServiceID: serviceID}
 	if err := caller.Validate(); err != nil {
 		return nil, fmt.Errorf("agentclient: %w", err)
 	}

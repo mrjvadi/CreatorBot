@@ -32,8 +32,8 @@ type accessStore interface {
 	AddUserNote(ctx context.Context, user, author, note string) error
 }
 
-func (a *API) access(c creatorv1.Caller) (accessStore, error) {
-	if err := a.operator(c); err != nil {
+func (a *API) access(ctx context.Context, c creatorv1.Caller) (accessStore, error) {
+	if err := a.operator(ctx, c); err != nil {
 		return nil, err
 	}
 	return a.accessTables()
@@ -49,7 +49,7 @@ func (a *API) accessTables() (accessStore, error) {
 
 func (a *API) AdminPanelAccess(ctx context.Context, req creatorv1.PanelAccessRequest) (creatorv1.PanelAccess, error) {
 	out := creatorv1.PanelAccess{Permissions: []string{}}
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return out, err
 	}
@@ -66,7 +66,7 @@ func (a *API) AdminPanelAccess(ctx context.Context, req creatorv1.PanelAccessReq
 
 func (a *API) AdminPanelAdmins(ctx context.Context, req creatorv1.PanelAdminsRequest) (creatorv1.PanelAdminList, error) {
 	out := creatorv1.PanelAdminList{Items: []creatorv1.PanelAdmin{}}
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return out, err
 	}
@@ -80,7 +80,7 @@ func (a *API) AdminPanelAdmins(ctx context.Context, req creatorv1.PanelAdminsReq
 
 func (a *API) AdminPanelAdminSet(ctx context.Context, req creatorv1.PanelAdminSetRequest) (creatorv1.PanelAccess, error) {
 	out := creatorv1.PanelAccess{Permissions: []string{}}
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return out, err
 	}
@@ -103,7 +103,7 @@ func (a *API) AdminPanelAdminSet(ctx context.Context, req creatorv1.PanelAdminSe
 func (a *API) AdminPanelAuditAdd(ctx context.Context, req creatorv1.PanelAuditAddRequest) (creatorv1.PanelAccess, error) {
 	out := creatorv1.PanelAccess{Permissions: []string{}}
 	e := req.Entry
-	if err := a.auditor(req.Caller, e); err != nil {
+	if err := a.auditor(ctx, req.Caller, e); err != nil {
 		return out, err
 	}
 	s, err := a.accessTables()
@@ -125,7 +125,7 @@ func auditState(m json.RawMessage) bool {
 }
 
 func (a *API) AdminPanelAudit(ctx context.Context, req creatorv1.PanelAuditRequest) (creatorv1.PanelAuditPage, error) {
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return creatorv1.PanelAuditPage{}, err
 	}
@@ -142,7 +142,7 @@ func (a *API) AdminPanelAudit(ctx context.Context, req creatorv1.PanelAuditReque
 
 func (a *API) AdminUserNotes(ctx context.Context, req creatorv1.UserNotesRequest) (creatorv1.UserNoteList, error) {
 	out := creatorv1.UserNoteList{Items: []creatorv1.UserNote{}}
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return out, err
 	}
@@ -158,7 +158,7 @@ func (a *API) AdminUserNotes(ctx context.Context, req creatorv1.UserNotesRequest
 }
 
 func (a *API) AdminUserNoteAdd(ctx context.Context, req creatorv1.UserNoteAddRequest) (creatorv1.UserNoteList, error) {
-	s, err := a.access(req.Caller)
+	s, err := a.access(ctx, req.Caller)
 	if err != nil {
 		return creatorv1.UserNoteList{}, err
 	}

@@ -8,7 +8,6 @@
 # No secrets are baked in; everything comes from the environment:
 #
 # Required:  POSTGRES_DSN
-# Needed in practice: SERVICE_HMAC_SECRET (without it every money request is
 #             refused), NATS_URL (default nats://127.0.0.1:4222)
 # NATS auth: NATS_NKEY_SEED (secret) or NATS_NKEY_SEED_FILE, and
 #             NATS_INBOX_PREFIX (e.g. _INBOX.<role>); see platform-nats/README.md

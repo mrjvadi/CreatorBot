@@ -50,7 +50,7 @@ func isJob(st runtime.State) bool { return st.Labels[LabelJob] != "" }
 // Heartbeat.Jobs.
 func (a *Agent) Job(ctx context.Context, req agentv1.JobRequest) (agentv1.JobReply, error) {
 	var zero agentv1.JobReply
-	if err := a.authorize(req.Caller); err != nil {
+	if err := a.authorize(ctx, req.Caller); err != nil {
 		return zero, err
 	}
 	if err := req.Validate(); err != nil {

@@ -16,8 +16,7 @@ import (
 
 var os_errExample = errors.New("meminfo unreadable")
 
-func authKey(id string) string                             { return auth.ComputeServiceKey(secret, id) }
-func newAuth(s string, allowed ...string) *auth.Authorizer { return auth.New(s, allowed...) }
+func newAuth(_ string, allowed ...string) *auth.Authorizer { return auth.New(allowed...) }
 func itoa(n int) string                                    { return strconv.Itoa(n) }
 
 func freshRuntime(now func() time.Time) *fake.Runtime {

@@ -342,7 +342,7 @@ escrow (در انتظار) هست تا فرصت تشخیص تقلب باشد.
   schema ندارند و خارج از این سیستم‌اند.
 - (رفع‌شده ۲۰۲۶-۰۷-۱۰) **لیست سرویس‌های مجاز در botpay** دیگر هاردکود نیست:
   `authorize()` در payresponder اکنون HMAC را کافی می‌داند برای سرویس‌های
-  مرکزی (هر سرویسی که `SERVICE_HMAC_SECRET` داشته باشد بدون تغییر کد مجاز
+  مرکزی (هر سرویسی که `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` داشته باشد بدون تغییر کد مجاز
   است). فقط ربات‌های مشتری (`bot_<BotID>`) هنوز علاوه بر HMAC نیاز به
   DB check دارند (instance باید فعال باشد). قبلاً فراموش کردن اضافه‌کردن
   `ads-bot` به یک switch ثابت باعث قطعی واقعی شد.
@@ -366,11 +366,11 @@ escrow (در انتظار) هست تا فرصت تشخیص تقلب باشد.
   هر آسیب‌پذیری در آن معادل دسترسی root به host بود) — این محدود شد
   با یک `docker-socket-proxy` که فقط endpointهای لازم را باز می‌گذارد.
 - (رفع‌شده ۲۰۲۶-۰۷-۱۰، سخت‌ترشده ۲۰۲۶-۰۷-۲۰) **webhook-gateway `gateway.register` بدون auth**:
-  هر کسی با دسترسی NATS می‌توانست webhook هر ربات دلخواهی را hijack کند. رفع: `SERVICE_HMAC_SECRET`
+  هر کسی با دسترسی NATS می‌توانست webhook هر ربات دلخواهی را hijack کند. رفع: `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`
   به Config اضافه شد؛ ارسال‌کننده باید `service_id`+`service_key` معتبر داشته باشد (همان الگوی
   HMAC بقیه‌ی سرویس‌ها). **تصحیح ۲۰۲۶-۰۷-۲۰**: توضیحِ قبلیِ این‌جا («اگر secret خالی باشد، backward
   compatible») دیگر درست نیست — کد فعلی (`webhook-gateway/cmd/main.go`) با `log.Fatal` بالا
-  نمی‌آید اگر `SERVICE_HMAC_SECRET` خالی باشد؛ یعنی الان همیشه الزامی است، نه اختیاری.
+  نمی‌آید اگر `SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)` خالی باشد؛ یعنی الان همیشه الزامی است، نه اختیاری.
 - (رفع‌شده ۲۰۲۶-۰۷-۱۰) **privilege escalation در uploader-bot**: هر ادمین با هر دسترسی
   می‌توانست با ارسال مستقیم callback `aperm_t:<id>:admins` به خودش دسترسی `PermAdmins` بدهد —
   چون `adminTogglePerm`/`adminPermsMenu`/`adminAskAdmin`/`adminRemoveAdmin` فقط `isAdmin` عمومی
@@ -405,7 +405,7 @@ escrow (در انتظار) هست تا فرصت تشخیص تقلب باشد.
   نمی‌شد) — رفع شد. **`license-service/TEST_LICENSE_SECRET` یک secret واقعیِ کامیت‌شده در
   `.env.example` بود** و در `uploader-bot/.env.example` هم زیرِ نامِ اشتباه تکرار شده بود —
   rotate شد. `source-service`/`vpn-bot`/`archive-bot` هرکدام یک متغیرِ الزامیِ fail-closed
-  (`SERVICE_HMAC_SECRET`/`LICENSE_TOKEN`) را اصلاً نداشتند — یعنی با `.env` قبلی‌شان اصلاً بالا
+  (`SERVICE_SIGNING_KEY + SERVICE_PUBLIC_KEYS (per-service Ed25519 identity, LAW-SECCLOSE-01; the old shared secret is removed)`/`LICENSE_TOKEN`) را اصلاً نداشتند — یعنی با `.env` قبلی‌شان اصلاً بالا
   نمی‌آمدند. `GRAFANA_PASSWORD` هم در `.env` ریشه نبود (پیش‌فرضِ ناامنِ `admin`). جزئیاتِ کاملِ
   هر سرویس در `CHANGELOG.md`.
 

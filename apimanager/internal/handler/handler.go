@@ -22,11 +22,11 @@ import (
 	"github.com/mrjvadi/creatorbot/shared/licenseclient"
 	"github.com/mrjvadi/creatorbot/shared/models"
 	"github.com/mrjvadi/creatorbot/shared/natspayclient"
-	"github.com/mrjvadi/creatorbot/shared/protocol"
-	"github.com/mrjvadi/creatorbot/shared/store"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/protocol"
+	"github.com/mrjvadi/creatorbot/shared/store"
 )
 
 // maxAuthAge حداکثر عمرِ قابل‌قبول برای auth_date ویجت لاگین تلگرام، برای
@@ -44,7 +44,7 @@ type Handler struct {
 	encryptKey     string
 	agentAPIKey    string
 	telegramBotTok string
-	// payClient اختیاری است — اگر SERVICE_HMAC_SECRET تنظیم نشده باشد nil می‌ماند و
+	// payClient با هویت امضاشده‌ی apimanager کار می‌کند؛
 	// endpoint هایی که نیازش دارند (مثل AddUserCredit) با 503 fail-closed می‌شوند،
 	// نه با یک panic یا رفتار نامشخص.
 	payClient *natspayclient.Client

@@ -13,22 +13,24 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/mrjvadi/creatorbot/shared/protocol"
-	"github.com/mrjvadi/creatorbot/shared/store"
 	natsclient "github.com/mrjvadi/creatorbot/shared/pkg/adapters/nats"
 	"github.com/mrjvadi/creatorbot/shared/pkg/auth"
 	"github.com/mrjvadi/creatorbot/shared/pkg/ports"
+	"github.com/mrjvadi/creatorbot/shared/protocol"
+	"github.com/mrjvadi/creatorbot/shared/store"
 )
 
 // Config وابستگی‌های لازم برای پاسخ‌دهی.
 type Config struct {
-	// ServiceHMACSecret همان رازِ مادریِ pay.*/license.* — کلیدِ ارائه‌شده
-	// توسط source-service با auth.ValidateServiceKey در برابر آن چک می‌شود.
-	ServiceHMACSecret string
 	// EncryptKey برای رمزگشاییِ AppHash/SessionKeyِ ذخیره‌شده در دیتابیس
 	// (همان کلیدی که BotToken هم با آن رمز می‌شود).
 	EncryptKey string
 }
+
+// allowedService is the only identity that may call source.worker.*. The
+// transport already verified the signer and that the claimed service_id
+// matches it (LAW-SECCLOSE-01); this is the authorization half.
+const allowedService = "source-service"
 
 // Register هر سه responder/subscriber قرارداد را روی nc ثبت می‌کند. باید
 // دقیقاً یک‌بار و فقط وقتی nc != nil از main.go صدا زده شود.
@@ -36,7 +38,7 @@ func Register(nc *natsclient.Client, st *store.Store, cfg Config, log ports.Logg
 	if err := nc.Respond(protocol.SubjSourceWorkerRegister, handleRegister(st, cfg, log)); err != nil {
 		return err
 	}
-	if err := nc.Subscribe(protocol.SubjSourceWorkerHeartbeat, handleHeartbeat(st, cfg, log)); err != nil {
+	if err := nc.QueueSubscribe(protocol.SubjSourceWorkerHeartbeat, "botmanager", handleHeartbeat(st, cfg, log)); err != nil {
 		return err
 	}
 	if err := nc.Respond(protocol.SubjSourceWorkerUpdate, handleUpdate(cfg, log)); err != nil {
@@ -53,7 +55,7 @@ func handleRegister(st *store.Store, cfg Config, log ports.Logger) func([]byte) 
 		if err := json.Unmarshal(data, &req); err != nil {
 			return protocol.SourceWorkerRegisterResponse{Success: false, Error: "invalid request"}, nil
 		}
-		if !auth.ValidateServiceKey(cfg.ServiceHMACSecret, req.ServiceID, req.ServiceKey) {
+		if req.ServiceID != allowedService {
 			return protocol.SourceWorkerRegisterResponse{Success: false, Error: "unauthorized"}, nil
 		}
 
@@ -106,7 +108,7 @@ func handleHeartbeat(st *store.Store, cfg Config, log ports.Logger) func([]byte)
 		if err := json.Unmarshal(data, &hb); err != nil {
 			return
 		}
-		if hb.WorkerID == "" || !auth.ValidateServiceKey(cfg.ServiceHMACSecret, hb.ServiceID, hb.ServiceKey) {
+		if hb.WorkerID == "" || hb.ServiceID != allowedService {
 			log.Warn("source worker heartbeat unauthorized")
 			return
 		}
@@ -140,7 +142,7 @@ func handleUpdate(cfg Config, log ports.Logger) func([]byte) (any, error) {
 		if err := json.Unmarshal(data, &req); err != nil {
 			return protocol.SourceWorkerUpdateResponse{Success: false, Error: "invalid request"}, nil
 		}
-		if !auth.ValidateServiceKey(cfg.ServiceHMACSecret, req.ServiceID, req.ServiceKey) {
+		if req.ServiceID != allowedService {
 			return protocol.SourceWorkerUpdateResponse{Success: false, Error: "unauthorized"}, nil
 		}
 		log.Info("source worker update received", ports.F("id", req.ID), ports.F("tags", req.Tags))
