@@ -34,7 +34,7 @@ func (f *monitorFake) MonitorOverview(context.Context) (monitorv1.Overview, erro
 	}}, nil
 }
 func (f *monitorFake) MonitorErrors(context.Context, monitorv1.ListErrors) (monitorv1.ErrorList, error) {
-	return monitorv1.ErrorList{Items: []monitorv1.ErrorGroup{}}, nil
+	return monitorv1.ErrorList{Items: []monitorv1.ErrorGroup{{ID: 3, Source: "inst:p1"}}}, nil
 }
 func (f *monitorFake) MonitorError(_ context.Context, id int64) (monitorv1.ErrorDetail, error) {
 	return monitorv1.ErrorDetail{ErrorGroup: monitorv1.ErrorGroup{ID: id}}, nil
@@ -79,6 +79,7 @@ func (f *monitorFake) MonitorActions(context.Context, int, int) (monitorv1.Actio
 	return monitorv1.ActionList{Items: []monitorv1.Action{}}, nil
 }
 func (f *monitorFake) CheckInstance(_ context.Context, instance string) (creatorv1.CheckReply, error) {
+	f.did = append(f.did, "check "+instance)
 	return creatorv1.CheckReply{Instance: instance}, nil
 }
 func (f *monitorFake) RestartInstance(_ context.Context, instance, by string) (creatorv1.Instance, error) {
@@ -167,4 +168,51 @@ func TestMonitoringNamesItsBotsInOneRead(t *testing.T) {
 	if !slices.Equal(f.named, []string{"inst:p1 inst:p2"}) {
 		t.Fatalf("asked %q", f.named)
 	}
+}
+
+// Negative: check is operator-only with origin, invalid input is 400 in the
+// hub and never reaches monitord, the error list names its bots, and a
+// console without monitoring answers 501.
+func TestMonitoringCheckAndValidation(t *testing.T) {
+	h, ff := financeHarness(t)
+	access := &accessConsole{fakeConsole: &fakeConsole{}, perms: map[string][]string{}}
+	f := &monitorFake{financeFake: ff, AccessAdmin: access}
+	h.h.cfg.Console = f
+	const base = "/api/admin/monitor/"
+	customer, admin := h.login(100), h.login(900)
+	expect(t, h.do("POST", base+"bots/i1/check", customer, origin, ""), http.StatusForbidden)
+	expect(t, h.do("POST", base+"bots/i1/check", nil, origin, ""), http.StatusUnauthorized)
+	expect(t, h.do("POST", base+"bots/i1/check", admin, nil, ""), http.StatusForbidden)
+	if len(f.did) != 0 {
+		t.Fatalf("refused check acted: %v", f.did)
+	}
+	expect(t, h.do("POST", base+"bots/i1/check", admin, origin, ""), http.StatusOK)
+	if !slices.Equal(f.did, []string{"check i1"}) {
+		t.Fatalf("did %q", f.did)
+	}
+	f.did = nil
+	for _, bad := range [][3]string{
+		{"GET", "errors?status=bogus", ""}, {"GET", "errors?limit=101", ""},
+		{"GET", "errors?limit=abc", ""}, {"GET", "alerts?open=true", ""},
+		{"GET", "actions?offset=-1", ""}, {"GET", "bots/bad%20name", ""},
+		{"POST", "alerts/3/mute", `{"hours":2}`}, {"POST", "alerts/0/ack", ""},
+		{"POST", "switches/Bad%20Key", `{"enabled":true}`},
+		{"POST", "recipients", `{"chats":[0],"allowed":[]}`},
+		{"POST", "recipients", `{"chats":[1,1],"allowed":[]}`},
+		{"POST", "recipients", `{"chats":[],"allowed":[-5]}`},
+		{"POST", "services/inst:p1/forget", ""},
+		{"POST", "bots/bad%20name/check", ""}, {"POST", "bots/bad%20name/restart", ""},
+	} {
+		expect(t, h.do(bad[0], base+bad[1], admin, origin, bad[2]), http.StatusBadRequest)
+	}
+	if len(f.did) != 0 {
+		t.Fatalf("invalid input reached downstream: %v", f.did)
+	}
+	body := h.do("GET", base+"errors", admin, nil, "").Body.String()
+	if !strings.Contains(body, `"names":{"inst:p1"`) {
+		t.Fatalf("error list does not name its bots: %s", body)
+	}
+	h.h.cfg.Console = ff // no MonitorAdmin
+	expect(t, h.do("GET", base+"overview", admin, nil, ""), http.StatusNotImplemented)
+	expect(t, h.do("POST", base+"bots/i1/restart", admin, origin, ""), http.StatusNotImplemented)
 }

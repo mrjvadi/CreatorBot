@@ -63,10 +63,11 @@ type ZapLogger struct {
 	// natsSink اختیاری — اگر با AttachNATS تنظیم شود، هر Warn/Error/Fatal
 	// علاوه بر خروجی محلی، روی NATS هم منتشر می‌شود (best-effort، هرگز
 	// نباید چیزی را block یا panic کند — لاگ‌گیری نباید خودش خطرِ سرویس شود).
-	nc          *natsclient.Client
-	serviceName string
-	instanceID  string
-	startedAt   time.Time
+	nc            *natsclient.Client
+	heartbeatOnly bool // publish heartbeat, never logs (the log consumer itself)
+	serviceName   string
+	instanceID    string
+	startedAt     time.Time
 }
 
 var _ ports.Logger = (*ZapLogger)(nil)
@@ -120,7 +121,7 @@ func (l *ZapLogger) Fatal(msg string, fields ...ports.Field) {
 }
 
 func (l *ZapLogger) With(fields ...ports.Field) ports.Logger {
-	return &ZapLogger{z: l.z.With(toZap(fields)...), nc: l.nc, serviceName: l.serviceName, instanceID: l.instanceID, startedAt: l.startedAt}
+	return &ZapLogger{z: l.z.With(toZap(fields)...), nc: l.nc, heartbeatOnly: l.heartbeatOnly, serviceName: l.serviceName, instanceID: l.instanceID, startedAt: l.startedAt}
 }
 
 // AttachNATS یک sink اختیاری به NATS وصل می‌کند — از این لحظه به بعد، هر
@@ -144,6 +145,15 @@ func (l *ZapLogger) AttachNATS(nc *natsclient.Client, serviceName string, instan
 // best-effort و panic-safe، دقیقاً مثلِ publish. نیازی به Stop/context ندارد
 // چون با خروجِ خودِ پروسه تمام می‌شود، و اختیاری‌بودنِ AttachNATS یعنی
 // سرویس‌هایی که آن را صدا نمی‌زنند هیچ goroutine اضافه‌ای ندارند.
+// AttachHeartbeatOnly is AttachNATS without log publishing: for the
+// log-collector itself, whose own errors must never re-enter logs.events
+// and feed its own consumer (self-log loop, LAW-MONITOR-01). It still
+// heartbeats, so it stays visible on the status dashboard.
+func (l *ZapLogger) AttachHeartbeatOnly(nc *natsclient.Client, serviceName string) {
+	l.heartbeatOnly = true
+	l.AttachNATS(nc, serviceName)
+}
+
 func (l *ZapLogger) heartbeatLoop() {
 	defer func() { _ = recover() }()
 	l.publishHeartbeat()
@@ -173,7 +183,7 @@ func (l *ZapLogger) publishHeartbeat() {
 // را crash نکند)، و هرگز مسیر اصلی برنامه را block نمی‌کند چون NATS core
 // publish خودش async و بدون انتظار ack است.
 func (l *ZapLogger) publish(level, msg string, fields []ports.Field) {
-	if l.nc == nil {
+	if l.nc == nil || l.heartbeatOnly {
 		return
 	}
 	defer func() { _ = recover() }()

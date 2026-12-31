@@ -64,10 +64,11 @@ var productBots = []struct {
 // Reporter هر updateInterval یک‌بار وضعیتِ فعلی را رندر و در تلگرام
 // edit می‌کند.
 type Reporter struct {
-	mon   *Monitor
-	tg    *telegram.Notifier
-	store *store.Store
-	log   ports.Logger
+	mon      *Monitor
+	tg       *telegram.Notifier
+	store    *store.Store
+	log      ports.Logger
+	lastBody string // last rendered body without the timestamp line
 }
 
 func NewReporter(mon *Monitor, tg *telegram.Notifier, st *store.Store, log ports.Logger) *Reporter {
@@ -77,24 +78,41 @@ func NewReporter(mon *Monitor, tg *telegram.Notifier, st *store.Store, log ports
 // Run تا پایانِ عمرِ پروسه بلاک می‌شود — باید با go reporter.Run() صدا زده شود.
 // اگر تلگرام تنظیم نشده باشد، بی‌صدا برمی‌گردد (مثلِ بقیه‌ی قابلیت‌های
 // اختیاریِ تلگرامِ این سرویس).
-func (r *Reporter) Run() {
+// Run ticks until ctx is cancelled (clean shutdown, LAW-MONITOR-01).
+func (r *Reporter) Run(ctx context.Context) {
 	if r.tg == nil || !r.tg.Enabled() {
 		return
 	}
 	r.tick()
 	ticker := time.NewTicker(updateInterval)
 	defer ticker.Stop()
-	for range ticker.C {
-		r.tick()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			r.tick()
+		}
 	}
 }
 
 func (r *Reporter) tick() {
+	text := r.render()
+	// Edit only on a real change: the body below the timestamp line.
+	body := text
+	if i := strings.Index(text, "\n\n"); i >= 0 {
+		body = text[i+2:]
+	}
+	if body == r.lastBody {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := r.ensureAndSend(ctx, r.render()); err != nil {
+	if err := r.ensureAndSend(ctx, text); err != nil {
 		r.log.Error("status dashboard update failed", ports.F("err", err))
+		return
 	}
+	r.lastBody = body
 }
 
 func (r *Reporter) render() string {
@@ -150,6 +168,9 @@ func (r *Reporter) render() string {
 // دارد» استفاده می‌شود — بزرگ‌ترین واحدِ معنادار را نشان می‌دهد (روز/ساعت،
 // ساعت/دقیقه، دقیقه/ثانیه، یا فقط ثانیه).
 func humanizeDuration(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
 	switch {
 	case d < time.Minute:
 		return fmt.Sprintf("%d ثانیه", int(d.Seconds()))
@@ -181,7 +202,10 @@ func humanizeDuration(d time.Duration) string {
 // بارهای بعدی همان پیام را edit می‌کند. اگر edit به هر دلیلی شکست بخورد
 // (مثلاً کاربر پیام را پاک کرده)، یک پیامِ جایگزین در همان topic می‌فرستد.
 func (r *Reporter) ensureAndSend(ctx context.Context, text string) error {
-	dash, ok := r.store.GetStatusDashboard(ctx)
+	dash, ok, err := r.store.GetStatusDashboard(ctx)
+	if err != nil {
+		return err // store outage is not "no dashboard": no duplicate spam
+	}
 	if !ok {
 		threadID, err := r.tg.CreateTopic(ctx, dashboardTopicName)
 		if err != nil {

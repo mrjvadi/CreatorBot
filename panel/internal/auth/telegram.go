@@ -74,7 +74,7 @@ func Verify(botToken string, q url.Values, now time.Time) (Login, error) {
 		return Login{}, fmt.Errorf("auth: login is too old or from the future")
 	}
 	id, err := strconv.ParseInt(q.Get("id"), 10, 64)
-	if err != nil || id == 0 {
+	if err != nil || id <= 0 { // LAW-WEBSEC-01: a negative id is never a person
 		return Login{}, fmt.Errorf("auth: id is not a number")
 	}
 	return Login{TelegramID: id, FirstName: q.Get("first_name"), Username: q.Get("username"), AuthDate: at}, nil

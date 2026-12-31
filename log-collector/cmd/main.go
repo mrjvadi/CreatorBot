@@ -63,7 +63,9 @@ func main() {
 	st := store.New(mdb)
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		st.EnsureIndexes(ctx)
+		if err := st.EnsureIndexes(ctx); err != nil {
+			log.Error("ensure indexes failed", ports.F("err", err))
+		}
 		cancel()
 	}
 
@@ -82,7 +84,9 @@ func main() {
 	// همیشه ❔ «هنوز دیده نشده» می‌ماند چون این تنها سرویسی است که AttachNATS
 	// را روی خودش صدا نمی‌زد (فقط برای مصرف‌کردنِ لاگ/heartbeatِ بقیه استفاده
 	// می‌شد، نه انتشارِ لاگِ خودش).
-	log.AttachNATS(nc, "log-collector")
+	// Heartbeat only: publishing our own logs to logs.events would feed
+	// our own consumer and loop on any persistent Mongo/Telegram failure.
+	log.AttachHeartbeatOnly(nc, "log-collector")
 
 	// ── Telegram (اختیاری) ─────────────────────────────────
 	tg := telegram.New(cfg.TelegramBotAPI, cfg.TelegramToken, cfg.TelegramChatID)
@@ -97,11 +101,13 @@ func main() {
 	log.Info("subscribed", ports.F("subject", logger.SubjLogEvents))
 
 	// ── داشبوردِ زنده‌ی وضعیتِ سرویس‌های اصلی (پیامِ تلگرامی که edit می‌شود) ──
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 	statusMon := status.NewMonitor()
 	if err := nc.Subscribe(logger.SubjHeartbeat, statusMon.Handle); err != nil {
 		log.Error("subscribe service.heartbeat failed — status dashboard disabled", ports.F("err", err))
 	} else {
-		go status.NewReporter(statusMon, tg, st, log).Run()
+		go status.NewReporter(statusMon, tg, st, log).Run(ctx)
 	}
 
 	// ── HTTP query API ──────────────────────────────────────
@@ -111,10 +117,13 @@ func main() {
 	api.New(st, cfg.LogAPIKey).Register(r)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
-	srv := &http.Server{Addr: addr, Handler: r}
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	srv := &http.Server{
+		Addr: addr, Handler: r,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	go func() {
 		log.Info("log-collector started", ports.F("addr", addr))
@@ -127,5 +136,7 @@ func main() {
 	log.Info("shutting down...")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	srv.Shutdown(shutCtx)
+	if err := srv.Shutdown(shutCtx); err != nil {
+		log.Error("http shutdown", ports.F("err", err))
+	}
 }

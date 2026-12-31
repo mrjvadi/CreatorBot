@@ -3,6 +3,7 @@ package session
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +14,7 @@ func issue(t *testing.T, m *Manager, id int64, now time.Time) *http.Cookie {
 	w := httptest.NewRecorder()
 	m.Issue(w, id, now)
 	for _, c := range w.Result().Cookies() {
-		if c.Name == Name {
+		if c.Name == Name || c.Name == LegacyName {
 			return c
 		}
 	}
@@ -80,8 +81,13 @@ func TestClear(t *testing.T) {
 	w := httptest.NewRecorder()
 	m.Clear(w)
 	cs := w.Result().Cookies()
-	if len(cs) != 1 || cs[0].Name != Name || cs[0].MaxAge >= 0 {
+	if len(cs) != 2 {
 		t.Fatalf("clear: %+v", cs)
+	}
+	for _, c := range cs {
+		if (c.Name != Name && c.Name != LegacyName) || c.MaxAge >= 0 || c.SameSite != http.SameSiteLaxMode {
+			t.Fatalf("clear: %+v", cs)
+		}
 	}
 }
 
@@ -156,3 +162,33 @@ func TestBotCookieIsNotALoginAndViceVersa(t *testing.T) {
 		t.Fatal("a login-purpose MAC verified as a bot cookie")
 	}
 }
+
+// LAW-WEBSEC-01 (A-02/A-10): negative id, old formats, auth_time/version.
+func TestNegativeIDAndOldFormatsRefused(t *testing.T) {
+	m, _ := New([]byte(strings.Repeat("k", 32)), true)
+	now := time.Unix(1_800_000_000, 0)
+	exp := now.Add(time.Hour).Unix()
+	for _, payload := range []string{
+		"-5." + itoa(exp) + "." + itoa(now.Unix()) + ".0.nonce", // negative id, valid MAC
+		"0." + itoa(exp) + "." + itoa(now.Unix()) + ".0.nonce",
+		"42." + itoa(exp) + ".nonce",       // old 3-part value
+		"42." + itoa(exp) + ".nonce.extra", // old 4-part value
+	} {
+		c := &http.Cookie{Name: Name, Value: payload + "." + m.sign(payload)}
+		if read(m, c, now) != 0 {
+			t.Fatalf("accepted %q", payload)
+		}
+	}
+	c := issue(t, m, 42, now)
+	if c.Name != Name || !strings.HasPrefix(c.Name, "__Host-") {
+		t.Fatalf("secure cookie name %q, want __Host- prefix", c.Name)
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.AddCookie(c)
+	claims, ok := m.ReadClaims(r, now)
+	if !ok || claims.TelegramID != 42 || !claims.AuthTime.Equal(now) || claims.Version != 0 {
+		t.Fatalf("claims %+v ok=%v", claims, ok)
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }

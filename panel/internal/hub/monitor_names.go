@@ -51,6 +51,7 @@ func (h *Hub) named(ctx context.Context, m console.MonitorAdmin, reply any, fail
 }
 
 func (h *Hub) botNames(ctx context.Context, m console.MonitorAdmin, ids []string) map[string]botName {
+	ids = slices.Clone(ids) // never mutate the caller's slice
 	ids = slices.DeleteFunc(ids, func(id string) bool { return !strings.HasPrefix(id, instancePrefix) })
 	slices.Sort(ids)
 	ctx, cancel := context.WithTimeout(ctx, namesTime)
@@ -106,6 +107,16 @@ func actionBots(list monitorv1.ActionList) []string {
 			}
 		}
 		ids = append(ids, target)
+	}
+	return ids
+}
+
+// errorListBots names bots in the error list the same way detail does:
+// a group whose source is an instance id.
+func errorListBots(list monitorv1.ErrorList) []string {
+	ids := make([]string, 0, len(list.Items))
+	for _, e := range list.Items {
+		ids = append(ids, e.Source)
 	}
 	return ids
 }

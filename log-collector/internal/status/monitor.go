@@ -42,12 +42,31 @@ func (m *Monitor) Handle(data []byte) {
 	if err := json.Unmarshal(data, &ev); err != nil || ev.Service == "" {
 		return
 	}
-	m.mu.Lock()
-	m.byKey[key{ev.Service, ev.InstanceID}] = state{
-		lastSeen:  time.Unix(ev.Timestamp, 0),
-		startedAt: time.Unix(ev.StartedAt, 0),
+	// Last-seen is receive time, never the sender's clock (skew/forgery
+	// must not keep a dead service green). StartedAt is clamped: zero or
+	// future means unknown, not 1970 uptime.
+	now := time.Now()
+	var started time.Time
+	if ev.StartedAt > 0 {
+		if t := time.Unix(ev.StartedAt, 0); !t.After(now) {
+			started = t
+		}
 	}
-	m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.byKey) >= 10000 {
+		for k, st := range m.byKey { // evict long-stale before refusing new
+			if now.Sub(st.lastSeen) > 24*time.Hour {
+				delete(m.byKey, k)
+			}
+		}
+		if len(m.byKey) >= 10000 {
+			if _, known := m.byKey[key{ev.Service, ev.InstanceID}]; !known {
+				return
+			}
+		}
+	}
+	m.byKey[key{ev.Service, ev.InstanceID}] = state{lastSeen: now, startedAt: started}
 }
 
 // LastSeen آخرین زمانِ دیده‌شدنِ یک سرویسِ تک‌نسخه‌ای (instanceID خالی) را
@@ -75,7 +94,8 @@ func (m *Monitor) InstanceLastSeen(service string) map[string]time.Time {
 	defer m.mu.RUnlock()
 	out := map[string]time.Time{}
 	for k, s := range m.byKey {
-		if k.service == service && k.instanceID != "" {
+		// Instances unseen for over a day leave the denominator.
+		if k.service == service && k.instanceID != "" && time.Since(s.lastSeen) <= 24*time.Hour {
 			out[k.instanceID] = s.lastSeen
 		}
 	}

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -30,12 +31,28 @@ func New(db ports.DocumentStore) *Store { return &Store{db: db} }
 
 // EnsureIndexes ایندکس‌های لازم برای کوئری سریع را می‌سازد — صدا زدن این در
 // startup ایمن است (اگر از قبل باشند، خطا نادیده گرفته می‌شود).
-func (s *Store) EnsureIndexes(ctx context.Context) {
-	_ = s.db.Collection(collLogs).CreateIndex(ctx, bson.D{{Key: "timestamp", Value: -1}}, false)
-	_ = s.db.Collection(collLogs).CreateIndex(ctx, bson.D{{Key: "service", Value: 1}}, false)
-	_ = s.db.Collection(collLogs).CreateIndex(ctx, bson.D{{Key: "level", Value: 1}}, false)
-	_ = s.db.Collection(collTopics).CreateIndex(ctx, bson.D{{Key: "service", Value: 1}}, true)
+// EnsureIndexes reports the first failure instead of swallowing it.
+// No TTL index here: retention is an owner decision (LAW-MONITOR-01).
+func (s *Store) EnsureIndexes(ctx context.Context) error {
+	for _, ix := range []struct {
+		coll   string
+		keys   bson.D
+		unique bool
+	}{
+		{collLogs, bson.D{{Key: "timestamp", Value: -1}}, false},
+		{collLogs, bson.D{{Key: "service", Value: 1}, {Key: "timestamp", Value: -1}}, false},
+		{collLogs, bson.D{{Key: "level", Value: 1}, {Key: "timestamp", Value: -1}}, false},
+		{collTopics, bson.D{{Key: "service", Value: 1}}, true},
+	} {
+		if err := s.db.Collection(ix.coll).CreateIndex(ctx, ix.keys, ix.unique); err != nil {
+			return err
+		}
+	}
+	return nil
 }
+
+// Ping is the real readiness probe for /health.
+func (s *Store) Ping(ctx context.Context) error { return s.db.Ping(ctx) }
 
 func (s *Store) SaveLog(ctx context.Context, e *LogEntry) error {
 	e.ReceivedAt = time.Now()
@@ -64,7 +81,8 @@ func (s *Store) QueryLogs(ctx context.Context, f QueryFilter) ([]LogEntry, error
 		filter["level"] = f.Level
 	}
 	if f.Query != "" {
-		filter["message"] = bson.M{"$regex": f.Query, "$options": "i"}
+		// User text is a literal search, never a raw regex (ReDoS / scan).
+		filter["message"] = bson.M{"$regex": regexp.QuoteMeta(f.Query), "$options": "i"}
 	}
 	if f.From != nil || f.To != nil {
 		ts := bson.M{}
@@ -78,54 +96,77 @@ func (s *Store) QueryLogs(ctx context.Context, f QueryFilter) ([]LogEntry, error
 	}
 
 	limit := f.Limit
-	if limit <= 0 || limit > 500 {
+	if limit <= 0 {
 		limit = 100
 	}
+	if limit > 500 {
+		limit = 500
+	}
+	skip := f.Skip
+	if skip < 0 {
+		skip = 0
+	}
+	if skip > 10000 {
+		skip = 10000
+	}
 
-	var results []LogEntry
+	results := []LogEntry{}
 	err := s.db.Collection(collLogs).Find(ctx, filter, &results,
 		ports.WithLimit(limit),
-		ports.WithSkip(f.Skip),
+		ports.WithSkip(skip),
 		ports.WithSort(bson.D{{Key: "timestamp", Value: -1}}),
 	)
 	return results, err
 }
 
 // GetTopicID شناسه‌ی topic تلگرام یک سرویس را برمی‌گرداند (اگر قبلاً ساخته شده).
-func (s *Store) GetTopicID(ctx context.Context, service string) (int, bool) {
+// GetTopicID distinguishes "no mapping" from a real store failure, so a
+// transient Mongo outage never creates a duplicate topic.
+func (s *Store) GetTopicID(ctx context.Context, service string) (int, bool, error) {
 	var m TopicMapping
 	err := s.db.Collection(collTopics).FindOne(ctx, bson.M{"service": service}, &m)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
-			return 0, false
+			return 0, false, nil
 		}
-		return 0, false
+		return 0, false, err
 	}
-	return m.MessageThreadID, true
+	return m.MessageThreadID, true, nil
 }
 
 // SaveTopicID نگاشت سرویس→topic را ذخیره می‌کند.
 func (s *Store) SaveTopicID(ctx context.Context, service string, threadID int) error {
+	if _, ok, err := s.GetTopicID(ctx, service); err != nil {
+		return err
+	} else if ok {
+		return s.db.Collection(collTopics).UpdateOne(ctx,
+			bson.M{"service": service}, bson.M{"$set": bson.M{"message_thread_id": threadID}})
+	}
 	_, err := s.db.Collection(collTopics).InsertOne(ctx, TopicMapping{Service: service, MessageThreadID: threadID})
 	return err
 }
 
 // GetStatusDashboard وضعیتِ ذخیره‌شده‌ی پیامِ داشبورد را برمی‌گرداند (اگر
 // قبلاً ساخته شده).
-func (s *Store) GetStatusDashboard(ctx context.Context) (StatusDashboard, bool) {
+func (s *Store) GetStatusDashboard(ctx context.Context) (StatusDashboard, bool, error) {
 	var d StatusDashboard
 	err := s.db.Collection(collStatus).FindOne(ctx, bson.M{"_id": statusDashboardID}, &d)
 	if err != nil {
-		return StatusDashboard{}, false
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return StatusDashboard{}, false, nil
+		}
+		return StatusDashboard{}, false, err
 	}
-	return d, true
+	return d, true, nil
 }
 
 // SaveStatusDashboard topic/message_id پیامِ داشبورد را ذخیره می‌کند —
 // اولین‌بار insert، بعدها update (چون Collection این پکیج متدِ upsert ندارد).
 func (s *Store) SaveStatusDashboard(ctx context.Context, d StatusDashboard) error {
 	d.ID = statusDashboardID
-	if _, exists := s.GetStatusDashboard(ctx); exists {
+	if _, exists, err := s.GetStatusDashboard(ctx); err != nil {
+		return err
+	} else if exists {
 		return s.db.Collection(collStatus).UpdateOne(ctx, bson.M{"_id": statusDashboardID}, bson.M{"$set": bson.M{
 			"message_thread_id": d.MessageThreadID,
 			"message_id":        d.MessageID,

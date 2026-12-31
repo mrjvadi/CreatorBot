@@ -36,13 +36,15 @@ func New(st *store.Store, tg *telegram.Notifier, log ports.Logger, minTelegramLe
 		store:            st,
 		tg:               tg,
 		log:              log,
-		minTelegramLevel: levelRank(minTelegramLevel),
+		minTelegramLevel: parseMinLevel(minTelegramLevel),
 		topicCache:       map[string]int{},
 	}
 }
 
+// levelRank ranks a known level; unknown levels rank 0 and are dropped
+// (LAW-MONITOR-01: never promote info/debug/typos to warn).
 func levelRank(level string) int {
-	switch strings.ToLower(level) {
+	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "warn":
 		return 1
 	case "error":
@@ -50,18 +52,47 @@ func levelRank(level string) int {
 	case "fatal":
 		return 3
 	default:
-		return 1 // پیش‌فرض: warn به بالا
+		return 0
 	}
 }
 
+// parseMinLevel: warn (default) | error | fatal | off. An unrecognised
+// value falls back to warn rather than silently disabling alerts.
+func parseMinLevel(level string) int {
+	if strings.EqualFold(strings.TrimSpace(level), "off") {
+		return 99
+	}
+	if r := levelRank(level); r > 0 {
+		return r
+	}
+	return 1
+}
+
+// maxTopics bounds forum-topic creation from forged service names.
+const maxTopics = 256
+
 // Handle یک پیام خام از subject logs.events را پردازش می‌کند.
 func (c *Collector) Handle(data []byte) {
+	if len(data) > 64<<10 {
+		return // oversized event: drop, never store unbounded payloads
+	}
 	var ev logger.LogEvent
 	if err := json.Unmarshal(data, &ev); err != nil {
 		return
 	}
-	if ev.Service == "" {
-		ev.Service = "unknown"
+	// LAW-MONITOR-01: never consume our own logs (self-log feedback loop),
+	// never accept a forged/invalid service name or an unknown level.
+	if ev.Service == "log-collector" || !validService(ev.Service) || levelRank(ev.Level) == 0 {
+		return
+	}
+	ev.Level = strings.ToLower(strings.TrimSpace(ev.Level))
+	ev.Message = scrubText(ev.Message)
+	ev.Fields = scrubFields(ev.Fields)
+	// Clamp sender clock: zero/future timestamps become receive time.
+	now := time.Now()
+	ts := time.Unix(ev.Timestamp, 0)
+	if ev.Timestamp <= 0 || ts.After(now.Add(5*time.Minute)) {
+		ts = now
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -72,7 +103,7 @@ func (c *Collector) Handle(data []byte) {
 		Level:     ev.Level,
 		Message:   ev.Message,
 		Fields:    ev.Fields,
-		Timestamp: time.Unix(ev.Timestamp, 0),
+		Timestamp: ts,
 	}
 	if err := c.store.SaveLog(ctx, entry); err != nil {
 		c.log.Error("save log entry failed", ports.F("err", err), ports.F("service", ev.Service))
@@ -102,11 +133,15 @@ func (c *Collector) notifyTelegram(ctx context.Context, ev logger.LogEvent) {
 		icon = "💀"
 	}
 
-	text := fmt.Sprintf("%s <b>%s</b>\n<code>%s</code>", icon, strings.ToUpper(ev.Level), escapeHTML(ev.Message))
+	text := fmt.Sprintf("%s <b>%s</b> %s\n<code>%s</code>", icon,
+		escapeHTML(strings.ToUpper(ev.Level)), escapeHTML(ev.Service), escapeHTML(ev.Message))
 	if len(ev.Fields) > 0 {
 		fb, _ := json.MarshalIndent(ev.Fields, "", "  ")
-		text += fmt.Sprintf("\n<pre>%s</pre>", escapeHTML(string(fb)))
+		text += fmt.Sprintf("\n<pre>%s</pre>", escapeHTML(truncateRunes(string(fb), 1500)))
 	}
+	// Stay under Telegram's 4096-char cap; components are already bounded,
+	// this is the final guard and cuts on a rune boundary.
+	text = truncateRunes(text, 4000)
 
 	if err := c.tg.SendToTopic(ctx, threadID, text); err != nil {
 		c.log.Error("send telegram alert failed", ports.F("err", err), ports.F("service", ev.Service))
@@ -122,12 +157,19 @@ func (c *Collector) topicFor(ctx context.Context, service string) (int, error) {
 	if id, ok := c.topicCache[service]; ok {
 		return id, nil
 	}
-	if id, ok := c.store.GetTopicID(ctx, service); ok {
+	id, ok, err := c.store.GetTopicID(ctx, service)
+	if err != nil {
+		return 0, err // a Mongo outage is not "no topic": do not create duplicates
+	}
+	if ok {
 		c.topicCache[service] = id
 		return id, nil
 	}
+	if len(c.topicCache) >= maxTopics {
+		return 0, fmt.Errorf("topic cap reached (%d); refusing new service %q", maxTopics, service)
+	}
 
-	id, err := c.tg.CreateTopic(ctx, service)
+	id, err = c.tg.CreateTopic(ctx, service)
 	if err != nil {
 		return 0, err
 	}

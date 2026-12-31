@@ -1,0 +1,78 @@
+# LAW-TENANT-02 overlay: platform Postgres single-node; bots Postgres cluster per region.
+# Platform Postgres cluster: platform services only.
+# Bots Postgres cluster (per region): created bot instances only.
+# Dragonfly cluster (per region): behind that region's cache gateway only.
+# Platform Postgres: simple single node, no cluster/pooler (owner 2026-12-31).
+# Bots Postgres: cluster per region; bot clients connect only to the
+# pooler/gateway endpoint, never to a node.
+# Images must be allowlisted and digest-pinned in production
+# (LAW-AGENT-REG-01); tags below are local placeholders to pin.
+services:
+  postgres-platform:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pull_policy: never
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform_svc
+      POSTGRES_PASSWORD: ${PLATFORM_PG_PASSWORD:?required}
+    volumes: [postgres_platform_data:/var/lib/postgresql/data]
+    networks: [platform-db]
+    # no published ports in production
+
+  postgres-bots-gb:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pull_policy: never
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: bots_provisioner
+      POSTGRES_PASSWORD: ${BOTS_GB_PG_PASSWORD:?required}
+    volumes: [postgres_bots_gb_data:/var/lib/postgresql/data]
+    networks: [bots-db-gb-backend]
+
+  pg-bots-gb-pooler:
+    image: edoburu/pgbouncer:latest
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pull_policy: never
+    environment:
+      DATABASE_URL: postgres://bots_provisioner:${BOTS_GB_PG_PASSWORD:?required}@postgres-bots-gb:5432/postgres
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      # per-instance roles authenticate via auth_query against the
+      # bots cluster (pgbouncer auth function, provisioner-owned);
+      # bots never share the provisioner credential
+      AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+    depends_on: [postgres-bots-gb]
+    networks: [bots-db-gb-frontend, bots-db-gb-backend]
+
+  dragonfly-gb:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pull_policy: never
+    command: ["--cluster_mode=emulated"]
+    environment:
+      DFLY_requirepass: ${DRAGONFLY_GB_PASSWORD:?required}
+    volumes: [dragonfly_gb_data:/data]
+    networks: [bots-cache-gb]
+    # only the region cache gateway joins bots-cache-gb; bots never
+    # connect to a Dragonfly node directly (LAW-CACHE-01)
+
+networks:
+  platform-db: {internal: true}
+  bots-db-gb-frontend: {internal: true}
+  bots-db-gb-backend: {internal: true}
+  bots-cache-gb: {internal: true}
+
+volumes:
+  postgres_platform_data:
+  postgres_bots_gb_data:
+  dragonfly_gb_data:
