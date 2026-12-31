@@ -39,6 +39,7 @@ import (
 	"github.com/mrjvadi/wallet/internal/payapi/legacy"
 	"github.com/mrjvadi/wallet/internal/policy"
 	"github.com/mrjvadi/wallet/internal/store"
+	"github.com/mrjvadi/wallet/internal/tonrate"
 	"github.com/mrjvadi/wallet/internal/walletapi"
 )
 
@@ -128,7 +129,11 @@ func run(log *slog.Logger) error {
 	if err := serveLegacy(conn, api, log); err != nil {
 		return err
 	}
+	// The one Toman-to-TON path: the live rate comes from baseprog's
+	// currency service on this same bus; no fresh rate, no quote.
+	tonQuoter := &tonrate.Client{Req: natsRequester{conn: conn}}
 	if err := serveV1(conn, walletapi.New(st, payer, authorizer, uuidIDs{}, systemClock{}).
+		WithTonQuoter(tonQuoter).
 		WithDebitPolicy(debit).
 		WithLimits(cfg.Limits).
 		WithRefundCap(cfg.RefundCap).
@@ -332,6 +337,24 @@ type uuidIDs struct{}
 func (uuidIDs) NewTxID() (ledger.TxID, error) {
 	id, err := newUUID()
 	return ledger.TxID(id), err
+}
+
+// natsRequester adapts the raw NATS connection to tonrate.Requester:
+// baseprog answers plain JSON, not the platform error envelope, so this
+// request bypasses natsx.Request's envelope decoding on purpose.
+type natsRequester struct{ conn *natsx.Conn }
+
+func (r natsRequester) Request(ctx context.Context, subject string, data []byte) ([]byte, error) {
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+	}
+	msg, err := r.conn.Raw().RequestWithContext(ctx, subject, data)
+	if err != nil {
+		return nil, err
+	}
+	return msg.Data, nil
 }
 
 type systemClock struct{}

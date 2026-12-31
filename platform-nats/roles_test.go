@@ -375,7 +375,7 @@ func TestOnlyThePanelDecidesWithdrawalsAndCreatorReadsTotals(t *testing.T) {
 func TestWalletbotPublishesTheUserFacingWalletSubjectsAndNothingElse(t *testing.T) {
 	r := byName(t, "walletbot")
 	sameSet(t, "walletbot", subjectsOf(r),
-		walletv1.SubjOpen, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits,
+		walletv1.SubjOpen, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits, walletv1.SubjTonQuote,
 		walletv1.SubjNoticesClaim, walletv1.SubjNoticesAck,
 		walletv1.SubjWithdrawRequest, walletv1.SubjWithdrawals, walletv1.SubjWithdrawCancel,
 		creatorv1.SubjTopup, creatorv1.SubjTopups, creatorv1.SubjUserStart,

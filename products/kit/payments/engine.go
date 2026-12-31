@@ -42,6 +42,11 @@ type Config struct {
 	BotUser   string // @username without the @, for the way back to the bot
 	// USDRate is the platform's price of one dollar in toman, when fresh.
 	USDRate func(ctx context.Context) (toman int64, ok bool)
+	// TONRate is the platform's price of one TON in toman, when fresh. It
+	// is the one shared path (wallet's svc.v1.wallet.ton.quote, backed by
+	// baseprog's currency service); a bot never keeps its own rate. Nil or
+	// not-ok means a Toman due is not offered in TON at all.
+	TONRate func(ctx context.Context) (tomanPerTON int64, ok bool)
 	Codes   trackcode.Space
 	Now     func() time.Time
 	Log     *slog.Logger

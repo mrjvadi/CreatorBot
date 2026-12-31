@@ -34,6 +34,7 @@ func serveV1(conn *natsx.Conn, api *walletapi.API, log *slog.Logger) error {
 		{walletv1.SubjStatement, handle(api.Statement)},
 		{walletv1.SubjP2P, handle(api.P2P)},
 		{walletv1.SubjLimits, handle(api.Limits)},
+		{walletv1.SubjTonQuote, handle(api.TonQuote)},
 		{walletv1.SubjNoticesClaim, handle(api.NoticesClaim)},
 		{walletv1.SubjNoticesAck, handle(api.NoticesAck)},
 		{walletv1.SubjWithdrawRequest, handle(api.WithdrawRequest)},

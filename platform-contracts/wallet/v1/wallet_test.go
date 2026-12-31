@@ -238,7 +238,7 @@ func TestEveryReasonIsDistinct(t *testing.T) {
 func TestEveryWalletSubjectFollowsTheConventionAndIsUnique(t *testing.T) {
 	subjects := []string{
 		SubjBalance, SubjTransfer, SubjPay, SubjHold, SubjCapture, SubjRelease,
-		SubjStatement, SubjP2P, SubjLimits, SubjNoticesClaim, SubjNoticesAck, SubjWithdrawRequest, SubjWithdrawals, SubjWithdrawCancel,
+		SubjStatement, SubjP2P, SubjLimits, SubjTonQuote, SubjNoticesClaim, SubjNoticesAck, SubjWithdrawRequest, SubjWithdrawals, SubjWithdrawCancel,
 		SubjAdminWithdrawals, SubjAdminWithdrawClaim, SubjAdminWithdrawDecide, SubjAdminWithdrawTotals,
 	}
 	seen := map[string]bool{}
@@ -262,7 +262,7 @@ func TestOnlyTheAdminSubjectsCarryAdminInTheirName(t *testing.T) {
 		}
 	}
 	for _, s := range []string{SubjBalance, SubjTransfer, SubjPay, SubjHold, SubjCapture, SubjRelease,
-		SubjStatement, SubjP2P, SubjLimits, SubjNoticesClaim, SubjNoticesAck, SubjWithdrawRequest, SubjWithdrawals, SubjWithdrawCancel} {
+		SubjStatement, SubjP2P, SubjLimits, SubjTonQuote, SubjNoticesClaim, SubjNoticesAck, SubjWithdrawRequest, SubjWithdrawals, SubjWithdrawCancel} {
 		if strings.Contains(s, ".admin.") {
 			t.Errorf("%q must not look like an admin subject", s)
 		}

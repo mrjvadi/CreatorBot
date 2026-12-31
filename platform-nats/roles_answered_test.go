@@ -17,6 +17,11 @@ func TestEveryServiceSubjectSomeoneAsksHasSomeoneToAnswer(t *testing.T) {
 	}
 	for _, r := range allRoles(t) {
 		for _, s := range r.Publish {
+			// svc.v1.currency.symbol is answered by baseprog, a separate
+			// service on this bus with no role in this file.
+			if s == "svc.v1.currency.symbol" {
+				continue
+			}
 			if strings.HasPrefix(s, "svc.v1.") && !strings.ContainsAny(s, "*>") && !slices.Contains(heard, s) {
 				t.Errorf("%s asks %s and no role hears it", r.Name, s)
 			}

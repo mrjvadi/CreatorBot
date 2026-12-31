@@ -90,7 +90,7 @@ func walletSubjects() []string {
 	return []string{
 		walletv1.SubjOpen, walletv1.SubjBalance, walletv1.SubjTransfer, walletv1.SubjPay,
 		walletv1.SubjHold, walletv1.SubjCapture, walletv1.SubjRelease,
-		walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits,
+		walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits, walletv1.SubjTonQuote,
 		walletv1.SubjNoticesClaim, walletv1.SubjNoticesAck,
 		walletv1.SubjWithdrawRequest, walletv1.SubjWithdrawals, walletv1.SubjWithdrawCancel,
 		walletv1.SubjAdminWithdrawals, walletv1.SubjAdminWithdrawClaim,
@@ -293,10 +293,13 @@ func wallet() Role {
 		Name: "wallet",
 		Subscribe: cat(
 			queued(walletv1.SubjQueue, walletSubjects()...),
-			[]string{subQueue(legacyPayPrefix+".>", legacyPayQueue)},
+			[]string{subQueue(legacyPayPrefix+".>", legacyPayQueue), inbox("wallet") + ".>"},
 		),
-		Publish:        []string{legacyPayCompleted, legacyWalletUpdatedSub},
+		// The one Toman-to-TON path: wallet asks baseprog's currency
+		// service for the live TON rate; the reply lands in its inbox.
+		Publish:        []string{legacyPayCompleted, legacyWalletUpdatedSub, "svc.v1.currency.symbol"},
 		AllowResponses: true,
+		InboxPrefix:    inbox("wallet"),
 	}
 }
 
@@ -307,7 +310,7 @@ func creator() Role {
 	}
 	pub = append(pub,
 		walletv1.SubjHold, walletv1.SubjCapture, walletv1.SubjRelease,
-		walletv1.SubjTransfer, walletv1.SubjBalance,
+		walletv1.SubjTransfer, walletv1.SubjBalance, walletv1.SubjTonQuote,
 		// The reconciler needs to know how much TON is waiting for an
 		// operator, to tell a payout from a loss. This subject only carries
 		// totals; creator cannot list or decide withdrawals.
@@ -432,7 +435,7 @@ func panel() Role {
 			[]string{memberv1.SubjAdminPoolAdd, memberv1.SubjAdminPoolTest, memberv1.SubjAdminPoolPreview,
 				memberv1.SubjAdminPoolRemove, memberv1.SubjAdminPoolSuggest,
 				memberv1.SubjAdminPoolRoles, memberv1.SubjAdminPoolProbe, memberv1.SubjAdminPoolPoster},
-			[]string{"svc.v1.ads.>", memberv1.SubjAdminPool, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjWithdrawals, walletv1.SubjLimits},
+			[]string{"svc.v1.ads.>", memberv1.SubjAdminPool, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjWithdrawals, walletv1.SubjLimits, walletv1.SubjTonQuote},
 			monitorv1.AllSubjects(),
 			aiv1.PanelSubjects(),
 			[]string{pbotv1.SubjToken(pbotv1.Creator), pbotv1.SubjNames}), // the login is creatorbot's
@@ -502,7 +505,7 @@ func walletbot() Role {
 			pbotv1.SubjConfig(pbotv1.Wallet), pbotv1.SubjSeen(pbotv1.Wallet), pbotv1.SubjGate(pbotv1.Wallet),
 			pbotv1.SubjBroadcastClaim(pbotv1.Wallet), pbotv1.SubjBroadcastSettle(pbotv1.Wallet),
 			pbotv1.SubjToken(pbotv1.Wallet), pbotv1.SubjNames,
-			walletv1.SubjOpen, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits,
+			walletv1.SubjOpen, walletv1.SubjBalance, walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits, walletv1.SubjTonQuote,
 			walletv1.SubjNoticesClaim, walletv1.SubjNoticesAck,
 			walletv1.SubjWithdrawRequest, walletv1.SubjWithdrawals, walletv1.SubjWithdrawCancel,
 			creatorv1.SubjTopup, creatorv1.SubjTopups, creatorv1.SubjUserStart,

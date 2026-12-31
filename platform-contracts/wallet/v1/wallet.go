@@ -108,6 +108,16 @@ const (
 	// correlation: none; the answer is the configuration at the moment of asking
 	SubjLimits = "svc.v1.wallet.limits"
 
+	// SubjTonQuote — query. Converts a Toman price to nanoTON at the live
+	// rate walletd reads from baseprog's currency service
+	// (svc.v1.currency.symbol, symbol "gram"). This is the one shared
+	// Toman-to-TON path: no bot or panel keeps its own rate. No fresh
+	// rate means the query fails; there is no guessed-rate quote.
+	// producer: creator, panel, walletbot · consumer: wallet · timeout: 3s
+	// retry: safe · idempotency: read only
+	// authorization: service HMAC + wallet reader/totals service list
+	SubjTonQuote = "svc.v1.wallet.ton.quote"
+
 	// SubjNoticesClaim — command. Leases up to `limit` undelivered user notices
 	// (a withdrawal was sent or rejected) to the caller for two minutes, so a
 	// Telegram front end can tell the user. walletd never holds a Telegram
@@ -774,6 +784,36 @@ type LimitsReply struct {
 	// P2PDailyRemaining is set only when the request carried a telegram_id:
 	// what that person may still send today.
 	P2PDailyRemaining *moneyv1.Amount `json:"p2p_daily_remaining,omitempty"`
+}
+
+// TonQuoteRequest asks what a Toman price costs in TON right now.
+type TonQuoteRequest struct {
+	Caller Caller `json:"caller"`
+
+	// Toman is the price to convert, whole Toman, positive.
+	Toman int64 `json:"toman"`
+}
+
+// Validate checks the request.
+func (r TonQuoteRequest) Validate() error {
+	if err := r.Caller.Validate(); err != nil {
+		return err
+	}
+	if r.Toman <= 0 {
+		return fmt.Errorf("walletv1: toman must be positive")
+	}
+	return nil
+}
+
+// TonQuoteReply is the conversion and the rate it used, so a caller can
+// show both and an auditor can re-derive the amount.
+type TonQuoteReply struct {
+	Toman       int64     `json:"toman"`
+	NanoTON     int64     `json:"nano_ton"`
+	TomanPerTON int64     `json:"toman_per_ton"`
+	RateAt      time.Time `json:"rate_at"`
+	// SourceSymbol is baseprog's catalog symbol the rate came from ("gram").
+	SourceSymbol string `json:"source_symbol"`
 }
 
 // ── user notices (outbox) ─────────────────────────────────────────────────

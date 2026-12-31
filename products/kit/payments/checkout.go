@@ -114,14 +114,24 @@ type Choice struct {
 }
 
 // asked is what a method asks for a due, and whether it takes its currency.
-func (e *Engine) asked(m Method, d Due) (int64, string, bool) {
+func (e *Engine) asked(ctx context.Context, m Method, d Due) (int64, string, bool) {
 	switch m.Kind {
 	case KindWallet:
 		return d.Amount, d.Currency, !d.Topup
 	case KindCard:
 		return d.Amount, d.Currency, d.Currency != "TON" && d.Currency != "TRON" && d.Currency != "XTR"
 	case KindTON:
-		return d.Amount, d.Currency, d.Currency == "TON"
+		if d.Currency == "TON" {
+			return d.Amount, d.Currency, true
+		}
+		// A Toman due is asked in nanoTON at the shared fresh rate only;
+		// no fresh rate, not offered (fail closed, never a guessed rate).
+		if d.Currency != "IRT" || e.c.TONRate == nil {
+			return 0, "", false
+		}
+		rate, ok := e.c.TONRate(ctx)
+		nano, ok := TomanToNanoTON(d.Amount, rate)
+		return nano, "TON", ok
 	case KindTRON:
 		return d.Amount, d.Currency, d.Currency == "TRON"
 	case KindStars:
@@ -153,7 +163,7 @@ func (e *Engine) offer(ctx context.Context, tx pgx.Tx, m Method, d Due, user int
 	if !m.Enabled || d.Amount < 0 || (d.Amount == 0 && m.Kind != KindWallet) {
 		return 0, "", ErrNotOffered
 	}
-	amount, currency, ok := e.asked(m, d)
+	amount, currency, ok := e.asked(ctx, m, d)
 	if !ok || (d.Amount > 0 && amount <= 0) || !e.inLimits(m, d) {
 		return 0, "", ErrNotOffered
 	}

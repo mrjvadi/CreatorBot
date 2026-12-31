@@ -89,6 +89,10 @@ type API struct {
 
 	limits Limits
 	access Access
+
+	// tonQuote is the shared baseprog-backed Toman-to-TON path; nil fails
+	// every quote closed (WithTonQuoter).
+	tonQuote TonQuoter
 	// The finance pages' sums, kept for a short while (WithFinanceCache).
 	totalsCache reportCache[[2]int64, periodTotals]
 	checksCache reportCache[struct{}, ledgerChecks]
