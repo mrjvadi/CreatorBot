@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -14,6 +15,12 @@ import (
 // usage from every bot (and baseprog download/upload reports) raises
 // used_bytes. Every change is one append-only traffic_ledger row whose id
 // is the idempotency key, so a retry never grants or deducts twice.
+
+// MaxTrafficReportBytes caps one measured delta. A report is a periodic
+// delta, never a lifetime total; anything larger is a broken meter, and
+// refusing it keeps one bad report from overflowing the account counters
+// and wedging every later report behind it.
+const MaxTrafficReportBytes = 1 << 40
 
 // GlobalTrafficPrice is the one fixed traffic price for the whole platform.
 // The owner has not set it yet: PriceSet stays false and traffic sale is
@@ -131,6 +138,14 @@ func grantPackageTrafficTx(ctx context.Context, tx pgx.Tx, key, user, planID str
 // customer is impossible because the report carries no customer at all.
 // Returns the account status and whether this report crossed the limit.
 func (s *Store) RecordTrafficUsage(ctx context.Context, r creatorv1.TrafficReport) (creatorv1.TrafficStatus, bool, error) {
+	if r.ReportID == "" || len(r.ReportID) > 200 || r.Instance == "" ||
+		(r.Source != "bot" && r.Source != "baseprog") ||
+		(r.Source == "baseprog" && r.Service == "") ||
+		r.DownloadBytes < 0 || r.UploadBytes < 0 ||
+		r.DownloadBytes > MaxTrafficReportBytes-r.UploadBytes ||
+		r.DownloadBytes+r.UploadBytes == 0 {
+		return creatorv1.TrafficStatus{}, false, fmt.Errorf("invalid traffic report")
+	}
 	total := r.DownloadBytes + r.UploadBytes
 	var user string
 	crossed := false
@@ -144,24 +159,38 @@ func (s *Store) RecordTrafficUsage(ctx context.Context, r creatorv1.TrafficRepor
 		tag, err := tx.Exec(ctx, `
 			insert into traffic_reports (report_id, instance_id, user_id, source, service,
 			                             download_bytes, upload_bytes, occurred_at)
-			values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (report_id) do nothing`,
+			values ($1,$2,$3,$4,$5,$6,$7,$8)
+			on conflict (instance_id, source, service, report_id) do nothing`,
 			r.ReportID, r.Instance, user, r.Source, r.Service, r.DownloadBytes, r.UploadBytes, r.OccurredAt)
 		if err != nil {
 			return wrap("write traffic report", err)
 		}
 		if tag.RowsAffected() == 0 {
-			return nil // redelivery: deducted once, never twice
+			// Redelivery: deducted once, never twice. The same report id
+			// arriving with different bytes is not a redelivery, it is a
+			// broken or forged meter, and it must not pass silently.
+			var down, up int64
+			if err := tx.QueryRow(ctx, `
+				select download_bytes, upload_bytes from traffic_reports
+				where instance_id = $1 and source = $2 and service = $3 and report_id = $4`,
+				r.Instance, r.Source, r.Service, r.ReportID).Scan(&down, &up); err != nil {
+				return wrap("read delivered traffic report", err)
+			}
+			if down != r.DownloadBytes || up != r.UploadBytes {
+				return fmt.Errorf("traffic report %q redelivered with different bytes", r.ReportID)
+			}
+			return nil
 		}
 		if _, err := tx.Exec(ctx, `
 			insert into traffic_ledger (id, user_id, kind, instance_id, used_delta, reason)
 			values ($1,$2,'usage',$3,$4,$5)`,
-			"traffic:usage:"+r.Instance+":"+r.ReportID, user, r.Instance, total, r.Source+":"+r.Service); err != nil {
+			fmt.Sprintf("traffic:usage:%q:%q:%q:%q", r.Instance, r.Source, r.Service, r.ReportID), user, r.Instance, total, r.Source+":"+r.Service); err != nil {
 			return wrap("write traffic usage ledger", err)
 		}
 		if _, err := tx.Exec(ctx, `
 			insert into traffic_usage (instance_id, user_id, used_bytes, download_bytes, upload_bytes)
 			values ($1,$2,$3,$4,$5)
-			on conflict (instance_id) do update
+			on conflict (instance_id, user_id) do update
 			set used_bytes = traffic_usage.used_bytes + excluded.used_bytes,
 			    download_bytes = traffic_usage.download_bytes + excluded.download_bytes,
 			    upload_bytes = traffic_usage.upload_bytes + excluded.upload_bytes,
@@ -171,7 +200,7 @@ func (s *Store) RecordTrafficUsage(ctx context.Context, r creatorv1.TrafficRepor
 		var wasOpen bool
 		if err := tx.QueryRow(ctx, `
 			insert into traffic_accounts (user_id, used_bytes, alert_open)
-			values ($1,$2,$2 > 0)
+			values ($1,$2::bigint,$2::bigint > 0)
 			on conflict (user_id) do update
 			set used_bytes = traffic_accounts.used_bytes + excluded.used_bytes,
 			    alert_open = traffic_accounts.used_bytes + excluded.used_bytes > traffic_accounts.granted_bytes,

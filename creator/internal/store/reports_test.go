@@ -23,7 +23,7 @@ func reportsDB(t *testing.T) (*store.Store, *pgxpool.Pool) {
 	s := open(t) // skips (loudly, with a reason) without the DSN; takes the suite-wide lock
 	pool := rawPool(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `truncate instances, subscriptions, purchases, plans, product_versions, products, servers, topups,
+	if _, err := pool.Exec(ctx, `truncate traffic_reports, traffic_usage, traffic_ledger, traffic_accounts, instances, subscriptions, purchases, plans, product_versions, products, servers, topups,
 		package_orders, packages, package_plans, creatorbot_users cascade`); err != nil {
 		t.Fatal(err)
 	}

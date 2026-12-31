@@ -41,7 +41,8 @@ func (a *API) TrafficReport(ctx context.Context, req creatorv1.TrafficReport) (c
 	}
 	if req.ReportID == "" || len(req.ReportID) > 200 || req.Instance == "" ||
 		req.DownloadBytes < 0 || req.UploadBytes < 0 ||
-		req.DownloadBytes+req.UploadBytes <= 0 ||
+		req.DownloadBytes > store.MaxTrafficReportBytes-req.UploadBytes ||
+		req.DownloadBytes+req.UploadBytes == 0 ||
 		(req.Source != "bot" && req.Source != "baseprog") ||
 		(req.Source == "baseprog" && strings.TrimSpace(req.Service) == "") {
 		return creatorv1.TrafficStatus{}, fault(CodeInvalidArgument, "invalid traffic report")

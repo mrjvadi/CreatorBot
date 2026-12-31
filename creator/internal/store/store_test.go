@@ -41,7 +41,7 @@ func open(t *testing.T) *store.Store {
 		t.Fatalf("connect: %v", err)
 	}
 	_, err = pool.Exec(context.Background(),
-		`truncate instances, subscriptions, purchases, plans, product_versions, products, servers, topups cascade`)
+		`truncate traffic_reports, traffic_usage, traffic_ledger, traffic_accounts, instances, subscriptions, purchases, plans, product_versions, products, servers, topups cascade`)
 	if err != nil {
 		t.Fatalf("reset: %v", err)
 	}
