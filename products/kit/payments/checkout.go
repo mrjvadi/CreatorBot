@@ -124,8 +124,12 @@ func (e *Engine) asked(ctx context.Context, m Method, d Due) (int64, string, boo
 		if d.Currency == "TON" {
 			return d.Amount, d.Currency, true
 		}
-		// A Toman due is asked in nanoTON at the shared fresh rate only;
-		// no fresh rate, not offered (fail closed, never a guessed rate).
+		// A Toman due (e.g. a top-up stated in Toman) is asked in
+		// nanoTON at the shared fresh rate only; no fresh rate, not
+		// offered (fail closed, never a guessed rate). Catalog prices
+		// are fixed TON (owner correction 2026-12-31): their dues are
+		// created in TON with the fixed nanoTON amount and never pass
+		// through this conversion; Toman is display only there.
 		if d.Currency != "IRT" || e.c.TONRate == nil {
 			return 0, "", false
 		}

@@ -34,13 +34,32 @@ const MaxAge = 5 * time.Minute
 // futureSkew tolerates small clock differences between baseprog and us.
 const futureSkew = time.Minute
 
-// Owner prices, monthly, in Toman (owner decision 2026-12-31). These are
-// the catalog numbers; the TON equivalent is always derived from the live
-// baseprog rate at quote time, never stored.
+// Owner catalog prices are fixed in TON (owner correction 2026-12-31):
+// the system runs on TON, so the sale amount is a fixed nanoTON number
+// in source and never moves with the rate. The owner stated the prices
+// in Toman (one bot 50000/month; every 10 bots in a package 300000;
+// RAM and CPU together 100000 — the CPU quantity of that item is not
+// specified in code or law yet, only its 1 GB RAM side was recorded);
+// they were converted once, at the rate recorded below, and that
+// conversion is history, not a live formula. Toman or the user's own
+// currency is display only: at display time the fixed nanoTON price is
+// converted with the day's baseprog rate, so if TON rises the Toman
+// display rises (50000 -> 52000) while the charged TON stays fixed.
+// Keeping a fixed Toman price and converting it to TON at sale time is
+// forbidden.
+//
+// Conversion record: 1 TON = 211793 Toman, recorded 2026-12-31 12:25
+// Asia/Tehran, the moment the owner stated the prices. Live baseprog
+// was not reachable from the converting machine, so the rate was taken
+// from a public market source for that moment (arznab.com TON/IRT,
+// cross-checked against alanchand.com, one of baseprog's own currency
+// providers, at 211846). Integer nanoTON, rounded up, never float.
 const (
-	BotMonthlyToman    int64 = 50000
-	Package10Toman     int64 = 300000
-	RAMPerGBMonthToman int64 = 100000
+	ConversionTomanPerTON int64 = 211793
+
+	BotMonthlyNanoTON  int64 = 236079569  // 50000 Toman at conversion
+	Package10NanoTON   int64 = 1416477410 // 300000 Toman at conversion
+	RAMCPUMonthNanoTON int64 = 472159137  // 100000 Toman at conversion, RAM and CPU together
 )
 
 // ErrNoRate means no fresh rate: the caller must refuse the quote.
@@ -154,7 +173,31 @@ func (r Rate) NanoTON(toman int64) (int64, error) {
 	return q.Int64(), nil
 }
 
-// Quote is Rate + conversion in one step: the shared entry point.
+// DisplayAmount converts a fixed nanoTON catalog price into whole units
+// of a display currency at unitsPerTON (the day's baseprog rate for that
+// currency, e.g. Toman per TON from Rate). Display only: the result is
+// shown to the user and never charged. Rounded to nearest, never float;
+// non-positive input is refused.
+func DisplayAmount(nanoTON, unitsPerTON int64) (int64, error) {
+	if nanoTON <= 0 || unitsPerTON <= 0 {
+		return 0, ErrNoRate
+	}
+	num := new(big.Int).Mul(big.NewInt(nanoTON), big.NewInt(unitsPerTON))
+	den := big.NewInt(1_000_000_000)
+	q, rem := new(big.Int).QuoRem(num, den, new(big.Int))
+	if new(big.Int).Mul(rem, big.NewInt(2)).Cmp(den) >= 0 {
+		q.Add(q, big.NewInt(1))
+	}
+	if !q.IsInt64() {
+		return 0, ErrNoRate
+	}
+	return q.Int64(), nil
+}
+
+// Quote is Rate + conversion in one step. It converts an arbitrary
+// Toman amount (e.g. a card-to-card top-up) at the live rate; catalog
+// prices must NOT go through it — they are the fixed nanoTON constants
+// above, and only their display conversion uses the live rate.
 func (c *Client) Quote(ctx context.Context, toman int64) (Rate, int64, error) {
 	r, err := c.Rate(ctx)
 	if err != nil {

@@ -34,9 +34,9 @@ func TestQuoteOwnerPricesAtFreshRate(t *testing.T) {
 	f := &fakeReq{reply: reply(250000, now.Add(-time.Minute))}
 	c := &Client{Req: f, Now: func() time.Time { return now }}
 	for toman, want := range map[int64]int64{
-		BotMonthlyToman:    200_000_000,
-		Package10Toman:     1_200_000_000,
-		RAMPerGBMonthToman: 400_000_000,
+		50000:  200_000_000,
+		300000: 1_200_000_000,
+		100000: 400_000_000,
 	} {
 		_, nano, err := c.Quote(context.Background(), toman)
 		if err != nil || nano != want {
@@ -59,7 +59,7 @@ func TestQuoteRoundsUpNeverFloat(t *testing.T) {
 func TestStaleRateFailsClosed(t *testing.T) {
 	f := &fakeReq{reply: reply(250000, now.Add(-MaxAge-time.Second))}
 	c := &Client{Req: f, Now: func() time.Time { return now }}
-	if _, _, err := c.Quote(context.Background(), BotMonthlyToman); !errors.Is(err, ErrNoRate) {
+	if _, _, err := c.Quote(context.Background(), 50000); !errors.Is(err, ErrNoRate) {
 		t.Fatalf("stale quote err = %v, want ErrNoRate", err)
 	}
 }
@@ -75,12 +75,40 @@ func TestMissingRateFailsClosed(t *testing.T) {
 		"no stamp":     {reply: []byte(`{"symbol":"gram","price":250000,"currency":"IRT"}`)},
 	} {
 		c := &Client{Req: f, Now: func() time.Time { return now }}
-		if _, _, err := c.Quote(context.Background(), BotMonthlyToman); !errors.Is(err, ErrNoRate) {
+		if _, _, err := c.Quote(context.Background(), 50000); !errors.Is(err, ErrNoRate) {
 			t.Errorf("%s: err = %v, want ErrNoRate", name, err)
 		}
 	}
 	var nilClient *Client
-	if _, _, err := nilClient.Quote(context.Background(), BotMonthlyToman); !errors.Is(err, ErrNoRate) {
+	if _, _, err := nilClient.Quote(context.Background(), 50000); !errors.Is(err, ErrNoRate) {
 		t.Errorf("nil client: err = %v, want ErrNoRate", err)
+	}
+}
+
+// Owner correction 2026-12-31: catalog prices are fixed TON. A rate move
+// changes only the Toman display, never the charged nanoTON.
+func TestFixedTONPriceRateMoveChangesDisplayOnly(t *testing.T) {
+	if BotMonthlyNanoTON != 236079569 || Package10NanoTON != 1416477410 || RAMCPUMonthNanoTON != 472159137 {
+		t.Fatalf("fixed prices moved: %d %d %d", BotMonthlyNanoTON, Package10NanoTON, RAMCPUMonthNanoTON)
+	}
+	// At the conversion rate the display is the owner's Toman numbers.
+	for nano, want := range map[int64]int64{
+		BotMonthlyNanoTON: 50000, Package10NanoTON: 300000, RAMCPUMonthNanoTON: 100000,
+	} {
+		got, err := DisplayAmount(nano, ConversionTomanPerTON)
+		if err != nil || got != want {
+			t.Errorf("DisplayAmount(%d, conversion rate) = %d, %v; want %d", nano, got, err, want)
+		}
+	}
+	// TON rises: display rises, sale amount is the same constant.
+	shown, err := DisplayAmount(BotMonthlyNanoTON, 220000)
+	if err != nil || shown <= 50000 {
+		t.Errorf("display at higher rate = %d, %v; want > 50000", shown, err)
+	}
+	if BotMonthlyNanoTON != 236079569 {
+		t.Errorf("sale amount changed with rate: %d", BotMonthlyNanoTON)
+	}
+	if _, err := DisplayAmount(BotMonthlyNanoTON, 0); err == nil {
+		t.Error("display without a rate must be refused")
 	}
 }
