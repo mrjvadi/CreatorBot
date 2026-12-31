@@ -837,7 +837,6 @@ const (
 	SettlementPending = "pending"
 	SettlementPaid    = "paid"
 	SettlementHeld    = "held"
-	SettlementVoided  = "voided"
 )
 
 // NetMinor is what the renter receives.

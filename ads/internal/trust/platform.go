@@ -48,7 +48,6 @@ const (
 	ZeroQualityScore = 20  // at or below, the target is 0
 	StartQChannel    = 1.0
 	StartQGroup      = 0.8
-	StartQBot        = 1.0
 )
 
 // Reason is one thing that cost a source or user points.

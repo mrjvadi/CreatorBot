@@ -17,10 +17,8 @@ const (
 	LinkSourceSystem     = "system"
 	LinkSourceAdvertiser = "advertiser"
 
-	LinkMaking       = "making"
 	LinkAwaitingTest = "awaiting_test"
 	LinkActive       = "active"
-	LinkDropped      = "dropped"
 )
 
 // SharedLink is a campaign's one join-request link.
