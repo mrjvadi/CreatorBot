@@ -14,8 +14,19 @@ type AdminUserRequest struct {
 	User string `json:"user"`
 }
 
+// TelegramProfile is the name a Telegram user shows: what the platform bots
+// saw on the update that started them. Every field may be empty: a user with
+// no username has none, and a user recorded before names were kept has none
+// until they start a platform bot again.
+type TelegramProfile struct {
+	FirstName string `json:"first_name,omitempty"`
+	LastName  string `json:"last_name,omitempty"`
+	Username  string `json:"username,omitempty"` // without the @
+}
+
 type AdminUserSummary struct {
-	User          string    `json:"user"`
+	User string `json:"user"`
+	TelegramProfile
 	FirstActivity time.Time `json:"first_activity"`
 	LastActivity  time.Time `json:"last_activity"`
 }
@@ -56,6 +67,15 @@ type AdminUserPanelRequest struct {
 type AdminUserPanelReply struct {
 	User     string `json:"user"`
 	AdminURL string `json:"admin_url"`
+}
+
+// UserStartRequest is a platform bot reporting that a Telegram user started
+// it, with the name and username Telegram put on that update, so the operator
+// sees a person and not only a numeric id.
+type UserStartRequest struct {
+	Caller Caller `json:"caller"`
+	User   string `json:"user"`
+	TelegramProfile
 }
 
 // UserStarted confirms that the creator bot registered a Telegram visitor.

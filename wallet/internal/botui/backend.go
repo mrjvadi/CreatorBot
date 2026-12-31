@@ -15,7 +15,7 @@ import (
 // walletbot() and nothing else. Every method acts for one Telegram user, whom
 // the caller (the UI) takes from the authenticated update, never from input.
 type Backend interface {
-	RecordStart(ctx context.Context, user int64) error
+	RecordStart(ctx context.Context, user int64, profile creatorv1.TelegramProfile) error
 	Balance(ctx context.Context, user int64) (walletv1.BalanceReply, error)
 	Statement(ctx context.Context, user, before int64, limit int) (walletv1.StatementReply, error)
 	Limits(ctx context.Context, user int64) (walletv1.LimitsReply, error)
@@ -57,14 +57,14 @@ func userParty(id int64) walletv1.Party {
 	return walletv1.Party{Kind: walletv1.PartyUser, ID: fmt.Sprintf("%d", id)}
 }
 
-func (n *NATS) RecordStart(ctx context.Context, user int64) error {
+func (n *NATS) RecordStart(ctx context.Context, user int64, profile creatorv1.TelegramProfile) error {
 	party := userParty(user)
 	if _, err := natsx.Request[walletv1.BalanceRequest, struct{}](ctx, n.conn, walletv1.SubjOpen,
 		walletv1.BalanceRequest{Caller: n.wallet, Party: party}); err != nil {
 		return err
 	}
-	_, err := natsx.Request[creatorv1.ForUser, creatorv1.UserStarted](ctx, n.conn, creatorv1.SubjUserStart,
-		creatorv1.ForUser{Caller: n.creator, User: "user:" + party.ID})
+	_, err := natsx.Request[creatorv1.UserStartRequest, creatorv1.UserStarted](ctx, n.conn, creatorv1.SubjUserStart,
+		creatorv1.UserStartRequest{Caller: n.creator, User: "user:" + party.ID, TelegramProfile: profile})
 	return err
 }
 

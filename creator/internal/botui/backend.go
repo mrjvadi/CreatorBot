@@ -16,7 +16,7 @@ import (
 // Backend is what the bot asks of the platform. User is always the platform
 // spelling "user:<telegram id>", built from the Telegram-authenticated sender.
 type Backend interface {
-	RecordStart(ctx context.Context, user string) error
+	RecordStart(ctx context.Context, user string, profile creatorv1.TelegramProfile) error
 	Catalog(ctx context.Context) (creatorv1.Catalog, error)
 	Purchase(ctx context.Context, req creatorv1.PurchaseRequest) (creatorv1.Purchase, error)
 	Purchases(ctx context.Context, user string) (creatorv1.PurchaseList, error)
@@ -129,7 +129,8 @@ func (b *NATSBackend) Balance(ctx context.Context, user string) (walletv1.Balanc
 	return natsx.Request[walletv1.BalanceRequest, walletv1.BalanceReply](ctx, b.conn, walletv1.SubjBalance, req)
 }
 
-func (b *NATSBackend) RecordStart(ctx context.Context, user string) error {
-	_, err := ask[creatorv1.ForUser, creatorv1.UserStarted](ctx, b, creatorv1.SubjUserStart, creatorv1.ForUser{Caller: b.caller, User: user})
+func (b *NATSBackend) RecordStart(ctx context.Context, user string, profile creatorv1.TelegramProfile) error {
+	_, err := ask[creatorv1.UserStartRequest, creatorv1.UserStarted](ctx, b, creatorv1.SubjUserStart,
+		creatorv1.UserStartRequest{Caller: b.caller, User: user, TelegramProfile: profile})
 	return err
 }

@@ -159,18 +159,42 @@ func TestBotStartRegistersUserWithoutPurchase(t *testing.T) {
 	r := setup(t)
 	ctx := context.Background()
 	caller := creatorv1.Caller{ServiceID: "creatorbot"}
-	req := creatorv1.ForUser{Caller: caller, User: "user:902"}
+	req := creatorv1.UserStartRequest{Caller: caller, User: "user:902",
+		TelegramProfile: creatorv1.TelegramProfile{FirstName: "سارا", LastName: "محمدی", Username: "sara_m"}}
 	if got, err := r.api.UserStart(ctx, req); err != nil || !got.Registered {
 		t.Fatalf("first start: %+v %v", got, err)
 	}
 	first := r.now
 	r.now = first.Add(time.Hour)
+	// A later start carries the name as it is now; an empty field (here the
+	// username, from a bot that saw none) must not erase what is stored.
+	req.TelegramProfile = creatorv1.TelegramProfile{FirstName: "سارا", LastName: "رضایی"}
 	if _, err := r.api.UserStart(ctx, req); err != nil {
 		t.Fatal(err)
 	}
 	list, err := r.api.AdminUsers(ctx, creatorv1.Page{Caller: r.hub})
-	if err != nil || list.Total != 1 || len(list.Items) != 1 || list.Items[0].User != req.User {
+	if err != nil || list.Total != 1 || len(list.Items) != 1 || list.Items[0].User != req.User ||
+		list.Items[0].FirstName != "سارا" || list.Items[0].LastName != "رضایی" || list.Items[0].Username != "sara_m" {
 		t.Fatalf("users: %+v %v", list, err)
+	}
+	for _, q := range []string{"سارا", "رضایی", "سارا رضایی", "sara_m", "@sara_m", "902"} {
+		found, err := r.api.AdminUsers(ctx, creatorv1.Page{Caller: r.hub, Query: q})
+		if err != nil || found.Total != 1 || len(found.Items) != 1 || found.Items[0].User != req.User {
+			t.Fatalf("search %q: %+v %v", q, found, err)
+		}
+	}
+	detail, err := r.api.AdminUser(ctx, creatorv1.AdminUserRequest{Caller: r.hub, User: req.User})
+	if err != nil || detail.FirstName != "سارا" || detail.LastName != "رضایی" || detail.Username != "sara_m" {
+		t.Fatalf("detail: %+v %v", detail, err)
+	}
+	// A user recorded before names were kept stays listed by id alone.
+	old := creatorv1.UserStartRequest{Caller: creatorv1.Caller{ServiceID: "walletbot"}, User: "user:903"}
+	if _, err := r.api.UserStart(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	detail, err = r.api.AdminUser(ctx, creatorv1.AdminUserRequest{Caller: r.hub, User: old.User})
+	if err != nil || detail.FirstName != "" || detail.LastName != "" || detail.Username != "" {
+		t.Fatalf("nameless detail: %+v %v", detail, err)
 	}
 	var firstSeen, lastSeen time.Time
 	err = r.store.Pool().QueryRow(ctx, "select first_seen_at, last_seen_at from creatorbot_users where user_id = $1", req.User).Scan(&firstSeen, &lastSeen)

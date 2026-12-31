@@ -201,7 +201,35 @@ func (a *API) AdminServerPlacement(ctx context.Context, req creatorv1.SetServerP
 	return creatorv1.ServerPlacement{Saved: true}, nil
 }
 
-func (a *API) UserStart(ctx context.Context, req creatorv1.ForUser) (creatorv1.UserStarted, error) {
+var telegramUsername = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
+
+// cleanProfile keeps what Telegram would put on an update and drops the rest:
+// a name is trimmed, stripped of control characters and capped, and a
+// username that is not one is left empty rather than stored as typed. A bad
+// name never fails the start itself.
+func cleanProfile(p creatorv1.TelegramProfile) creatorv1.TelegramProfile {
+	name := func(s string) string {
+		s = strings.Map(func(r rune) rune {
+			if r < 0x20 || r == 0x7f {
+				return -1
+			}
+			return r
+		}, s)
+		s = strings.TrimSpace(s)
+		if r := []rune(s); len(r) > 128 {
+			s = strings.TrimSpace(string(r[:128]))
+		}
+		return s
+	}
+	p.FirstName, p.LastName = name(p.FirstName), name(p.LastName)
+	p.Username = strings.TrimPrefix(strings.TrimSpace(p.Username), "@")
+	if !telegramUsername.MatchString(p.Username) {
+		p.Username = ""
+	}
+	return p
+}
+
+func (a *API) UserStart(ctx context.Context, req creatorv1.UserStartRequest) (creatorv1.UserStarted, error) {
 	out := creatorv1.UserStarted{}
 	if err := a.service(ctx, req.Caller); err != nil {
 		return out, err
@@ -212,7 +240,7 @@ func (a *API) UserStart(ctx context.Context, req creatorv1.ForUser) (creatorv1.U
 	if !telegramUserID(req.User) {
 		return out, fault(CodeInvalidArgument, "valid Telegram user is required")
 	}
-	if err := a.store.RecordBotStart(ctx, req.User, a.now()); err != nil {
+	if err := a.store.RecordBotStart(ctx, req.User, cleanProfile(req.TelegramProfile), a.now()); err != nil {
 		return out, a.storeErr("record bot start", err)
 	}
 	out.Registered = true

@@ -564,4 +564,4 @@ func (h *harness) buyUpToConfirm(user int64) {
 	h.say(user, rentedTok)
 }
 
-func (b *fakeBE) RecordStart(context.Context, string) error { return nil }
+func (b *fakeBE) RecordStart(context.Context, string, creatorv1.TelegramProfile) error { return nil }

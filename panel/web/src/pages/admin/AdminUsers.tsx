@@ -17,6 +17,9 @@ import '../../styles/pages/admin-users.css'
 
 const usersPath = '/admin/users'
 const telegramID = (user: string) => user.replace(/^user:/, '')
+// The name first, then @username and the numeric id; a user recorded before
+// names were kept has neither and stays the id alone.
+const displayName = (u: { first_name?: string; last_name?: string }) => [u.first_name, u.last_name].filter(Boolean).join(' ')
 
 export function AdminUsers() {
   const { t, tn } = useT()
@@ -35,7 +38,7 @@ export function AdminUsers() {
     }
   }, [list.data, page, pageSize, setQuery, total])
 
-  const exportCsv = () => downloadCsv('users.csv', [t('Telegram ID'), t('First activity'), t('Last activity')], (list.data?.items ?? []).map((u) => [telegramID(u.user), u.first_activity, u.last_activity]))
+  const exportCsv = () => downloadCsv('users.csv', [t('Name'), t('Username'), t('Telegram ID'), t('First activity'), t('Last activity')], (list.data?.items ?? []).map((u) => [displayName(u), u.username ? '@' + u.username : '', telegramID(u.user), u.first_activity, u.last_activity]))
 
   return <>
     <PageHeader title={t('Users')} lead={t('Look up a Telegram ID to review the wallet and bots linked to an account.')} action={list.data ? <Badge tone="neutral">{tn('{n} user', '{n} users', total, { n: n(total) })}</Badge> : undefined} />
@@ -47,12 +50,19 @@ export function AdminUsers() {
         rowKey={(user) => user.user}
         href={(user) => usersPath + '/' + telegramID(user.user)}
         columns={[
-          { key: 'id', primary: true, header: t('Telegram ID'), cell: (user) => (
-            <span className="p3-uid">
-              <span className="p3-avatar" aria-hidden><UserRound size={16} /></span>
-              <bdi className="mono">{telegramID(user.user)}</bdi>
-            </span>
-          ) },
+          { key: 'id', primary: true, header: t('User'), cell: (user) => {
+            const name = displayName(user)
+            const sub = [user.username ? '@' + user.username : '', name ? telegramID(user.user) : ''].filter(Boolean).join(' · ')
+            return (
+              <span className="p3-uid">
+                <span className="p3-avatar" aria-hidden><UserRound size={16} /></span>
+                <span className="cell-bot">
+                  {name ? <span>{name}</span> : <bdi className="mono">{telegramID(user.user)}</bdi>}
+                  {sub && <span className="muted small" dir="ltr">{sub}</span>}
+                </span>
+              </span>
+            )
+          } },
           { key: 'first', header: t('First activity'), hideOnCard: true, cell: (user) => <DateText iso={user.first_activity} /> },
           { key: 'last', header: t('Last activity'), cell: (user) => <DateText iso={user.last_activity} style="relative" /> },
         ]}
@@ -63,7 +73,7 @@ export function AdminUsers() {
           </Link>
         )}
         toolbar={<>
-          <SearchBox value={q} label={t('Search users')} placeholder={t('Telegram ID')} onSearch={(value) => setQuery({ q: value, page: null }, true)} />
+          <SearchBox value={q} label={t('Search users')} placeholder={t('Name, username or Telegram ID')} onSearch={(value) => setQuery({ q: value, page: null }, true)} />
           <Button variant="secondary" icon={Download} disabled={!list.data?.items.length} onClick={exportCsv}>{t('Export CSV')}</Button>
         </>}
         empty={list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : <EmptyState icon={Users} title={t('No results')} action={q ? <Button variant="secondary" onClick={() => setQuery({ q: null, page: null }, true)}>{t('Clear search')}</Button> : undefined} />}
@@ -76,8 +86,10 @@ export function AdminUsers() {
 export function AdminUserPage({ id }: { id: string }) {
   const [detail, reload] = useLoad(() => adminUsers.detail(id), [id])
   const { t } = useT()
+  const name = detail.state === 'ok' ? displayName(detail.data) : ''
+  const sub = detail.state === 'ok' ? [detail.data.username ? '@' + detail.data.username : '', id].filter(Boolean).join(' · ') : ''
   return <>
-    <PageHeader title={<><span>{t('User')}</span> <bdi className="mono">{id}</bdi></>} back={{ to: usersPath, label: t('Users') }} />
+    <PageHeader title={name || <><span>{t('User')}</span> <bdi className="mono">{id}</bdi></>} lead={name ? <bdi dir="ltr">{sub}</bdi> : undefined} back={{ to: usersPath, label: t('Users') }} />
     {detail.state === 'loading' && <Skeleton.Page />}
     {detail.state === 'error' && <ErrorState error={detail.error} onRetry={reload} />}
     {detail.state === 'ok' && <UserDetail id={id} detail={detail.data} reload={reload} />}
@@ -135,6 +147,8 @@ function UserDetail({ id, detail, reload }: { id: string; detail: AdminUserDetai
         {mayCredit && <Button className="btn-hero" icon={Plus} onClick={() => setCredit(true)}>{t('Credit balance')}</Button>}
       </div>
       <dl className="p3-user-facts">
+        {displayName(detail) && <div><dt>{t('Name')}</dt><dd>{displayName(detail)}</dd></div>}
+        {detail.username && <div><dt>{t('Username')}</dt><dd><bdi dir="ltr">@{detail.username}</bdi> <CopyButton value={'@' + detail.username} label={t('Copy username')} /></dd></div>}
         <div><dt>{t('Telegram ID')}</dt><dd><bdi className="mono">{id}</bdi> <CopyButton value={id} label={t('Copy user id')} /></dd></div>
         <div><dt>{t('First activity')}</dt><dd><DateText iso={detail.first_activity} /></dd></div>
         <div><dt>{t('Last activity')}</dt><dd><DateText iso={detail.last_activity} style="relative" /></dd></div>

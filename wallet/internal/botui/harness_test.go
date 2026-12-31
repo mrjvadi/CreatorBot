@@ -205,7 +205,9 @@ type wdCall struct {
 	Addr, Memo string
 }
 
-func (b *fakeBE) RecordStart(context.Context, int64) error { return b.startErr }
+func (b *fakeBE) RecordStart(context.Context, int64, creatorv1.TelegramProfile) error {
+	return b.startErr
+}
 
 func (b *fakeBE) Balance(_ context.Context, u int64) (walletv1.BalanceReply, error) {
 	if b.balance != nil {

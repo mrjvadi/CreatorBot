@@ -55,7 +55,7 @@ type Store interface {
 	AdminCatalog(context.Context) ([]creatorv1.AdminCatalogProduct, error)
 	CreateCatalogPlan(context.Context, catalog.Plan) error
 	SetCatalogVisibility(context.Context, string, string, bool) error
-	RecordBotStart(context.Context, string, time.Time) error
+	RecordBotStart(context.Context, string, creatorv1.TelegramProfile, time.Time) error
 	Rollouts
 	VersionAdmin
 	TokenSwaps

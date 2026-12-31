@@ -612,7 +612,7 @@ export const adminVersions = {
   movePlan: (plan: string, version_id: string, intent: string) => call<VersionChanged>('POST', `/api/admin/plans/${encodeURIComponent(plan)}/version`, { version_id, intent }),
 }
 
-export type AdminUser = { user: string; first_activity: string; last_activity: string }
+export type AdminUser = { user: string; first_name?: string; last_name?: string; username?: string; first_activity: string; last_activity: string }
 export type AdminUserDetail = AdminUser & {
   instances: { items: Instance[]; total: number }
   balance?: Balance

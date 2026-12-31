@@ -27,6 +27,21 @@ type Ctx struct {
 // Context is the handler's deadline-bound context.
 func (c *Ctx) Context() context.Context { return c.ctx }
 
+// Sender is the Telegram user behind this update, with the name and username
+// Telegram put on it; the zero User when the update carries none. On a
+// callback it is the presser, never the author of the message the button
+// sits on.
+func (c *Ctx) Sender() tg.User {
+	switch {
+	case c.Callback != nil:
+		return c.Callback.From
+	case c.Message != nil && c.Message.From != nil:
+		return *c.Message.From
+	default:
+		return tg.User{}
+	}
+}
+
 // Text is the incoming message text ("" for a callback).
 func (c *Ctx) Text() string {
 	if c.Callback != nil || c.Message == nil {

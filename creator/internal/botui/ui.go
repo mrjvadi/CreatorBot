@@ -311,7 +311,9 @@ func unsure(err error) bool {
 
 func (u *UI) start(c *botkit.Ctx) error {
 	ctx, cancel := context.WithTimeout(c.Context(), 2*time.Second)
-	err := u.be.RecordStart(ctx, UserRef(c.UserID))
+	sender := c.Sender()
+	err := u.be.RecordStart(ctx, UserRef(c.UserID), creatorv1.TelegramProfile{
+		FirstName: sender.FirstName, LastName: sender.LastName, Username: sender.Username})
 	cancel()
 	if err != nil {
 		c.Log.Warn("creator bot start was not recorded", "err", err)

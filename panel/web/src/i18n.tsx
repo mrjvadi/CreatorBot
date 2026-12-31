@@ -893,6 +893,7 @@ const fa: Record<string, string> = {
   'First activity': 'اولین فعالیت',
   'Last activity': 'آخرین فعالیت',
   'Search users': 'جست‌وجوی کاربران',
+  'Name, username or Telegram ID': 'نام، نام کاربری یا شناسهٔ تلگرام',
   'Users found: {n}': '{n} کاربر',
   'Enter a positive TON amount with up to 9 decimal places.': 'مبلغ مثبت TON را با حداکثر 9 رقم اعشار وارد کنید.',
   'read user: not found': 'کاربر پیدا نشد',

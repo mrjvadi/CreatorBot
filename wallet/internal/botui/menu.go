@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
 	walletv1 "github.com/mrjvadi/platform-contracts/wallet/v1"
 	"github.com/mrjvadi/platform-sdk-go/botkit"
@@ -92,7 +93,9 @@ func (u *UI) menuPage(c *botkit.Ctx, welcome bool) *page.Page {
 
 func (u *UI) start(c *botkit.Ctx) error {
 	ctx, cancel := context.WithTimeout(c.Context(), 4*time.Second)
-	err := u.be.RecordStart(ctx, c.UserID)
+	sender := c.Sender()
+	err := u.be.RecordStart(ctx, c.UserID, creatorv1.TelegramProfile{
+		FirstName: sender.FirstName, LastName: sender.LastName, Username: sender.Username})
 	cancel()
 	if err != nil {
 		c.Log.Warn("wallet start registration failed", "err", err)

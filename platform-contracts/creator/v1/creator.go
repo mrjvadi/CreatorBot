@@ -27,7 +27,7 @@ const Service = "svc.v1.creator"
 // Subjects.
 const (
 	// Customer-facing.
-	SubjUserStart = "svc.v1.creator.user.start" // ForUser → UserStarted
+	SubjUserStart = "svc.v1.creator.user.start" // UserStartRequest → UserStarted
 	SubjCatalog   = "svc.v1.creator.catalog"    // CatalogRequest → Catalog
 	SubjPurchase  = "svc.v1.creator.purchase"   // PurchaseRequest → Purchase
 	SubjPurchases = "svc.v1.creator.purchases"  // ForUser → PurchaseList
