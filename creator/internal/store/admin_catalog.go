@@ -38,7 +38,7 @@ func (s *Store) AdminCatalog(ctx context.Context) ([]creatorv1.AdminCatalogProdu
 		}
 		plans, err := s.pool.Query(ctx, `
 			select p.id, p.title, p.free, p.price_minor, p.price_asset, p.term_days,
-				p.renewable, p.grace_period_days, v.version, coalesce(p.max_domains, -1), p.archived, p.server_tags, coalesce(p.max_per_user, 0), p.region
+				p.renewable, p.grace_period_days, v.version, coalesce(p.max_domains, -1), p.archived, p.server_tags, coalesce(p.max_per_user, 0), p.region, p.traffic_bytes
 			from plans p join product_versions v on v.id = p.version_id
 			where p.product_id = $1 and p.id not like 'pkgbot:%' order by p.archived, p.created_at, p.id`, item.ID)
 		if err != nil {
@@ -48,7 +48,7 @@ func (s *Store) AdminCatalog(ctx context.Context) ([]creatorv1.AdminCatalogProdu
 			var p creatorv1.AdminCatalogPlan
 			var region string
 			err := row.Scan(&p.ID, &p.Title, &p.Free, &p.Price.Minor, &p.Price.Asset, &p.TermDays,
-				&p.Renewable, &p.GraceDays, &p.Version, &p.MaxDomains, &p.Archived, &p.ServerTags, &p.MaxPerUser, &region)
+				&p.Renewable, &p.GraceDays, &p.Version, &p.MaxDomains, &p.Archived, &p.ServerTags, &p.MaxPerUser, &region, &p.TrafficBytes)
 			p.Region = region
 			if p.Free {
 				p.PlatformSlots = 1
@@ -77,10 +77,10 @@ func (s *Store) CreateCatalogPlan(ctx context.Context, plan catalog.Plan) error 
 			           and title = $4 and price_minor = $5 and price_asset = $6 and free = $7
 			           and term_days = $8 and renewable = $9 and grace_period_days = $10
 			           and max_domains is not distinct from $11
-			           and server_tags = $12 and max_per_user is not distinct from $13)`,
+			           and server_tags = $12 and max_per_user is not distinct from $13 and traffic_bytes = $14)`,
 			plan.ID, plan.Product, plan.Version, plan.Title, minor, asset, plan.Free,
 			plan.Term.Days, plan.Renewable, plan.GracePeriodDays, plan.MaxDomains,
-			tagsOrEmpty(plan.ServerTags), plan.MaxPerUser).Scan(&exists, &identical)
+			tagsOrEmpty(plan.ServerTags), plan.MaxPerUser, plan.TrafficBytes).Scan(&exists, &identical)
 		if err != nil {
 			return wrap("check existing catalog plan", err)
 		}
@@ -95,10 +95,10 @@ func (s *Store) CreateCatalogPlan(ctx context.Context, plan catalog.Plan) error 
 		}
 		_, err = tx.Exec(ctx, `
 			insert into plans (id, product_id, version_id, title, price_minor, price_asset, free,
-				term_days, renewable, grace_period_days, created_at, max_domains, server_tags, max_per_user)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+				term_days, renewable, grace_period_days, created_at, max_domains, server_tags, max_per_user, traffic_bytes)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
 			plan.ID, plan.Product, plan.Version, plan.Title, minor, asset, plan.Free,
-			plan.Term.Days, plan.Renewable, plan.GracePeriodDays, plan.CreatedAt, plan.MaxDomains, tagsOrEmpty(plan.ServerTags), plan.MaxPerUser)
+			plan.Term.Days, plan.Renewable, plan.GracePeriodDays, plan.CreatedAt, plan.MaxDomains, tagsOrEmpty(plan.ServerTags), plan.MaxPerUser, plan.TrafficBytes)
 		return wrap("insert catalog plan", err)
 	})
 }

@@ -1,5 +1,7 @@
 import { ApiGuidePage } from './pages/ApiGuide'
 import { AdminCatalogPage } from './pages/admin/Catalog'
+import { TrafficPage } from './pages/Traffic'
+import { AdminTrafficPage } from './pages/admin/Traffic'
 import { Component, createContext, useContext, useEffect } from 'react'
 import { api, ApiError, type Me } from './api'
 import { I18nProvider, useT } from './i18n'
@@ -151,6 +153,8 @@ function Routes({ route }: { route: string }) {
       return <NewBotPage />
     case '/packages':
       return <PackagesPage />
+    case '/traffic':
+      return <TrafficPage />
     case '/wallet':
       return <WalletPage />
     case '/purchases':
@@ -201,6 +205,8 @@ function Routes({ route }: { route: string }) {
       return <FinanceReconcilePage />
     case '/admin/withdrawals':
       return <AdminWithdrawalsPage />
+    case '/admin/traffic':
+      return <AdminTrafficPage />
     case '/admin/catalog':
       return <AdminCatalogPage />
     case '/admin/versions':

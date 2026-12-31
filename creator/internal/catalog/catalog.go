@@ -211,6 +211,11 @@ type Plan struct {
 	// MaxPerUser bounds one user's live bots of this plan; nil is no limit.
 	MaxPerUser *int
 
+	// TrafficBytes is added to the buyer's one account traffic balance on
+	// purchase and renewal. The owner enters it when adding the plan; there
+	// is no platform default and it is never a per-bot allowance.
+	TrafficBytes int64
+
 	CreatedAt time.Time
 }
 
@@ -229,6 +234,8 @@ func (p Plan) Validate() error {
 		return fmt.Errorf("catalog: plan %q: the domain limit cannot be negative", p.ID)
 	case p.GracePeriodDays < 0:
 		return fmt.Errorf("catalog: plan %q: grace period cannot be negative", p.ID)
+	case p.TrafficBytes < 0:
+		return fmt.Errorf("catalog: plan %q: traffic cannot be negative", p.ID)
 	case p.GracePeriodDays > 90:
 		return fmt.Errorf("catalog: plan %q: a grace period of %d days is longer than most terms", p.ID, p.GracePeriodDays)
 	}

@@ -77,7 +77,7 @@ func TestProductCanPublishExactlyTheSubjectsItNeeds(t *testing.T) {
 	want := map[string]bool{
 		memberv1.SubjCheck: true, sponsorv1.SubjSlots: true, sponsorv1.SubjMembership: true, sponsorv1.SubjView: true,
 		panelv1.SubjKeysResolve: true, linkv1.SubjAll: true, archivev1.SubjCatalog: true,
-		aiv1.SubjChat: true, aiv1.SubjStatus: true, emojiv1.SubjSearch: true,
+		creatorv1.SubjTrafficReport: true, aiv1.SubjChat: true, aiv1.SubjStatus: true, emojiv1.SubjSearch: true,
 	}
 	for _, subject := range posterRequests() {
 		want[subject] = true
@@ -395,7 +395,7 @@ func TestCreatorbotAsksOnlyTheCustomerSubjects(t *testing.T) {
 	sameSet(t, "creatorbot", subjectsOf(r),
 		creatorv1.SubjCatalog, creatorv1.SubjPurchase, creatorv1.SubjPurchases, creatorv1.SubjInstances,
 		creatorv1.SubjInstance, creatorv1.SubjRenew, creatorv1.SubjRenewalCancel, creatorv1.SubjRenewalResume,
-		creatorv1.SubjTopup, creatorv1.SubjTopups, walletv1.SubjBalance,
+		creatorv1.SubjTopup, creatorv1.SubjTopups, creatorv1.SubjTrafficStatus, creatorv1.SubjTrafficPurchase, walletv1.SubjBalance,
 		creatorv1.SubjInstanceVersions, creatorv1.SubjInstanceVersionSet, creatorv1.SubjUserStart,
 		creatorv1.SubjPackageCatalog, creatorv1.SubjPackageBuy, creatorv1.SubjPackages,
 		creatorv1.SubjPackageRenew, creatorv1.SubjPackageRenewalCancel, creatorv1.SubjPackageRenewalResume,

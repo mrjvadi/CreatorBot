@@ -106,7 +106,7 @@ function NewPlan({ product, close, saved }: { product: AdminCatalogProduct; clos
   const { t } = useT()
   const formId = useId()
   const [key] = useState(newIntent)
-  const [v, setV] = useState({ title: '', version: product.versions[0]?.id ?? '', free: true, price: '', days: '30', grace: '0', domains: '', per: '', renewable: true })
+  const [v, setV] = useState({ title: '', version: product.versions[0]?.id ?? '', free: true, price: '', days: '30', grace: '0', domains: '', per: '', traffic: '', renewable: true })
   const set = (k: keyof typeof v, x: string | boolean) => setV((o) => ({ ...o, [k]: x }))
   const [tags, setTags] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -117,6 +117,10 @@ function NewPlan({ product, close, saved }: { product: AdminCatalogProduct; clos
     event.preventDefault()
     if (busy) return
     const price = v.free ? 0 : toMinor(v.price)
+    if (v.traffic === '' || Number(v.traffic) < 0) {
+      setError(t('Enter the plan traffic in GB.'))
+      return
+    }
     if (price === null || (!v.free && price <= 0)) {
       setError(t('Enter a positive price in TON.'))
       return
@@ -129,7 +133,7 @@ function NewPlan({ product, close, saved }: { product: AdminCatalogProduct; clos
         title: v.title.trim(), free: v.free, price_minor: price,
         term_days: Number(v.days), grace_days: Number(v.grace),
         renewable: v.renewable, max_domains: v.domains === '' ? null : Number(v.domains),
-        server_tags: tags, ...(v.per ? { max_per_user: Number(v.per) } : {}),
+        traffic_bytes: Math.round(Number(v.traffic) * 1e9), server_tags: tags, ...(v.per ? { max_per_user: Number(v.per) } : {}),
       })
       saved()
     } catch (e) {
@@ -182,6 +186,7 @@ function NewPlan({ product, close, saved }: { product: AdminCatalogProduct; clos
           <div className="cat-cols">
             <Field label={t('Custom domain limit')} hint={t('Leave empty to use the platform default.')}><TextInput type="number" min={0} max={2147483647} value={v.domains} onChange={(e) => set('domains', e.target.value)} /></Field>
             <Field label={t('At most per customer')} hint={t('Leave empty for no limit.')}><TextInput type="number" min={1} max={1000} value={v.per} onChange={(e) => set('per', e.target.value)} /></Field>
+            <Field label={t('Plan traffic in GB')} required hint={t('Added to the customer account traffic balance when this plan is bought or renewed.')}><TextInput type="number" min={0} step="any" required value={v.traffic} onChange={(e) => set('traffic', e.target.value)} /></Field>
           </div>
         </fieldset>
         <fieldset disabled={busy} className="cat-group">

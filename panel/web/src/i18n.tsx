@@ -36,6 +36,7 @@ import { faAgentGroups } from './i18n-agent-groups'
 import { faAgentKnowledge } from './i18n-agent-knowledge'
 import { faAgentV3 } from './i18n-agent-v3'
 import { faBaseProg } from './i18n-baseprog'
+import { faTraffic } from './i18n-traffic'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 export type Lang = 'fa' | 'en'
@@ -870,6 +871,7 @@ const fa: Record<string, string> = {
   ...faAgentKnowledge,
   ...faAgentV3,
   ...faBaseProg,
+  ...faTraffic,
   ...faWithdrawals,
   ...faVersions,
   ...faBotSwap,

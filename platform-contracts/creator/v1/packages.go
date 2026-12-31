@@ -73,9 +73,11 @@ type PackagePlan struct {
 	Renewable bool   `json:"renewable"`
 	GraceDays int    `json:"grace_days"`
 
-	MaxBots   int `json:"max_bots"`
-	RAMMB     int `json:"ram_mb"`
-	CPUMillis int `json:"cpu_millis"`
+	MaxBots int `json:"max_bots"`
+	// TrafficBytes is added to the customer's account balance on buy/renew.
+	TrafficBytes int64 `json:"traffic_bytes"`
+	RAMMB        int   `json:"ram_mb"`
+	CPUMillis    int   `json:"cpu_millis"`
 
 	// Products are the allowed products; empty with AllProducts true is "any".
 	Products    []PackageProduct `json:"products"`
@@ -264,20 +266,21 @@ type PackageBotRemoved struct {
 }
 
 type AdminPackagePlanCreate struct {
-	Caller     Caller   `json:"caller"`
-	Key        string   `json:"key"`
-	Title      string   `json:"title"`
-	Free       bool     `json:"free"`
-	PriceMinor int64    `json:"price_minor"`
-	TermDays   int      `json:"term_days"`
-	Renewable  bool     `json:"renewable"`
-	GraceDays  int      `json:"grace_days"`
-	MaxBots    int      `json:"max_bots"`
-	RAMMB      int      `json:"ram_mb"`
-	CPUMillis  int      `json:"cpu_millis"`
-	Products   []string `json:"products,omitempty"` // product ids; empty = all
-	ServerTags []string `json:"server_tags,omitempty"`
-	MaxPerUser *int     `json:"max_per_user,omitempty"`
+	Caller       Caller   `json:"caller"`
+	Key          string   `json:"key"`
+	Title        string   `json:"title"`
+	Free         bool     `json:"free"`
+	PriceMinor   int64    `json:"price_minor"`
+	TermDays     int      `json:"term_days"`
+	Renewable    bool     `json:"renewable"`
+	GraceDays    int      `json:"grace_days"`
+	MaxBots      int      `json:"max_bots"`
+	RAMMB        int      `json:"ram_mb"`
+	CPUMillis    int      `json:"cpu_millis"`
+	TrafficBytes int64    `json:"traffic_bytes"`
+	Products     []string `json:"products,omitempty"` // product ids; empty = all
+	ServerTags   []string `json:"server_tags,omitempty"`
+	MaxPerUser   *int     `json:"max_per_user,omitempty"`
 }
 
 type AdminUserPackagesRequest struct {

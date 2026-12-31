@@ -282,6 +282,9 @@ func (s *Store) CompleteWith(
 		if err != nil {
 			return wrap("complete purchase", err)
 		}
+		if err := grantPlanTrafficTx(ctx, tx, string(p.ID), string(p.User), string(p.Plan)); err != nil {
+			return err
+		}
 		out = p2
 		return nil
 	})

@@ -66,6 +66,9 @@ func (s *Store) Renew(ctx context.Context, p purchase.Purchase, sub subscription
 		if err != nil {
 			return wrap("complete renewal", err)
 		}
+		if err := grantPlanTrafficTx(ctx, tx, string(p.ID), string(p.User), string(p.Plan)); err != nil {
+			return err
+		}
 		out = p2
 		return nil
 	})
@@ -106,7 +109,7 @@ func (s *Store) Offers(ctx context.Context) ([]catalog.Offer, error) {
 			&o.Version.ID, &o.Version.Product, &o.Version.Version, &o.Version.ArtifactRef, &o.Version.MemoryMB, &o.Version.Released, &o.Version.CreatedAt,
 			&o.Plan.ID, &o.Plan.Product, &o.Plan.Version, &o.Plan.Title,
 			&minor, &asset, &o.Plan.Free, &termDays, &o.Plan.Renewable, &o.Plan.GracePeriodDays,
-			&o.Plan.Archived, &o.Plan.CreatedAt, &o.Plan.Region, &o.Plan.MaxDomains, &o.Plan.ServerTags, &o.Plan.MaxPerUser); err != nil {
+			&o.Plan.Archived, &o.Plan.CreatedAt, &o.Plan.Region, &o.Plan.MaxDomains, &o.Plan.ServerTags, &o.Plan.MaxPerUser, &o.Plan.TrafficBytes); err != nil {
 			return nil, wrap("list offers", err)
 		}
 		pr, err := priceOrFree(minor, asset, o.Plan.Free)
@@ -188,7 +191,7 @@ func scanOwned(row pgx.Row) (Owned, error) {
 		&i.Desired, &i.Observed, &observedAt, &i.FailureReason,
 		&i.CreatedAt, &i.UpdatedAt, &i.Title, &i.Username, &i.Free, &i.PlatformSlots, &i.AdminURL, &i.PublicUpstream, &i.PublicID,
 		&sb.ID, &sb.User, &sb.Plan, &sb.Version, &sb.StartedAt, &sb.ExpiresAt, &sb.GraceUntil, &sb.Renewals, &cancelled,
-		&pl.ID, &pl.Product, &pl.Version, &pl.Title, &minor, &asset, &pl.Free, &termDays, &pl.Renewable, &pl.GracePeriodDays, &pl.Archived, &pl.CreatedAt, &pl.Region, &pl.MaxDomains, &pl.ServerTags, &pl.MaxPerUser,
+		&pl.ID, &pl.Product, &pl.Version, &pl.Title, &minor, &asset, &pl.Free, &termDays, &pl.Renewable, &pl.GracePeriodDays, &pl.Archived, &pl.CreatedAt, &pl.Region, &pl.MaxDomains, &pl.ServerTags, &pl.MaxPerUser, &pl.TrafficBytes,
 		&o.Product.ID, &o.Product.Slug, &o.Product.Title, &o.Product.Description, &o.Product.Archived, &o.Product.CreatedAt,
 		&o.Version.ID, &o.Version.Product, &o.Version.Version, &o.Version.ArtifactRef, &o.Version.MemoryMB, &o.Version.Released, &o.Version.CreatedAt,
 		&o.PublicHost,

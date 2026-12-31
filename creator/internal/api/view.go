@@ -42,7 +42,7 @@ func planView(p catalog.Plan, v catalog.ProductVersion, maxDomains int) creatorv
 	return creatorv1.Plan{
 		ID: string(p.ID), Title: p.Title, Free: p.Free, Price: money(p.Price, p.Free),
 		TermDays: p.Term.Days, Renewable: p.Renewable, GraceDays: p.GracePeriodDays,
-		Version: v.Version, PlatformSlots: slots, MaxDomains: maxDomains,
+		Version: v.Version, PlatformSlots: slots, MaxDomains: maxDomains, TrafficBytes: p.TrafficBytes,
 	}
 }
 

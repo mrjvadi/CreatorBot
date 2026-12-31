@@ -27,7 +27,7 @@ const BotPlanPrefix = "pkgbot:"
 // ── package plans ──────────────────────────────────────────────────────────
 
 const packagePlanColumns = `id, title, free, price_minor, price_asset, term_days, renewable,
-	grace_period_days, max_bots, ram_mb, cpu_millis, products, server_tags, max_per_user, archived, created_at`
+	grace_period_days, max_bots, ram_mb, cpu_millis, products, server_tags, max_per_user, archived, created_at, traffic_bytes`
 
 func scanPackagePlan(row pgx.Row) (packages.Plan, error) {
 	var (
@@ -37,7 +37,7 @@ func scanPackagePlan(row pgx.Row) (packages.Plan, error) {
 		term  int
 	)
 	if err := row.Scan(&p.ID, &p.Title, &p.Free, &minor, &asset, &term, &p.Renewable, &p.GraceDays,
-		&p.MaxBots, &p.RAMMB, &p.CPUMillis, &p.Products, &p.ServerTags, &p.MaxPerUser, &p.Archived, &p.CreatedAt); err != nil {
+		&p.MaxBots, &p.RAMMB, &p.CPUMillis, &p.Products, &p.ServerTags, &p.MaxPerUser, &p.Archived, &p.CreatedAt, &p.TrafficBytes); err != nil {
 		return packages.Plan{}, err
 	}
 	pr, err := priceOrFree(minor, asset, p.Free)
@@ -64,9 +64,9 @@ func (s *Store) CreatePackagePlan(ctx context.Context, p packages.Plan) error {
 			       exists(select 1 from package_plans where id = $1 and title = $2 and free = $3 and price_minor = $4
 			          and price_asset = $5 and term_days = $6 and renewable = $7 and grace_period_days = $8
 			          and max_bots = $9 and ram_mb = $10 and cpu_millis = $11 and products = $12
-			          and server_tags = $13 and max_per_user is not distinct from $14)`,
+			          and server_tags = $13 and max_per_user is not distinct from $14 and traffic_bytes = $15)`,
 			string(p.ID), p.Title, p.Free, minor, asset, p.Term.Days, p.Renewable, p.GraceDays,
-			p.MaxBots, p.RAMMB, p.CPUMillis, tagsOrEmpty(p.Products), tagsOrEmpty(p.ServerTags), p.MaxPerUser).
+			p.MaxBots, p.RAMMB, p.CPUMillis, tagsOrEmpty(p.Products), tagsOrEmpty(p.ServerTags), p.MaxPerUser, p.TrafficBytes).
 			Scan(&exists, &identical); err != nil {
 			return wrap("check package plan", err)
 		}
@@ -84,10 +84,10 @@ func (s *Store) CreatePackagePlan(ctx context.Context, p packages.Plan) error {
 		}
 		_, err := tx.Exec(ctx, `
 			insert into package_plans (id, title, free, price_minor, price_asset, term_days, renewable,
-				grace_period_days, max_bots, ram_mb, cpu_millis, products, server_tags, max_per_user, created_at)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+				grace_period_days, max_bots, ram_mb, cpu_millis, products, server_tags, max_per_user, created_at, traffic_bytes)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
 			string(p.ID), p.Title, p.Free, minor, asset, p.Term.Days, p.Renewable, p.GraceDays,
-			p.MaxBots, p.RAMMB, p.CPUMillis, tagsOrEmpty(p.Products), tagsOrEmpty(p.ServerTags), p.MaxPerUser, p.CreatedAt)
+			p.MaxBots, p.RAMMB, p.CPUMillis, tagsOrEmpty(p.Products), tagsOrEmpty(p.ServerTags), p.MaxPerUser, p.CreatedAt, p.TrafficBytes)
 		return wrap("insert package plan", err)
 	})
 }
@@ -443,7 +443,10 @@ func (s *Store) CompleteOrderNew(ctx context.Context, o Order, pk packages.Packa
 			string(pk.ID), pk.User, string(pk.Plan), pk.StartedAt, pk.ExpiresAt, pk.GraceUntil, pk.Renewals, nullTime(pk.CancelledAt)); err != nil {
 			return wrap("insert package", err)
 		}
-		return s.completeOrder(ctx, tx, o.ID, pk.ID, &out)
+		if err := s.completeOrder(ctx, tx, o.ID, pk.ID, &out); err != nil {
+			return err
+		}
+		return grantPackageTrafficTx(ctx, tx, o.ID, o.User, string(pk.Plan))
 	})
 	return out, err
 }
@@ -461,7 +464,10 @@ func (s *Store) CompleteOrderRenew(ctx context.Context, o Order, pk packages.Pac
 			string(pk.ID), pk.ExpiresAt, pk.GraceUntil, pk.Renewals); err != nil {
 			return wrap("renew package bots", err)
 		}
-		return s.completeOrder(ctx, tx, o.ID, pk.ID, &out)
+		if err := s.completeOrder(ctx, tx, o.ID, pk.ID, &out); err != nil {
+			return err
+		}
+		return grantPackageTrafficTx(ctx, tx, o.ID, o.User, string(pk.Plan))
 	})
 	return out, err
 }

@@ -74,7 +74,7 @@ func (a *API) needPackages() (Packages, error) {
 func (a *API) planView(ctx context.Context, pp Packages, p packages.Plan, products map[string]creatorv1.PackageProduct) creatorv1.PackagePlan {
 	v := creatorv1.PackagePlan{
 		ID: string(p.ID), Title: p.Title, Free: p.Free, TermDays: p.Term.Days, Renewable: p.Renewable,
-		GraceDays: p.GraceDays, MaxBots: p.MaxBots, RAMMB: p.RAMMB, CPUMillis: p.CPUMillis,
+		GraceDays: p.GraceDays, MaxBots: p.MaxBots, RAMMB: p.RAMMB, CPUMillis: p.CPUMillis, TrafficBytes: p.TrafficBytes,
 		AllProducts: len(p.Products) == 0, Products: []creatorv1.PackageProduct{},
 		ServerTags: nonNilTags(p.ServerTags), Archived: p.Archived,
 	}
@@ -672,7 +672,7 @@ func (a *API) AdminPackagePlanCreate(ctx context.Context, req creatorv1.AdminPac
 	}
 	id := string(derivedID("pplan", "package", req.Key))
 	plan := packages.Plan{ID: packages.PlanID(id), Title: title, Free: req.Free, Term: catalog.Term{Days: req.TermDays},
-		Renewable: req.Renewable, GraceDays: req.GraceDays, MaxBots: req.MaxBots, RAMMB: req.RAMMB, CPUMillis: req.CPUMillis,
+		Renewable: req.Renewable, GraceDays: req.GraceDays, MaxBots: req.MaxBots, RAMMB: req.RAMMB, CPUMillis: req.CPUMillis, TrafficBytes: req.TrafficBytes,
 		Products: cleanTags(req.Products), ServerTags: cleanTags(req.ServerTags), MaxPerUser: req.MaxPerUser, CreatedAt: a.now()}
 	if req.MaxPerUser != nil && (*req.MaxPerUser < 1 || *req.MaxPerUser > 1000) {
 		return out, fault(CodeInvalidArgument, "invalid per-user limit")

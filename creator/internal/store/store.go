@@ -271,8 +271,8 @@ func (s *Store) SavePlan(ctx context.Context, p catalog.Plan) error {
 	_, err := s.pool.Exec(ctx, `
 		insert into plans (id, product_id, version_id, title,
 		                   price_minor, price_asset, free,
-		                   term_days, renewable, grace_period_days, archived, created_at, region, max_domains, server_tags, max_per_user)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		                   term_days, renewable, grace_period_days, archived, created_at, region, max_domains, server_tags, max_per_user, traffic_bytes)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		on conflict (id) do update
 		   set title = excluded.title,
 		       version_id = excluded.version_id,
@@ -286,16 +286,17 @@ func (s *Store) SavePlan(ctx context.Context, p catalog.Plan) error {
 		       region = excluded.region,
 		       max_domains = excluded.max_domains,
 		       server_tags = excluded.server_tags,
-		       max_per_user = excluded.max_per_user`,
+		       max_per_user = excluded.max_per_user,
+		       traffic_bytes = excluded.traffic_bytes`,
 		string(p.ID), string(p.Product), string(p.Version), p.Title,
 		minor, asset, p.Free,
-		p.Term.Days, p.Renewable, p.GracePeriodDays, p.Archived, p.CreatedAt, p.Region, p.MaxDomains, tagsOrEmpty(p.ServerTags), p.MaxPerUser)
+		p.Term.Days, p.Renewable, p.GracePeriodDays, p.Archived, p.CreatedAt, p.Region, p.MaxDomains, tagsOrEmpty(p.ServerTags), p.MaxPerUser, p.TrafficBytes)
 	return wrap("save plan", err)
 }
 
 const planColumns = `p.id, p.product_id, p.version_id, p.title,
 	p.price_minor, p.price_asset, p.free,
-	p.term_days, p.renewable, p.grace_period_days, p.archived, p.created_at, p.region, p.max_domains, p.server_tags, p.max_per_user`
+	p.term_days, p.renewable, p.grace_period_days, p.archived, p.created_at, p.region, p.max_domains, p.server_tags, p.max_per_user, p.traffic_bytes`
 
 func scanPlan(row pgx.Row) (catalog.Plan, error) {
 	var (
@@ -306,7 +307,7 @@ func scanPlan(row pgx.Row) (catalog.Plan, error) {
 	)
 	if err := row.Scan(&pl.ID, &pl.Product, &pl.Version, &pl.Title,
 		&minor, &asset, &pl.Free, &termDays, &pl.Renewable, &pl.GracePeriodDays,
-		&pl.Archived, &pl.CreatedAt, &pl.Region, &pl.MaxDomains, &pl.ServerTags, &pl.MaxPerUser); err != nil {
+		&pl.Archived, &pl.CreatedAt, &pl.Region, &pl.MaxDomains, &pl.ServerTags, &pl.MaxPerUser, &pl.TrafficBytes); err != nil {
 		return catalog.Plan{}, err
 	}
 	pr, err := priceOrFree(minor, asset, pl.Free)
@@ -378,7 +379,7 @@ func (s *Store) Offer(ctx context.Context, id catalog.PlanID) (catalog.Offer, er
 			&o.Version.Released, &o.Version.CreatedAt,
 			&o.Plan.ID, &o.Plan.Product, &o.Plan.Version, &o.Plan.Title,
 			&minor, &asset, &o.Plan.Free, &termDays, &o.Plan.Renewable, &o.Plan.GracePeriodDays,
-			&o.Plan.Archived, &o.Plan.CreatedAt, &o.Plan.Region, &o.Plan.MaxDomains, &o.Plan.ServerTags, &o.Plan.MaxPerUser)
+			&o.Plan.Archived, &o.Plan.CreatedAt, &o.Plan.Region, &o.Plan.MaxDomains, &o.Plan.ServerTags, &o.Plan.MaxPerUser, &o.Plan.TrafficBytes)
 	if err != nil {
 		return catalog.Offer{}, wrap("read offer", err)
 	}

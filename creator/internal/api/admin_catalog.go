@@ -38,7 +38,7 @@ func (a *API) AdminPlanCreate(ctx context.Context, req creatorv1.AdminPlanCreate
 	id := string(derivedID("plan", req.Product, req.Key))
 	plan := catalog.Plan{ID: catalog.PlanID(id), Product: catalog.ProductID(req.Product), Version: catalog.VersionID(req.Version),
 		Title: title, Free: req.Free, Term: catalog.Term{Days: req.TermDays}, Renewable: req.Renewable,
-		GracePeriodDays: req.GraceDays, MaxDomains: req.MaxDomains, CreatedAt: a.now(),
+		GracePeriodDays: req.GraceDays, MaxDomains: req.MaxDomains, TrafficBytes: req.TrafficBytes, CreatedAt: a.now(),
 		ServerTags: cleanTags(req.ServerTags), MaxPerUser: req.MaxPerUser}
 	if !req.Free {
 		var err error

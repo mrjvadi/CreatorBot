@@ -119,6 +119,7 @@ func customerCreatorSubjects() []string {
 		creatorv1.SubjInstances, creatorv1.SubjInstance, creatorv1.SubjRenew,
 		creatorv1.SubjRenewalCancel, creatorv1.SubjRenewalResume,
 		creatorv1.SubjTopup, creatorv1.SubjTopups,
+		creatorv1.SubjTrafficStatus, creatorv1.SubjTrafficPurchase,
 		// Customer-chosen versions (UPGRADE-CHOICE.md): asked on the
 		// customer's behalf; creator checks that the user owns the instance.
 		creatorv1.SubjInstanceVersions, creatorv1.SubjInstanceVersionSet,
@@ -195,6 +196,7 @@ func consoleCreatorSubjects() []string {
 		creatorv1.SubjAdminServers, creatorv1.SubjAdminServerPlacement, creatorv1.SubjAdminTopups, creatorv1.SubjAdminTopupDecide,
 		creatorv1.SubjAdminSlots, creatorv1.SubjAdminDeposits, creatorv1.SubjAdminReconciliations,
 		creatorv1.SubjAdminCatalog, creatorv1.SubjAdminPlanCreate, creatorv1.SubjAdminCatalogVisibility,
+		creatorv1.SubjTrafficStatus, creatorv1.SubjTrafficPurchase, creatorv1.SubjAdminTraffic, creatorv1.SubjAdminTrafficEdit,
 		creatorv1.SubjAdminUsers, creatorv1.SubjAdminUser,
 		creatorv1.SubjAdminUserCredit, creatorv1.SubjAdminUserPanel,
 		creatorv1.SubjAdminPanelAccess, creatorv1.SubjAdminPanelAdmins, creatorv1.SubjAdminPanelAdminSet,
@@ -213,7 +215,7 @@ func edgeCreatorSubjects() []string {
 
 // creatorSubjects is everything creator answers.
 func creatorSubjects() []string {
-	return cat(consoleCreatorSubjects(), edgeCreatorSubjects(), []string{creatorv1.SubjUserStart, creatorv1.SubjInstanceFind})
+	return cat(consoleCreatorSubjects(), edgeCreatorSubjects(), []string{creatorv1.SubjUserStart, creatorv1.SubjInstanceFind, creatorv1.SubjTrafficReport})
 }
 
 func adsSubjects() []string {
@@ -571,7 +573,7 @@ func product() Role {
 		// The link subscription is queued: a plain subscriber on a wildcard
 		// would see every link request on the bus, not only its own.
 		Subscribe: cat([]string{inbox("product") + ".>"}, queued(linkv1.SubjQueue, linkv1.SubjAll)),
-		Publish: cat([]string{memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch},
+		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch},
 			aiv1.ProductSubjects(), posterSubjects()),
 		AllowResponses: true,
 		InboxPrefix:    inbox("product"),
@@ -653,12 +655,24 @@ func For(servers []string, includeDev bool) ([]Role, error) {
 		}
 		roles = append(roles, r)
 	}
-	roles = append(roles, memberbot(), groupwatch(), ads(), panel(), edge(), product(),
+	roles = append(roles, baseprog(), memberbot(), groupwatch(), ads(), panel(), edge(), product(),
 		walletbot(), creatorbot(), adsbot(), tgagent(), tgagentClient(), mediaarchive(), aigate(), monitor(), platformbots(), nilops(), nilagent(), emojisearch())
 	if includeDev {
 		roles = append(roles, e2e())
 	}
 	return roles, nil
+}
+
+// baseprog is the owner's shared base services. It reports the download and
+// upload traffic it measured for a requesting project's instance, and asks
+// nothing else of creator (LAW-TRAFFIC-01).
+func baseprog() Role {
+	return Role{
+		Name:        "baseprog",
+		Subscribe:   []string{inbox("baseprog") + ".>"},
+		Publish:     []string{creatorv1.SubjTrafficReport},
+		InboxPrefix: inbox("baseprog"),
+	}
 }
 
 // emojisearch answers the products' custom emoji searches. It may only call

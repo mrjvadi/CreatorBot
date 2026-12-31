@@ -29,6 +29,7 @@ export type Plan = {
   version: string
   platform_slots: number
   max_domains?: number
+  traffic_bytes?: number
   // no server that fits this plan has room right now (PACKAGES.md S4)
   full?: boolean
 }
@@ -644,7 +645,7 @@ export const adminCatalog = {
   list: () => call<{ items: AdminCatalogProduct[] }>('GET', '/api/admin/catalog'),
   createPlan: (body: {
     key: string; product: string; version: string; title: string; free: boolean
-    price_minor: number; term_days: number; grace_days: number; renewable: boolean; max_domains: number | null
+    price_minor: number; term_days: number; grace_days: number; renewable: boolean; max_domains: number | null; traffic_bytes: number
     server_tags?: string[]; max_per_user?: number
   }) => call<{ id: string }>('POST', '/api/admin/catalog/plans', body),
   visibility: (kind: 'product' | 'plan' | 'package_plan', id: string, archived: boolean) =>
@@ -712,7 +713,7 @@ export const botSwap = {
 export type PackageProduct = { id: string; slug: string; title: string }
 export type PackagePlan = {
   id: string; title: string; free: boolean; price: Money; term_days: number; renewable: boolean; grace_days: number
-  max_bots: number; ram_mb: number; cpu_millis: number
+  max_bots: number; ram_mb: number; cpu_millis: number; traffic_bytes?: number
   products: PackageProduct[]; all_products: boolean; max_per_user?: number; full?: boolean
   server_tags?: string[]; archived?: boolean; free_slots?: number; total_slots?: number; no_server?: boolean
 }
@@ -744,7 +745,7 @@ export const packages = packagesApi
 
 export type AdminPackagePlanBody = {
   key: string; title: string; free: boolean; price_minor: number; term_days: number; renewable: boolean; grace_days: number
-  max_bots: number; ram_mb: number; cpu_millis: number; products: string[]; server_tags: string[]; max_per_user?: number
+  max_bots: number; ram_mb: number; cpu_millis: number; traffic_bytes: number; products: string[]; server_tags: string[]; max_per_user?: number
 }
 export const adminPackages = {
   plans: () => call<{ items: PackagePlan[]; product_quotas?: ProductQuota[] }>('GET', '/api/admin/package-plans'),

@@ -171,7 +171,7 @@ function NewPackagePlan({ products, close, saved }: { products: AdminCatalogProd
   const { t } = useT()
   const formId = useId()
   const [key] = useState(newIntent)
-  const [v, setV] = useState({ title: '', free: false, price: '', days: '30', grace: '0', bots: '4', ram: '240', cpu: '400', per: '', renewable: true })
+  const [v, setV] = useState({ title: '', free: false, price: '', days: '30', grace: '0', bots: '4', ram: '240', cpu: '400', per: '', traffic: '', renewable: true })
   const set = (k: keyof typeof v, x: string | boolean) => setV((o) => ({ ...o, [k]: x }))
   const [tags, setTags] = useState<string[]>([])
   const [picked, setPicked] = useState<string[]>([])
@@ -185,10 +185,11 @@ function NewPackagePlan({ products, close, saved }: { products: AdminCatalogProd
     event.preventDefault()
     if (busy) return
     const price = v.free ? 0 : toMinor(v.price)
+    if (v.traffic === '' || Number(v.traffic) < 0) return setError(t('Enter the plan traffic in GB.'))
     if (price === null || (!v.free && price <= 0)) return setError(t('Enter a positive price in TON.'))
     const body: AdminPackagePlanBody = {
       key, title: v.title.trim(), free: v.free, price_minor: price, term_days: Number(v.days), grace_days: Number(v.grace),
-      renewable: v.renewable, max_bots: Number(v.bots), ram_mb: Number(v.ram), cpu_millis: Number(v.cpu),
+      renewable: v.renewable, max_bots: Number(v.bots), ram_mb: Number(v.ram), cpu_millis: Number(v.cpu), traffic_bytes: Math.round(Number(v.traffic) * 1e9),
       products: picked, server_tags: tags, ...(v.per ? { max_per_user: Number(v.per) } : {}),
     }
     setError('')
@@ -248,6 +249,7 @@ function NewPackagePlan({ products, close, saved }: { products: AdminCatalogProd
               <Field label={t('RAM in MB')} required><TextInput type="number" min={1} required value={v.ram} onChange={(e) => set('ram', e.target.value)} /></Field>
               <Field label={t('CPU in thousandths of a core')} hint={t('1000 is one whole core.')} required><TextInput type="number" min={1} required value={v.cpu} onChange={(e) => set('cpu', e.target.value)} /></Field>
               <Field label={t('At most per customer')} hint={t('Leave empty for no limit. A free package is usually 1.')}><TextInput type="number" min={1} max={1000} value={v.per} onChange={(e) => set('per', e.target.value)} /></Field>
+              <Field label={t('Plan traffic in GB')} required hint={t('Added to the customer account traffic balance when this plan is bought or renewed.')}><TextInput type="number" min={0} step="any" required value={v.traffic} onChange={(e) => set('traffic', e.target.value)} /></Field>
             </div>
             <Field label={t('Allowed kinds of bot')} hint={t('Leave all unchecked to allow every kind.')}>
               <div className="cat-checks">{products.map((p) => <label key={p.id} className="cat-check"><input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} /><Check aria-hidden />{p.title}</label>)}</div>

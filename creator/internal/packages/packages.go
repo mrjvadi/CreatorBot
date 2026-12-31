@@ -31,6 +31,8 @@ type Plan struct {
 	MaxBots   int
 	RAMMB     int
 	CPUMillis int
+	// TrafficBytes is added to the customer's account balance on buy/renew.
+	TrafficBytes int64
 
 	// Products are the product ids a bot of this package may be; empty is all.
 	Products []string
@@ -51,6 +53,8 @@ func (p Plan) Validate() error {
 		return fmt.Errorf("packages: plan %q: title is required", p.ID)
 	case p.MaxBots < 1 || p.MaxBots > 1000:
 		return fmt.Errorf("packages: plan %q: bots must be 1 to 1000", p.ID)
+	case p.TrafficBytes < 0:
+		return fmt.Errorf("packages: plan %q: traffic cannot be negative", p.ID)
 	case p.RAMMB < 1 || p.CPUMillis < 1:
 		return fmt.Errorf("packages: plan %q: RAM and CPU must be positive", p.ID)
 	case p.GraceDays < 0 || p.GraceDays > 90:

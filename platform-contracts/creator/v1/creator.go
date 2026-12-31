@@ -141,7 +141,11 @@ type Plan struct {
 	TermDays  int    `json:"term_days"`
 	Renewable bool   `json:"renewable"`
 	GraceDays int    `json:"grace_days"`
-	Version   string `json:"version"` // the release this plan sells today
+	// TrafficBytes is added to the customer's one account traffic balance
+	// when this plan is bought or renewed (LAW-TRAFFIC-01). It is not a
+	// per-bot allowance.
+	TrafficBytes int64  `json:"traffic_bytes"`
+	Version      string `json:"version"` // the release this plan sells today
 
 	// PlatformSlots is how many platform-owned membership buttons an
 	// instance on this plan starts with: one on a free plan, none on a

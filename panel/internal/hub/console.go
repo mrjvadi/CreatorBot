@@ -93,6 +93,7 @@ func (h *Hub) mountConsole() {
 	h.mux.HandleFunc("POST /api/admin/withdrawals/{id}/claim", admin(h.adminWithdrawClaim))
 	h.mux.HandleFunc("POST /api/admin/withdrawals/{id}/decide", admin(h.adminWithdrawDecide))
 	h.mountCatalog(admin)
+	h.mountTraffic(need, admin)
 	h.mountPackages(need, admin)
 	h.mux.HandleFunc("GET /api/admin/users", admin(h.adminUsers))
 	h.mux.HandleFunc("GET /api/admin/users/{id}", admin(h.adminUser))

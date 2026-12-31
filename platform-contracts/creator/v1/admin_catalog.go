@@ -53,6 +53,8 @@ type AdminPlanCreate struct {
 	Renewable  bool   `json:"renewable"`
 	GraceDays  int    `json:"grace_days"`
 	MaxDomains *int   `json:"max_domains"`
+	// TrafficBytes is entered by the owner when adding the plan; no default.
+	TrafficBytes int64 `json:"traffic_bytes"`
 
 	ServerTags []string `json:"server_tags,omitempty"`
 	MaxPerUser *int     `json:"max_per_user,omitempty"`
