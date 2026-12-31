@@ -62,12 +62,6 @@ export function toggleAll(sel: ReadonlySet<number>, ids: readonly number[]): Set
   return next
 }
 
-/** the selection narrowed to ids that still exist (after a reload) */
-export function keepKnown(sel: ReadonlySet<number>, ids: readonly number[]): Set<number> {
-  const known = new Set(ids)
-  return new Set([...sel].filter((id) => known.has(id)))
-}
-
 /** a one-line summary of a title: seasons, episodes, files */
 export function counts<T extends Slot>(items: readonly T[]): { seasons: number; episodes: number; files: number } {
   const blocks = layout(items)

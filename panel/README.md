@@ -286,3 +286,12 @@ the bot page (switch, price, daily limit, cost). The panel stores nothing and do
 arithmetic. The tab shows only for products in `hub.defaultAIProducts` (`internal/hub/ai.go`): a
 product is added there when its bot has `PUT /api/ai-key` (the shop bot, step A3). While aigate is
 not running every AI screen says «هوش مصنوعی هنوز فعال نشده» and nothing else changes.
+
+## baseProg and panel API environment (paneld)
+
+| Name | Meaning |
+|---|---|
+| `BASEPROG_ADMIN_URL` | optional HTTPS URL of the baseProg admin service, without user info; empty disables that integration |
+| `BASEPROG_NATS_URL` | optional NATS URL used only for baseProg service discovery; empty disables discovery |
+| `BASEPROG_NATS_CREDS` | optional path to the NATS credentials file for `BASEPROG_NATS_URL` |
+| `PANEL_API_BASE_URL` | optional HTTPS base URL of the panel API, without user info or query; empty keeps the same-origin default |

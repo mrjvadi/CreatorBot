@@ -353,25 +353,6 @@ func strField(m map[string]any, k string) string {
 	return strings.TrimSpace(s)
 }
 
-func firstOf(arrayKey, field string) formatter {
-	return func(body []byte) (string, error) {
-		m, err := decodeObj(body)
-		if err != nil {
-			return "", err
-		}
-		arr, _ := m[arrayKey].([]any)
-		if len(arr) == 0 {
-			return "", errNoValue
-		}
-		first, _ := arr[0].(map[string]any)
-		s := strField(first, field)
-		if s == "" {
-			return "", errNoValue
-		}
-		return CleanText(s, panelv1.MaxValueRunes), nil
-	}
-}
-
 func listOf(arrayKey string, line func(map[string]any) string) formatter {
 	return func(body []byte) (string, error) {
 		m, err := decodeObj(body)

@@ -39,8 +39,6 @@ spec:
           valueFrom: {secretKeyRef: {name: creatorbot-secrets, key: ENCRYPTION_KEY}}
         - name: BOTMANAGER_TOKEN
           valueFrom: {secretKeyRef: {name: creatorbot-secrets, key: BOTMANAGER_TOKEN}}
-        - name: PLATFORM_TELEGRAM_ID
-          valueFrom: {secretKeyRef: {name: creatorbot-secrets, key: PLATFORM_TELEGRAM_ID}}
         resources:
           requests:
             memory: "64Mi"

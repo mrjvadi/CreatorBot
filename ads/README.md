@@ -298,3 +298,10 @@ docker build -f ads/Dockerfile --build-arg VERSION=<version> -t registry/adsd:<v
   15 minutes.
 - Sections hidden by the operator (`settings.report_hidden`) are left out of the answer for everyone else.
 - Deploy order: NATS roles (platform-nats), ads (runs 0010 and 0011), adsbot, panel.
+
+## Publisher bot links (adsd environment)
+
+| Name | Meaning |
+|---|---|
+| `PUBLISHER_CHANNEL_BOT_URL` | optional public URL of the channel publisher bot shown to publishers; empty hides the link |
+| `PUBLISHER_GROUP_BOT_URL` | optional public URL of the group publisher bot shown to publishers; empty hides the link |

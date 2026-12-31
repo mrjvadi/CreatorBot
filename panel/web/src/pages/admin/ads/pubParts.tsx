@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import type { ChatKind, ChatState, JoinSample, Label, PubChat, Reason } from '../../../publishersApi'
 import { useT } from '../../../i18n'
-import { Link, amount, describe, n, toMinor } from '../../../lib'
+import { Link, describe, n, toMinor } from '../../../lib'
 import { StatusChip, type Tone } from '../../../ui'
 
 // Pieces the publisher, verification and audit pages share.
@@ -144,5 +144,4 @@ export function Jump({ to, children }: { to: string; children: React.ReactNode }
   return <Link to={to} className="pub-jump">{children}</Link>
 }
 
-export const rateFmt = (minor: number) => amount(minor)
 export const ASSET = 'TON'

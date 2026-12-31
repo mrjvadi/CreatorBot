@@ -162,39 +162,6 @@ func (h *User) UserShowWelcome(ctx context.Context, c tele.Context, u *models.Us
 // بررسی ظرفیت
 // ════════════════════════════════════════════════════════════
 
-func (h *User) CheckBuildCapacity(ctx context.Context, c tele.Context) (bool, error) {
-	uid := c.Sender().ID
-	u, _ := h.GetOrCreateUser(ctx, c)
-	if u == nil {
-		return false, c.Send(h.T(ctx, uid, i18n.KeyError))
-	}
-
-	sub, _ := h.Store.GetActiveSubscription(ctx, u.ID)
-	if sub == nil {
-		// کاربر هیچ اشتراکی ندارد
-		kb := &tele.ReplyMarkup{}
-		kb.Inline(
-			kb.Row(kb.Data(h.Btn(ctx, uid, i18n.KeyBtnStartFree), "start_free")),
-			kb.Row(kb.Data(h.Btn(ctx, uid, i18n.KeyBtnViewPlans), "show_plans")),
-		)
-		return false, c.Send(h.T(ctx, uid, i18n.KeyNeedPlanFirst), kb)
-	}
-
-	plan, _ := h.Store.FindPlan(ctx, sub.PlanID.String())
-	if plan == nil {
-		return false, nil
-	}
-
-	if !sub.HasCapacity(plan.MaxBots) {
-		kb := &tele.ReplyMarkup{}
-		kb.Inline(kb.Row(kb.Data(h.Btn(ctx, uid, i18n.KeyBtnUpgradePlan), "show_plans")))
-		return false, c.Send(
-			h.T(ctx, uid, i18n.KeyMaxBotsReached, sub.BotCount, plan.MaxBots), kb)
-	}
-
-	return true, nil
-}
-
 // ════════════════════════════════════════════════════════════
 // Helpers
 // ════════════════════════════════════════════════════════════

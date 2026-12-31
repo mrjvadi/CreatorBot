@@ -273,40 +273,6 @@ func (s *Store) SetUserRole(ctx context.Context, id any, role models.UserRole) e
 
 // ---- InviteLink ----
 
-func (s *Store) CreateInviteLink(ctx context.Context, link *models.InviteLink) error {
-	return s.db.Conn().WithContext(ctx).Create(link).Error
-}
-
-func (s *Store) FindInviteLinkByToken(ctx context.Context, token string) (*models.InviteLink, error) {
-	var link models.InviteLink
-	err := s.db.Conn().WithContext(ctx).Where("token = ?", token).First(&link).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	return &link, err
-}
-
-func (s *Store) ListInviteLinks(ctx context.Context, createdBy int64) ([]models.InviteLink, error) {
-	var list []models.InviteLink
-	return list, s.db.Conn().WithContext(ctx).
-		Where("created_by = ?", createdBy).
-		Order("created_at DESC").
-		Find(&list).Error
-}
-
-func (s *Store) IncrementInviteUse(ctx context.Context, token string, instanceID *models.InviteLink) error {
-	return s.db.Conn().WithContext(ctx).
-		Model(&models.InviteLink{}).
-		Where("token = ?", token).
-		UpdateColumn("used_count", gorm.Expr("used_count + 1")).Error
-}
-
-func (s *Store) DeleteInviteLink(ctx context.Context, token string) error {
-	return s.db.Conn().WithContext(ctx).
-		Where("token = ?", token).
-		Delete(&models.InviteLink{}).Error
-}
-
 func (s *Store) FindTemplateByType(ctx context.Context, botType string) (*models.BotTemplate, error) {
 	var t models.BotTemplate
 	err := s.db.Conn().WithContext(ctx).
@@ -559,17 +525,6 @@ func (s *Store) GetActiveSubscription(ctx context.Context, userID uuid.UUID) (*m
 		return nil, nil
 	}
 	return &subs[0], nil
-}
-
-func (s *Store) GetFreePlan(ctx context.Context) (*models.Plan, error) {
-	var plan models.Plan
-	err := s.db.Conn().WithContext(ctx).
-		Where("is_free = true AND is_active = true").
-		First(&plan).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	return &plan, err
 }
 
 func (s *Store) ListActivePlans(ctx context.Context) ([]models.Plan, error) {

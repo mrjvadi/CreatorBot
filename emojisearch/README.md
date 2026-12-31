@@ -122,3 +122,9 @@ guardian، member) و نسخهٔ تازه‌شان منتشر شده باشد.
    بعدش انتشار دیگری قاعده عوض کرده).
 
 بدون سرویس، پنل محصول دوباره «هنوز فعال نشده» نشان می‌دهد و بقیهٔ کتابخانه کار می‌کند.
+
+## Caller key environment
+
+| Name | Meaning |
+|---|---|
+| `TGAGENT_CALLER_KEY_FILE` | optional path to a file holding the tgagent caller key; used only when `TGAGENT_CALLER_KEY` is empty |

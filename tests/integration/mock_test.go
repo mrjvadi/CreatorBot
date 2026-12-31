@@ -14,11 +14,11 @@ import (
 // ══════════════════════════════════════════════════════════════
 
 type SentMessage struct {
-	ChatID   int64
-	Text     string
-	Buttons  [][]string // [[btn1, btn2], [btn3]]
+	ChatID    int64
+	Text      string
+	Buttons   [][]string // [[btn1, btn2], [btn3]]
 	ParseMode string
-	SentAt   time.Time
+	SentAt    time.Time
 }
 
 type MockBot struct {
@@ -81,11 +81,6 @@ func (b *MockBot) HasButton(label string) bool {
 		}
 	}
 	return false
-}
-
-func (b *MockBot) TextContains(sub string) bool {
-	last := b.Last()
-	return last != nil && strings.Contains(last.Text, sub)
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -294,12 +289,6 @@ func (n *MockNATS) Clear() {
 	n.published = nil
 }
 
-func (n *MockNATS) TotalPublished() int {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	return len(n.published)
-}
-
 // ══════════════════════════════════════════════════════════════
 // State Machine (wizard state)
 // ══════════════════════════════════════════════════════════════
@@ -335,15 +324,3 @@ func (s *MockStateStore) Clear(ctx context.Context, uid int64) {
 // ══════════════════════════════════════════════════════════════
 
 func ptr[T any](v T) *T { return &v }
-
-func jsonContains(raw, key, val string) bool {
-	var m map[string]interface{}
-	if json.Unmarshal([]byte(raw), &m) != nil {
-		return false
-	}
-	v, ok := m[key]
-	if !ok {
-		return false
-	}
-	return fmt.Sprintf("%v", v) == val
-}

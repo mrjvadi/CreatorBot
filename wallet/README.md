@@ -115,3 +115,9 @@ Front endِ بدون state: بدون Postgres؛ فقط NATS (به `walletd` و `
 Deep link: فقط `t.me/<walletbot>?start=topup` (شارژ). هر payload دیگری = منوی اصلی.
 
 جریان‌ها: موجودی (TON جدا از اعتبار داخلی)؛ صورت‌حساب (صفحه‌بندی، تاریخ شمسی به وقت تهران)؛ شارژ (مبلغ → `creator.topup` → آدرس + memo در `<code>` + هشدار، فهرستِ `creator.topups`)؛ انتقال (مبلغ → گیرنده با `request_users` یا شناسهٔ عددی → تأیید → `wallet.p2p`، اطلاع به گیرنده best-effort)؛ برداشت (مبلغ → آدرس (اعتبارسنجی `tonaddr`) → کامنت اختیاری → تأیید → `wallet.withdraw.request`؛ فهرست و لغو فقط برای `pending`). هر عملِ پولی: ورودی → صفحهٔ تأیید → توکنِ یک‌بارمصرف → `Redemption.Key` به‌عنوان idempotency key؛ timeout = `Tokens.Restore` و همان کلید.
+
+## walletd refund cap (environment)
+
+| Name | Meaning |
+|---|---|
+| `REFUND_CAP_MINOR` | optional whole number of nanoton capping one refund; empty keeps the built-in default, a negative or non-numeric value refuses to start |

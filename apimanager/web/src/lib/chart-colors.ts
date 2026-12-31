@@ -13,7 +13,3 @@ export const CHART_COLORS = {
   gridDark: "#1e293b",
 } as const;
 
-export function colorForStatus(status: string): string {
-  const key = status?.toLowerCase?.() as keyof typeof CHART_COLORS;
-  return CHART_COLORS[key] ?? "#94a3b8";
-}

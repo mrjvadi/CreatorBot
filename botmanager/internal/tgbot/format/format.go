@@ -84,11 +84,6 @@ func FmtTemplate(t models.BotTemplate) string {
 		active, t.Name, t.Type, t.ImageName, t.ImageTag, t.ID)
 }
 
-func FmtPlan(p models.Plan) string {
-	return fmt.Sprintf("• <b>%s</b> — %d days — <b>%.0f</b>\n  ID: <code>%s</code>",
-		p.Name, p.DurationDay, p.Price, p.ID)
-}
-
 func FmtUser(u models.User) string {
 	var role string
 	switch u.Role {
