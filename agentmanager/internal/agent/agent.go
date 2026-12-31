@@ -383,7 +383,7 @@ func (a *Agent) allowedImage(ref string) bool {
 // running from an image that left the list keeps running.
 func (a *Agent) SetAllowedImages(refs []string) error {
 	for i, ref := range refs {
-		if !strings.Contains(ref, "@sha256:") {
+		if !validAllowedImages([]string{ref}) {
 			return fmt.Errorf("agent: allowed image %d is not pinned by digest (@sha256:)", i)
 		}
 	}

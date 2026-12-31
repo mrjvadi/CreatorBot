@@ -432,6 +432,9 @@ func TestTheContainerIsStartedInTheBackground(t *testing.T) {
 
 func TestChownDataHandsTheDirectoryToTheConfiguredUser(t *testing.T) {
 	uid, gid := os.Getuid(), os.Getgid()
+	if uid == 0 || gid == 0 {
+		t.Skip("root test user is refused by LAW-AGENT-REG-01 non-root product user")
+	}
 	r := newRig(t, func(c *Config) {
 		c.ChownData = true
 		c.User = itoa(uid) + ":" + itoa(gid)

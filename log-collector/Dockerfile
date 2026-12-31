@@ -3,9 +3,9 @@ WORKDIR /app
 COPY go.work go.work.sum ./
 COPY shared/ shared/
 COPY log-collector/ log-collector/
-RUN go build -o /bin/service ./log-collector/cmd/...
+RUN CGO_ENABLED=0 go build -o /bin/service ./log-collector/cmd/...
 
-FROM alpine:3.19
-RUN apk add --no-cache ca-certificates tzdata
+FROM gcr.io/distroless/static-debian12:nonroot
+USER nonroot:nonroot
 COPY --from=builder /bin/service /service
 ENTRYPOINT ["/service"]

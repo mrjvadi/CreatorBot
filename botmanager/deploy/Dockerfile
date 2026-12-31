@@ -5,10 +5,10 @@ COPY go.work.sum ./
 COPY shared/ shared/
 COPY botmanager/ botmanager/
 WORKDIR /workspace/botmanager
-RUN go build -o /out/app ./cmd
+RUN CGO_ENABLED=0 go build -o /out/app ./cmd
 
-FROM alpine:3.19
-RUN apk add --no-cache ca-certificates tzdata
+FROM gcr.io/distroless/static-debian12:nonroot
+USER nonroot:nonroot
 WORKDIR /app
 COPY --from=builder /out/app .
 ENTRYPOINT ["/app/app"]

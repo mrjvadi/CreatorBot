@@ -9,9 +9,11 @@ import (
 func setEnv(t *testing.T, kv map[string]string) {
 	t.Helper()
 	for _, k := range []string{"ALLOWED_IMAGES_FILE", "UPGRADE_MONITOR", "UPGRADE_STABLE", "UPGRADE_PROBE_EVERY", "UPGRADE_ROLLBACK_WAIT", "JOB_RETENTION", "SERVER_ID", "DATA_ROOT", "ALLOWED_IMAGES", "ALLOWED_CALLERS", "PRODUCT_USER", "CPUS",
-		"TICK_EVERY", "HEALTH_PROBE", "CHOWN_DATA", "HEALTH_ADDR", "INSTANCE_ID", "DOCKER_HOST", "CAPACITY"} {
+		"MEMORY_BUDGET_MB", "PRODUCT_NETWORK", "PRODUCT_RESTRICTED_NETWORK", "TICK_EVERY", "HEALTH_PROBE", "CHOWN_DATA", "HEALTH_ADDR", "INSTANCE_ID", "DOCKER_HOST", "CAPACITY"} {
 		t.Setenv(k, "")
 	}
+	t.Setenv("CAPACITY", "3")
+	t.Setenv("MEMORY_BUDGET_MB", "2048")
 	for k, v := range kv {
 		t.Setenv(k, v)
 	}
@@ -33,15 +35,20 @@ func TestLoadConfigDefaults(t *testing.T) {
 func TestLoadConfigRefuses(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("a", 64)
 	cases := map[string]map[string]string{
-		"no server":      {"DATA_ROOT": "/d"},
-		"dotted server":  {"SERVER_ID": "a.b", "DATA_ROOT": "/d"},
-		"spaced server":  {"SERVER_ID": "a b", "DATA_ROOT": "/d"},
-		"no data root":   {"SERVER_ID": "s1"},
-		"relative root":  {"SERVER_ID": "s1", "DATA_ROOT": "d"},
-		"unpinned image": {"SERVER_ID": "s1", "DATA_ROOT": "/d", "ALLOWED_IMAGES": "a@" + digest + ",b:latest"},
-		"bad duration":   {"SERVER_ID": "s1", "DATA_ROOT": "/d", "TICK_EVERY": "soon"},
-		"bad bool":       {"SERVER_ID": "s1", "DATA_ROOT": "/d", "HEALTH_PROBE": "maybe"},
-		"bad cpus":       {"SERVER_ID": "s1", "DATA_ROOT": "/d", "CPUS": "lots"},
+		"no server":       {"DATA_ROOT": "/d"},
+		"dotted server":   {"SERVER_ID": "a.b", "DATA_ROOT": "/d"},
+		"spaced server":   {"SERVER_ID": "a b", "DATA_ROOT": "/d"},
+		"no data root":    {"SERVER_ID": "s1"},
+		"relative root":   {"SERVER_ID": "s1", "DATA_ROOT": "d"},
+		"unpinned image":  {"SERVER_ID": "s1", "DATA_ROOT": "/d", "ALLOWED_IMAGES": "a@" + digest + ",b:latest"},
+		"bad duration":    {"SERVER_ID": "s1", "DATA_ROOT": "/d", "TICK_EVERY": "soon"},
+		"bad bool":        {"SERVER_ID": "s1", "DATA_ROOT": "/d", "HEALTH_PROBE": "maybe"},
+		"bad cpus":        {"SERVER_ID": "s1", "DATA_ROOT": "/d", "CPUS": "lots"},
+		"wildcard server": {"SERVER_ID": "*", "DATA_ROOT": "/d"},
+		"root user":       {"SERVER_ID": "s1", "DATA_ROOT": "/d", "PRODUCT_USER": "0:0"},
+		"host network":    {"SERVER_ID": "s1", "DATA_ROOT": "/d", "PRODUCT_NETWORK": "host"},
+		"zero capacity":   {"SERVER_ID": "s1", "DATA_ROOT": "/d", "CAPACITY": "0"},
+		"short digest":    {"SERVER_ID": "s1", "DATA_ROOT": "/d", "ALLOWED_IMAGES": "a@sha256:aa"},
 	}
 	for name, env := range cases {
 		setEnv(t, env)

@@ -3,9 +3,9 @@ WORKDIR /app
 COPY go.work go.work.sum ./
 COPY shared/ shared/
 COPY botmanager/ botmanager/
-RUN go build -o /bin/service ./botmanager/cmd/...
+RUN CGO_ENABLED=0 go build -o /bin/service ./botmanager/cmd/...
 
-FROM alpine:3.19
-RUN apk add --no-cache ca-certificates tzdata
+FROM gcr.io/distroless/static-debian12:nonroot
+USER nonroot:nonroot
 COPY --from=builder /bin/service /service
 ENTRYPOINT ["/service"]

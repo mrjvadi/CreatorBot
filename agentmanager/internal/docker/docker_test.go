@@ -122,11 +122,11 @@ func TestCreateDefaults(t *testing.T) {
 		io.WriteString(w, `{"Id":"x"}`)
 	})
 	s := goodSpec()
-	s.Network, s.DataHostPath, s.DataPath = "", "", ""
+	s.DataHostPath, s.DataPath = "", ""
 	if _, err := c.Create(context.Background(), s); err != nil {
 		t.Fatal(err)
 	}
-	if hc["NetworkMode"] != "bridge" {
+	if hc["NetworkMode"] != "agentnet" {
 		t.Errorf("network = %v", hc["NetworkMode"])
 	}
 	if _, ok := hc["Binds"]; ok {
@@ -151,6 +151,15 @@ func TestCreateRefusesBadSpec(t *testing.T) {
 		"comma in host":  func(s *runtime.Spec) { s.DataHostPath = "/a,b" },
 		"relative data":  func(s *runtime.Spec) { s.DataPath = "data" },
 		"empty datapath": func(s *runtime.Spec) { s.DataPath = "" },
+		"root user":      func(s *runtime.Spec) { s.User = "0:0" },
+		"named user":     func(s *runtime.Spec) { s.User = "root" },
+		"host network":   func(s *runtime.Spec) { s.Network = "host" },
+		"bridge network": func(s *runtime.Spec) { s.Network = "bridge" },
+		"empty network":  func(s *runtime.Spec) { s.Network = "" },
+		"short image id": func(s *runtime.Spec) { s.Image = "sha256:aa" },
+		"etc datapath":   func(s *runtime.Spec) { s.DataPath = "/etc" },
+		"socket bind":    func(s *runtime.Spec) { s.DataHostPath = "/var/run" },
+		"zero restarts":  func(s *runtime.Spec) { s.MaxRestarts = 0 },
 	}
 	for name, mut := range cases {
 		s := goodSpec()

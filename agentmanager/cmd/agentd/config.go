@@ -88,18 +88,24 @@ func loadConfig() (config, error) {
 		HealthAddr:        envOr("HEALTH_ADDR", ":8089"),
 		Instance:          os.Getenv("INSTANCE_ID"),
 	}
-	if c.ServerID == "" || strings.ContainsAny(c.ServerID, " \t\n.") {
-		return config{}, fmt.Errorf("config: SERVER_ID is required and must not contain dots or spaces")
+	if !validLiteralToken(c.ServerID) {
+		return config{}, fmt.Errorf("config: SERVER_ID must be one literal token, never a wildcard")
 	}
-	if !strings.HasPrefix(c.DataRoot, "/") {
-		return config{}, fmt.Errorf("config: DATA_ROOT is required and must be an absolute path")
+	if !strings.HasPrefix(c.DataRoot, "/") || c.DataRoot == "/" || strings.HasPrefix(c.DataRoot, "/etc/") || c.DataRoot == "/etc" || strings.Contains(c.DataRoot, "/./") || strings.Contains(c.DataRoot, "..") || strings.HasPrefix(c.DataRoot, "//") || strings.HasPrefix(c.DataRoot, "/var/run") || strings.HasPrefix(c.DataRoot, "/run") || strings.HasPrefix(c.DataRoot, "/proc") || strings.HasPrefix(c.DataRoot, "/sys") || strings.HasPrefix(c.DataRoot, "/dev") {
+		return config{}, fmt.Errorf("config: DATA_ROOT must be an absolute non-system path")
+	}
+	if !validProductUser(c.ProductUser) {
+		return config{}, fmt.Errorf("config: PRODUCT_USER must be non-root numeric uid:gid")
+	}
+	if !validNetworkName(c.Network) || (c.RestrictedNetwork != "" && (!validNetworkName(c.RestrictedNetwork) || c.RestrictedNetwork == c.Network)) {
+		return config{}, fmt.Errorf("config: product networks must be named operator networks, never host/none/bridge/container:*")
 	}
 	c.AllowedCallers = splitList(envOr("ALLOWED_CALLERS", "creator"))
 	c.MonitorCallers = splitList(envOr("MONITOR_CALLERS", "monitor"))
 	c.AllowedImagesEnv = splitList(os.Getenv("ALLOWED_IMAGES"))
 	for i, ref := range c.AllowedImagesEnv {
-		if !strings.Contains(ref, "@sha256:") {
-			return config{}, fmt.Errorf("config: ALLOWED_IMAGES entry %d is not pinned by digest (@sha256:)", i)
+		if !validArtifactRef(ref) {
+			return config{}, fmt.Errorf("config: ALLOWED_IMAGES entry %d is not pinned by full digest (name@sha256:<64 lower hex>)", i)
 		}
 	}
 	c.AllowedImagesFile = os.Getenv("ALLOWED_IMAGES_FILE")
@@ -171,6 +177,9 @@ func loadConfig() (config, error) {
 	if c.UpgradeStable >= c.UpgradeMonitor {
 		return config{}, fmt.Errorf("config: UPGRADE_STABLE must be shorter than UPGRADE_MONITOR")
 	}
+	if c.Capacity <= 0 || c.DefaultMemoryMB <= 0 || c.MaxMemoryMB < c.DefaultMemoryMB || c.MemoryBudgetMB <= 0 || c.PidsLimit <= 0 || c.MaxRestarts <= 0 || c.CPUs <= 0 {
+		return config{}, fmt.Errorf("config: CAPACITY, memory, MEMORY_BUDGET_MB, PIDS_LIMIT, MAX_RESTARTS and CPUS must be positive")
+	}
 	if c.Instance == "" {
 		var b [4]byte
 		if _, err := rand.Read(b[:]); err != nil {
@@ -179,6 +188,51 @@ func loadConfig() (config, error) {
 		c.Instance = "agentd-" + hex.EncodeToString(b[:])
 	}
 	return c, nil
+}
+
+func validLiteralToken(id string) bool {
+	if id == "" {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func validNetworkName(n string) bool {
+	return n != "" && n != "host" && n != "none" && n != "bridge" && n != "default" && !strings.HasPrefix(n, "container:") && !strings.ContainsAny(n, ":/")
+}
+
+func validProductUser(u string) bool {
+	uid, gid, ok := strings.Cut(u, ":")
+	if !ok {
+		return false
+	}
+	a, err1 := strconv.Atoi(uid)
+	b, err2 := strconv.Atoi(gid)
+	return err1 == nil && err2 == nil && a > 0 && b > 0 && a <= 1000000 && b <= 1000000 && strconv.Itoa(a) == uid && strconv.Itoa(b) == gid
+}
+
+func validArtifactRef(ref string) bool {
+	name, digest, ok := strings.Cut(ref, "@sha256:")
+	if !ok || name == "" || strings.Contains(name, "@") || len(digest) != 64 {
+		return false
+	}
+	// A tag before the digest is refused: name may contain a registry port
+	// colon, but the last path element must not carry :tag.
+	last := name[strings.LastIndex(name, "/")+1:]
+	if strings.Contains(last, ":") {
+		return false
+	}
+	for _, r := range digest {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // loadAllowedImages is the image whitelist: ALLOWED_IMAGES, which a process
@@ -202,8 +256,8 @@ func (c config) loadAllowedImages() ([]string, error) {
 			lines = append(lines, line)
 		}
 		for i, ref := range splitList(strings.Join(lines, "\n")) {
-			if !strings.Contains(ref, "@sha256:") {
-				return nil, fmt.Errorf("config: ALLOWED_IMAGES_FILE entry %d is not pinned by digest (@sha256:)", i)
+			if !validArtifactRef(ref) {
+				return nil, fmt.Errorf("config: ALLOWED_IMAGES_FILE entry %d is not pinned by full digest (name@sha256:<64 lower hex>)", i)
 			}
 			out = append(out, ref)
 		}

@@ -174,9 +174,9 @@ func newDockerRig(t *testing.T) *dockerRig {
 	}
 	cfg := Config{
 		ServerID: "it", Capacity: 10, AllowedImages: allowed,
-		DataRoot: dataRoot, EnvDir: envDir, Network: "bridge",
+		DataRoot: dataRoot, EnvDir: envDir, Network: "agent-test-net",
 		User:            fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), // the bind-mounted data directory is ours
-		DefaultMemoryMB: 64, MaxMemoryMB: 128, CPUs: 0.5, PidsLimit: 64, MaxRestarts: 1,
+		DefaultMemoryMB: 64, MemoryBudgetMB: 1024, MaxMemoryMB: 128, CPUs: 0.5, PidsLimit: 64, MaxRestarts: 1,
 		StartupGrace: 20 * time.Second, HealthProbe: true, TickEvery: time.Second,
 		RestartBackoff: time.Second, MaxRestartBackoff: 5 * time.Second, ProbeTimeout: 2 * time.Second,
 		UpgradeMonitor: 10 * time.Second, UpgradeStable: 2 * time.Second, UpgradeProbeEvery: 250 * time.Millisecond,

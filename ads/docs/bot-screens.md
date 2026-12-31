@@ -10,6 +10,7 @@ The text in parentheses is the callback data; `->` is a link button.
 **📣 تبلیغات**
 
 برای کانالتان عضو بگیرید یا بنر نشان دهید؛ با «کمپین جدید» شروع کنید.
+مثال قیمت: هر 100 عضو 1 TON؛ یک عضو که 7 روز بماند 0.01 TON خرج دارد.
 ```
 
 ```
@@ -200,7 +201,7 @@ _بعد از بررسی ما، بودجه می‌گذارید._
 ```
 
 ```
-row 1: [success] ✅ ثبت برای بررسی  (nok:Ek2NgIcBnTcVzE0_)  |  انصراف  (x)
+row 1: [success] ✅ ثبت برای بررسی  (nok:NYV6PIxbASVLSS1L)  |  انصراف  (x)
 ```
 
 ## کمپین ثبت شد
@@ -419,7 +420,7 @@ _بعد از بررسی ما، بودجه می‌گذارید._
 ```
 
 ```
-row 1: [success] ✅ ثبت برای بررسی  (nvok:iJ1naKhakh9Xzkpl)  |  انصراف  (x)
+row 1: [success] ✅ ثبت برای بررسی  (nvok:Sxax_Jb43L6SshU7)  |  انصراف  (x)
 ```
 
 ## بنر ثبت شد
@@ -877,7 +878,7 @@ row 2: ↩️ بازگشت  (c:11)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [success] ✅ شارژ 2 TON  (fok:ny5nrh3Cat3QcD1N)
+row 1: [success] ✅ شارژ 2 TON  (fok:FtE7CCR_RkVfP-GB)
 row 2: انصراف  (c:11)
 ```
 
@@ -944,7 +945,7 @@ row 2: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ✅ تأیید دوباره  (fok:re:UxpTVbgu9s4aOPAz)
+row 1: [primary] ✅ تأیید دوباره  (fok:re:_Iy7DOl17u2kP1fr)
 row 2: 🏠 منوی اصلی  (menu)
 ```
 
@@ -957,7 +958,7 @@ row 2: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ⏸ توقف کمپین  (pok:VHZrb8ZDF4coG6lL)
+row 1: [primary] ⏸ توقف کمپین  (pok:sGCXSXr0UVEe2YTB)
 row 2: انصراف  (c:11)
 ```
 
@@ -997,7 +998,7 @@ row 3: ↩️ بازگشت  (list:0)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [primary] ▶️ ادامهٔ کمپین  (pok:N6Wh9yEQsdjSescN)
+row 1: [primary] ▶️ ادامهٔ کمپین  (pok:IVxs65Uhf3WcsglX)
 row 2: انصراف  (c:11)
 ```
 
@@ -1080,7 +1081,7 @@ row 1: ↩️ بازگشت  (c:15)  |  🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [danger] 🗑 حذف کمپین و برگشت 1.5 TON  (dok:zUiu74u_JhR35VX1)
+row 1: [danger] 🗑 حذف کمپین و برگشت 1.5 TON  (dok:LhHMAikGN2wABZbz)
 row 2: انصراف  (c:13)
 ```
 
@@ -1111,7 +1112,7 @@ row 3: 🏠 منوی اصلی  (menu)
 ```
 
 ```
-row 1: [danger] 🗑 حذف کمپین  (dok:rwPItZI6zvYBjW7x)
+row 1: [danger] 🗑 حذف کمپین  (dok:LaecmFMi-3CnMJ2y)
 row 2: انصراف  (c:12)
 ```
 
@@ -1172,7 +1173,7 @@ row 3: 💰 کیف پول  -> https://t.me/walletbot_bot  |  🤖 ربات‌ه�
 
 مشکلی پیش آمد. پیش از تکرار، صفحهٔ کمپین را باز کنید و ببینید انجام شده یا نه.
 
-کد پیگیری: `bd18b1a9`
+کد پیگیری: `5ab0c625`
 ```
 
 ```

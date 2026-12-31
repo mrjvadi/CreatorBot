@@ -35,6 +35,10 @@ services:
       DISTRIBUTION: "0"
       SESSION: "0"
       INFO: "0"
+      EVENTS: "0"
+      PING: "0"
+      VERSION: "0"
+      COMMIT: "0"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
@@ -52,7 +56,7 @@ services:
       DOCKER_HOST: tcp://docker-socket-proxy:2375
       SERVER_ID: ${SERVER_ID:?set SERVER_ID}
       REGION: ${REGION:-}
-      CAPACITY: ${CAPACITY:-0}
+      CAPACITY: ${CAPACITY:?set CAPACITY}
       DRAINING: ${DRAINING:-false}
       NATS_URL: ${NATS_URL:?set NATS_URL}
       SERVICE_HMAC_SECRET: ${SERVICE_HMAC_SECRET:-}
@@ -71,7 +75,7 @@ services:
       PRODUCT_PLATFORM_KEY: ${PRODUCT_PLATFORM_KEY:-}
       DEFAULT_MEMORY_MB: ${DEFAULT_MEMORY_MB:-256}
       MAX_MEMORY_MB: ${MAX_MEMORY_MB:-2048}
-      MEMORY_BUDGET_MB: ${MEMORY_BUDGET_MB:-0}
+      MEMORY_BUDGET_MB: ${MEMORY_BUDGET_MB:?set MEMORY_BUDGET_MB}
       CPUS: ${CPUS:-1.0}
       PIDS_LIMIT: ${PIDS_LIMIT:-256}
       MAX_RESTARTS: ${MAX_RESTARTS:-5}

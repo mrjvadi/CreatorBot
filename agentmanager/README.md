@@ -159,3 +159,5 @@ PATH=$HOME/.tgagent-trial/bin:$PATH go test -race -count=1 ./cmd/agentd
 
 pull یا `docker load`، ساختنِ شبکه یا volume، secret از راهِ فایل، و تصمیم دربارهٔ
 عمرِ instance؛ دلیل‌ها در [DESIGN §۱۳](DESIGN.md).
+
+Gated Docker tests need a named network first: `docker network create agent-test-net` (bridge/host are refused by LAW-AGENT-REG-01).

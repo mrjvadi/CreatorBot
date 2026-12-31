@@ -173,22 +173,83 @@ func (c *Config) applyDefaults() {
 
 func (c Config) validate() error {
 	switch {
-	case c.ServerID == "" || strings.ContainsAny(c.ServerID, " \t\n."):
-		return errors.New("agent: ServerID is required and must not contain dots")
+	case !validServerID(c.ServerID):
+		return errors.New("agent: ServerID must be one literal token, never a wildcard")
 	case !strings.HasPrefix(c.DataRoot, "/"):
 		return errors.New("agent: DataRoot must be an absolute path")
-	case !userRE.MatchString(c.User):
-		return errors.New("agent: User must be uid:gid")
-	case c.Network == "":
-		return errors.New("agent: Network is required")
+	case !validNonRootUser(c.User):
+		return errors.New("agent: User must be non-root numeric uid:gid")
+	case !validNetworkName(c.Network):
+		return errors.New("agent: Network must be one named operator network, never host/none/bridge/container:*")
+	case c.RestrictedNetwork != "" && (!validNetworkName(c.RestrictedNetwork) || c.RestrictedNetwork == c.Network):
+		return errors.New("agent: RestrictedNetwork must be a different named operator network")
 	case c.DefaultMemoryMB <= 0:
 		return errors.New("agent: DefaultMemoryMB must be positive")
 	case c.MaxMemoryMB < c.DefaultMemoryMB:
 		return errors.New("agent: MaxMemoryMB must not be below DefaultMemoryMB")
-	case c.Capacity < 0 || c.CPUs < 0 || c.PidsLimit < 0 || c.MaxRestarts < 0:
-		return errors.New("agent: Capacity, CPUs, PidsLimit and MaxRestarts must not be negative")
+	case !validAllowedImages(c.AllowedImages):
+		return errors.New("agent: AllowedImages entries must be name@sha256:<64 lower hex> without tag")
+	case c.MemoryBudgetMB <= 0:
+		return errors.New("agent: MemoryBudgetMB must be positive")
+	case c.Capacity <= 0 || c.CPUs <= 0 || c.PidsLimit <= 0 || c.MaxRestarts <= 0:
+		return errors.New("agent: Capacity, CPUs, PidsLimit and MaxRestarts must be positive")
 	}
 	return nil
+}
+
+func validNonRootUser(u string) bool {
+	if !userRE.MatchString(u) {
+		return false
+	}
+	parts := strings.Split(u, ":")
+	for _, s := range parts {
+		n := 0
+		for _, r := range s {
+			n = n*10 + int(r-'0')
+			if n > 1000000 {
+				return false
+			}
+		}
+		if n == 0 || (len(s) > 1 && s[0] == '0') {
+			return false
+		}
+	}
+	return true
+}
+
+func validAllowedImages(refs []string) bool {
+	for _, ref := range refs {
+		name, digest, ok := strings.Cut(ref, "@sha256:")
+		if !ok || name == "" || strings.Contains(name, "@") || len(digest) != 64 {
+			return false
+		}
+		last := name[strings.LastIndex(name, "/")+1:]
+		if strings.Contains(last, ":") {
+			return false
+		}
+		for _, r := range digest {
+			if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func validServerID(id string) bool {
+	if id == "" {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func validNetworkName(n string) bool {
+	return n != "" && n != "host" && n != "none" && n != "bridge" && n != "default" && !strings.HasPrefix(n, "container:") && !strings.ContainsAny(n, ":/")
 }
 
 func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

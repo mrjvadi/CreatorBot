@@ -68,7 +68,7 @@ func TestE2EDocker(t *testing.T) {
 	}
 	s := startStack(t, url, eng, agent.Config{
 		ServerID: "e2e", Region: "test", Capacity: 2, AllowedImages: []string{ref},
-		DataRoot: root, EnvDir: filepath.Join(t.TempDir(), "env"), Network: "bridge", User: "65532:65532",
+		DataRoot: root, EnvDir: filepath.Join(t.TempDir(), "env"), Network: "agent-test-net", User: "65532:65532",
 		DefaultMemoryMB: 128, MaxMemoryMB: 128, MemoryBudgetMB: 256, CPUs: 0.5, PidsLimit: 64, MaxRestarts: 2,
 		StartupGrace: time.Minute, HealthProbe: false, ChownData: false, TickEvery: time.Second,
 	})

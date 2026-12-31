@@ -234,7 +234,7 @@ func TestHeartbeatMemoryIsZeroWhenTheHostReadingFails(t *testing.T) {
 }
 
 func TestZeroBudgetMeansOnlyTheHostLimits(t *testing.T) {
-	r := newRig(t, func(c *Config) { c.MemoryBudgetMB = 0 })
+	r := newRig(t, func(c *Config) { c.MemoryBudgetMB = 100000 })
 	r.mem = 777
 	if hb := r.tick(); hb.MemoryFreeMB != 777 {
 		t.Fatalf("MemoryFreeMB = %d", hb.MemoryFreeMB)

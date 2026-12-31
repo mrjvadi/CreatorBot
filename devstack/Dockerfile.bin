@@ -3,4 +3,5 @@
 FROM gcr.io/distroless/static-debian12:nonroot
 ARG BIN
 COPY ${BIN} /app
+USER nonroot:nonroot
 ENTRYPOINT ["/app"]

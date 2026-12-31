@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -150,38 +151,87 @@ func validate(s runtime.Spec) error {
 		return errors.New("docker: spec: name is required")
 	case s.Image == "":
 		return errors.New("docker: spec: image is required")
-	case !strings.HasPrefix(s.Image, "sha256:"):
-		// A name or tag could resolve to something nobody checked.
-		return errors.New("docker: spec: image must be a local image id (sha256:...)")
-	case s.User == "":
-		// An empty user means the image's own, which may be root.
-		return errors.New("docker: spec: user is required")
+	case !validImageID(s.Image):
+		// A name, tag or truncated id could resolve to something nobody checked.
+		return errors.New("docker: spec: image must be a local image id (sha256:<64 lower hex>)")
+	case !validUser(s.User):
+		// An empty or named user means the image's own, which may be root.
+		return errors.New("docker: spec: user must be non-root numeric uid:gid")
+	case !validNetwork(s.Network):
+		return errors.New("docker: spec: network must be one named operator network, never host/none/bridge/container:*")
 	case s.MemoryBytes <= 0:
 		return errors.New("docker: spec: memory must be positive")
 	case s.NanoCPUs <= 0:
 		return errors.New("docker: spec: cpus must be positive")
 	case s.PidsLimit <= 0:
 		return errors.New("docker: spec: pids limit must be positive")
-	case s.MaxRestarts < 0:
-		return errors.New("docker: spec: max restarts must not be negative")
+	case !s.OneShot && s.MaxRestarts <= 0:
+		// on-failure with 0 means unlimited restarts to the engine.
+		return errors.New("docker: spec: max restarts must be positive")
 	}
 	if s.DataHostPath != "" && !s.NoData {
 		// ":" and "," would let a path smuggle extra bind options or fields.
 		if !strings.HasPrefix(s.DataHostPath, "/") || strings.ContainsAny(s.DataHostPath, ":,") {
 			return errors.New("docker: spec: data host path must be absolute without ':' or ','")
 		}
-		if !strings.HasPrefix(s.DataPath, "/") || strings.ContainsAny(s.DataPath, ":,") {
-			return errors.New("docker: spec: data path must be absolute without ':' or ','")
+		if s.DataPath != "/data" {
+			return errors.New("docker: spec: data path must be exactly /data")
+		}
+		if !validDataHostPath(s.DataHostPath) {
+			return errors.New("docker: spec: data host path must not be a system path")
 		}
 	}
 	return nil
 }
 
+func validImageID(id string) bool {
+	hexpart, ok := strings.CutPrefix(id, "sha256:")
+	if !ok || len(hexpart) != 64 {
+		return false
+	}
+	for _, r := range hexpart {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func validUser(u string) bool {
+	uid, gid, ok := strings.Cut(u, ":")
+	if !ok {
+		return false
+	}
+	a, err1 := strconv.Atoi(uid)
+	b, err2 := strconv.Atoi(gid)
+	return err1 == nil && err2 == nil && a > 0 && b > 0 && a <= 1000000 && b <= 1000000 && strconv.Itoa(a) == uid && strconv.Itoa(b) == gid
+}
+
+func validNetwork(n string) bool {
+	return n != "" && n != "host" && n != "none" && n != "bridge" && n != "default" && !strings.HasPrefix(n, "container:") && !strings.ContainsAny(n, ":/")
+}
+
+func validDataHostPath(p string) bool {
+	clean := filepath.Clean(p)
+	if resolved, err := filepath.EvalSymlinks(clean); err == nil {
+		clean = resolved
+	}
+	if clean == "/" || clean == "." {
+		return false
+	}
+	for _, sys := range []string{"/etc", "/proc", "/sys", "/dev", "/run", "/var/run", "/var/lib/docker", "/var/log", "/var/spool", "/root", "/boot", "/usr", "/bin", "/sbin", "/lib", "/lib64"} {
+		if clean == sys || strings.HasPrefix(clean, sys+"/") {
+			return false
+		}
+	}
+	if clean == "/var" || clean == "/home" || clean == "/root" {
+		return false
+	}
+	return true
+}
+
 func buildCreate(s runtime.Spec) createBody {
 	network := s.Network
-	if network == "" {
-		network = "bridge"
-	}
 	hc := hostConfig{
 		Privileged:     false,
 		CapDrop:        []string{"ALL"},
@@ -204,7 +254,7 @@ func buildCreate(s runtime.Spec) createBody {
 		hc.RestartPolicy = restartPolicy{Name: "no"}
 	}
 	if s.DataHostPath != "" && !s.NoData {
-		hc.Binds = []string{s.DataHostPath + ":" + s.DataPath + ":rw"}
+		hc.Binds = []string{filepath.Clean(s.DataHostPath) + ":" + s.DataPath + ":rw"}
 	}
 	return createBody{
 		Image:       s.Image,
