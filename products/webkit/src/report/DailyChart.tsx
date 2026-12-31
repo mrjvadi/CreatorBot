@@ -27,7 +27,7 @@ export function DailyChart({ days, gaps }: { days: Day[]; gaps: Gap[] }) {
   const out = outageDays(gaps)
   const byDay = new Map(days.map((d) => [d.day, d]))
   const all = [...new Set([...byDay.keys(), ...out])].sort()
-  const short = new Intl.DateTimeFormat(currentLocale, { month: 'short', day: 'numeric' })
+  const short = new Intl.DateTimeFormat(currentLocale, { month: 'short', day: 'numeric', numberingSystem: 'latn' })
   const joins = days.some((d) => d.joined > 0)
   const items = all.map((day) => ({
     label: short.format(new Date(day + 'T12:00:00Z')),

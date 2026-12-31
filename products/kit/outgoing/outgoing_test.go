@@ -88,11 +88,12 @@ func TestEveryConnectionIsMadeByTheProxyOrNotAtAll(t *testing.T) {
 	}
 }
 
-func TestWithoutTheVariableTheTransportIsTheDefaultOne(t *testing.T) {
+func TestWithoutTheVariableTheTransportIsGuardedDirect(t *testing.T) {
 	t.Setenv(productv1.EnvOutgoingURL, "")
 	tr := Transport()
 	def := defaultTransport()
-	if FromEnv().On() || tr.DialContext == nil || tr.IdleConnTimeout != def.IdleConnTimeout || tr.Proxy == nil {
+	// Direct mode: guarded dialer, no environment proxy honoured.
+	if FromEnv().On() || tr.DialContext == nil || tr.IdleConnTimeout != def.IdleConnTimeout || tr.Proxy != nil {
 		t.Fatalf("%+v", tr)
 	}
 	if _, err := (Exit{}).Info(context.Background()); !errors.Is(err, ErrNoExit) {

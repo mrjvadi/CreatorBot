@@ -16,6 +16,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"time"
@@ -40,10 +41,18 @@ type Exit struct {
 	on bool
 	// proxy is nil when the variable is set and unusable: nothing connects.
 	proxy *url.URL
+	// allow is the host-only private-destination exception (guard.go);
+	// allowBroken means the host set it malformed and direct dials refuse.
+	allow       []netip.Prefix
+	allowBroken bool
 }
 
 // FromEnv reads the instance's way out from its environment.
-func FromEnv() Exit { return New(os.Getenv(productv1.EnvOutgoingURL)) }
+func FromEnv() Exit {
+	e := New(os.Getenv(productv1.EnvOutgoingURL))
+	e.allow, e.allowBroken = allowFromEnv()
+	return e
+}
 
 // New is the way out through the proxy at raw; "" means direct.
 func New(raw string) Exit {
@@ -60,17 +69,21 @@ func New(raw string) Exit {
 // On reports whether requests leave through the proxy.
 func (e Exit) On() bool { return e.on }
 
-// Transport is a new transport for addresses outside the platform: the default
-// one when direct, else one whose every connection is made by the proxy.
+// Transport is a new transport for addresses outside the platform. Direct
+// mode is guarded: only public destinations are dialed (guard.go), and no
+// environment proxy is honoured. Proxy mode makes every connection through
+// the proxy, which refuses internal destinations itself.
 func Transport() *http.Transport { return FromEnv().Transport() }
 
 // Transport is described at the package function.
 func (e Exit) Transport() *http.Transport {
 	tr := defaultTransport().Clone()
+	tr.Proxy = nil
 	if e.on {
-		tr.Proxy = nil
 		tr.DialContext = e.dial
 		tr.IdleConnTimeout = idleConn
+	} else {
+		tr.DialContext = e.dialDirect
 	}
 	return tr
 }
@@ -114,6 +127,10 @@ func (b buffered) Read(p []byte) (int, error) { return b.r.Read(p) }
 // dial asks the proxy for a connection to address. No error carries the
 // proxy's address, which holds the credential.
 func (e Exit) dial(ctx context.Context, _, address string) (net.Conn, error) {
+	if e.allowBroken {
+		// A malformed host allow-list fails closed in proxy mode too.
+		return nil, ErrForbiddenDestination
+	}
 	if e.proxy == nil {
 		return nil, ErrNoExit
 	}

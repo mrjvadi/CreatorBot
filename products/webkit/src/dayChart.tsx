@@ -6,7 +6,7 @@ import { n } from './lib'
 // kit; the labels are short local dates.
 export function DayChart({ days, unitKey, label, height = 200 }: { days: { day: string; count: number }[]; unitKey: string; label: string; height?: number }) {
   const { t, lang } = useT()
-  const fmt = new Intl.DateTimeFormat(langMeta(lang).locale, { month: 'short', day: 'numeric' })
+  const fmt = new Intl.DateTimeFormat(langMeta(lang).locale, { month: 'short', day: 'numeric', numberingSystem: 'latn' })
   const name = (iso: string) => {
     const d = new Date(iso + 'T00:00:00')
     return isNaN(d.getTime()) ? iso : fmt.format(d)

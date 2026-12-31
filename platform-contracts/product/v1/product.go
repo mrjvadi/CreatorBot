@@ -134,6 +134,13 @@ const (
 	// credential in it. Unset: the instance connects directly.
 	EnvOutgoingURL = "PRODUCT_OUTGOING_URL"
 
+	// EnvOutgoingAllowPrivateCIDRs is a comma-separated CIDR list the host
+	// alone may set to let direct outgoing connections reach otherwise
+	// forbidden private destinations (a test panel on loopback). Empty, the
+	// default, forbids every non-public destination. It never comes from a
+	// database, a panel or a customer setting.
+	EnvOutgoingAllowPrivateCIDRs = "PRODUCT_OUTGOING_ALLOW_PRIVATE_CIDRS"
+
 	// EnvTelegramProxyURL is the proxy such an instance reaches Telegram
 	// through. It allows the Telegram API host and nothing else.
 	EnvTelegramProxyURL = "PRODUCT_TELEGRAM_PROXY_URL"

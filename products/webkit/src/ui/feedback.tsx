@@ -8,8 +8,7 @@ import { useT } from '../i18n'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { Card, CardContent } from '../components/ui/card'
-import { Skeleton as SkeletonBar } from '../components/ui/skeleton'
+import { Card } from '../components/ui/card'
 
 /** Marks a card or section whose changes apply at once, without the save bar. */
 export function InstantTag() {
@@ -37,15 +36,18 @@ export function Notice({ kind, children, retry }: { kind: 'error' | 'ok' | 'warn
   )
 }
 
+/** Loading state in the same card grid the loaded items will land in. */
 export function Skeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <Card className="card pad-0 nil:py-0">
-      <CardContent className="skeleton-block nil:px-0">
-        {Array.from({ length: rows }, (_, i) => (
-          <SkeletonBar key={i} className="skeleton" style={{ width: `${90 - (i % 3) * 18}%` }} />
-        ))}
-      </CardContent>
-    </Card>
+    <div className="card-grid" aria-hidden>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="ui-card skeleton-card">
+          <div className="skeleton" style={{ width: '42%', height: 20 }} />
+          <div className="skeleton" style={{ width: `${90 - (i % 3) * 18}%` }} />
+          <div className="skeleton" style={{ width: `${64 - (i % 3) * 12}%` }} />
+        </div>
+      ))}
+    </div>
   )
 }
 

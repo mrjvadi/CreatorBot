@@ -5,6 +5,7 @@ const fa: Record<string, string> = {
   'Search the features': 'جست‌وجو در قابلیت‌ها',
   'This bot has no switchable feature': 'این ربات قابلیت خاموش‌شدنی ندارد',
   'Saving…': 'در حال ذخیره…',
+  'On': 'روشن',
   'Off while «{name}» is off': 'چون «{name}» خاموش است، این هم خاموش است',
   'Switch «{name}» off?': '«{name}» خاموش شود؟',
   'Switch off': 'خاموش کردن',

@@ -77,7 +77,7 @@ export function LocksPage({ call, variant }: { call: Call; variant?: LocksVarian
         </Empty>
       )}
       {locks.length > 0 && (
-        <div className="card pad-0">
+        <div className="card-grid">
           {locks.map((l) => (
             <LockRow
               key={l.id}

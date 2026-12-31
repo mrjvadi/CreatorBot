@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Loader2, Search, ToggleLeft } from 'lucide-react'
 import type { Call } from '../api'
 import { useT } from '../i18n'
-import { Confirm, Empty, Notice, PageHead, Skeleton, Switch } from '../ui'
+import { Badge, Card, CardContent, CardGrid, Confirm, Empty, Notice, PageHead, Skeleton, Switch } from '../ui'
 import type { Feature } from './api'
 import { blocker, depth, grouped } from './groups'
 import { useFeatures } from './useFeatures'
@@ -37,12 +37,14 @@ export function FeaturesPage({ call }: { call: Call }) {
           {groups.map((g) => (
             <section key={g.group} aria-label={g.group}>
               <h2>{g.group}</h2>
-              <div className="card">
+              <CardGrid>
                 {g.items.map((f) => {
                   const off = blocker(all, f)
                   return (
-                  <div key={f.key} className="feature-row" data-depth={depth(all, f)}>
+                  <Card key={f.key} className="feature-row" data-depth={depth(all, f)}>
+                    <CardContent>
                     <Switch label={f.fa} hint={f.help_fa} checked={f.on} disabled={busy[f.key] || Boolean(off)} onChange={(on) => flip(f, on)} />
+                    <Badge variant={f.on && !off ? 'default' : 'secondary'}>{t(f.on && !off ? 'On' : 'Off')}</Badge>
                     {off && <p className="feature-state">{t('Off while «{name}» is off', { name: off.fa })}</p>}
                     {busy[f.key] && (
                       <p className="feature-state" role="status">
@@ -54,10 +56,11 @@ export function FeaturesPage({ call }: { call: Call }) {
                         {t(errors[f.key] ?? '')}
                       </p>
                     )}
-                  </div>
+                    </CardContent>
+                  </Card>
                   )
                 })}
-              </div>
+              </CardGrid>
             </section>
           ))}
         </>

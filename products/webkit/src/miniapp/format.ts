@@ -20,12 +20,12 @@ function dateLocale(lang: string): string {
 
 export function date(iso: string, lang: string): string {
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(dateLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
+  return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(dateLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn' }).format(d)
 }
 
 export function dateTime(iso: string, lang: string): string {
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(dateLocale(lang), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(d)
+  return isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(dateLocale(lang), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, numberingSystem: 'latn' }).format(d)
 }
 
 /** Persian and Arabic digits a person typed, as Latin ones. */

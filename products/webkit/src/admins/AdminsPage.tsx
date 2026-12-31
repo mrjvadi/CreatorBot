@@ -1,6 +1,6 @@
 import { useT } from '../i18n'
 import { useLoad } from '../lib/load'
-import { Empty, Notice, PageHead, Skeleton } from '../ui'
+import { CardGrid, Empty, Notice, PageHead, Skeleton } from '../ui'
 import { AddAdmin } from './AddAdmin'
 import { AdminRow } from './AdminRow'
 import type { AdminRecord, AdminsProps } from './types'
@@ -27,9 +27,13 @@ export function AdminsPage<P extends Record<string, boolean | undefined>>(props:
       {list.state === 'loading' && <Skeleton rows={3} />}
       {list.state === 'error' && <Notice kind="error" retry={reload}>{t(list.error)}</Notice>}
       {list.state === 'ok' && items.length === 0 && <Empty title={t('No admins')} />}
-      {items.map((a) => (
-        <AdminRow key={a.telegram_id} {...props} admin={a} grantable={grantable} onChange={replace} onRemoved={(id) => set(items.filter((x) => x.telegram_id !== id))} />
-      ))}
+      {items.length > 0 && (
+        <CardGrid cols={2}>
+          {items.map((a) => (
+            <AdminRow key={a.telegram_id} {...props} admin={a} grantable={grantable} onChange={replace} onRemoved={(id) => set(items.filter((x) => x.telegram_id !== id))} />
+          ))}
+        </CardGrid>
+      )}
     </div>
   )
 }

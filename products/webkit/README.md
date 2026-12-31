@@ -17,7 +17,7 @@ vazirmatn always come from the app's own `node_modules`.
 | `@kit/routes` | `createRoutes(import.meta.glob(...))`, `PageRoute<Perms, Group>` |
 | `@kit/alerts` | `usePolledSnapshot(subject, empty, collect)` for the alert centre |
 | `@kit/shell` | `AppShell` (sidebar, top bar, palette, alerts, tabs, drawer) and its types |
-| `@kit/ui` | Theme, Toast, Notice, Skeleton, Empty, Field, Switch, StatTile, PageHead, Tabs, Chip, CopyButton, downloadCsv, Confirm, Prompt, DateTimeField |
+| `@kit/ui` | Theme, Toast, Notice/Alert, Skeleton, Empty, Field, Switch, StatTile, PageHead, Tabs, Chip, CopyButton, downloadCsv, Confirm, Prompt, DateTimeField, and the shadcn-style card primitives: Card/CardHeader/CardTitle/CardDescription/CardContent/CardFooter/CardAction, CardGrid, Button, Badge, Input, Separator, DetailList/DetailRow |
 | `@kit/chart` | AreaChart, Bars, Donut, Progress, Spark |
 | `@kit/lib` | `useRoute`, `Link`, `navigate`, `useLoad`, `describe`, `rich`, `n`, `when`, `faSafe`, `reasonText` |
 | `@kit/i18n` | `I18nProvider`, `useT`, `LangSwitch`; merges `src/i18n/*.ts` of the kit and of the app |
@@ -68,3 +68,17 @@ import { DepositsPage, MethodsPage, PaymentsPage } from '@kit/payments'
 Files a panel must own: `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `check-i18n.mjs`, `src/{main.tsx, App.tsx, api.ts, routes.ts, alerts.ts, app.css, vite-env.d.ts}`, `src/i18n/*.ts`, `src/pages/*`.
 
 The Docker web build stage must copy `products/webkit/` next to `products/<name>/web/` (the relative path `../../webkit` must exist).
+
+## Card layout (every panel)
+
+Most things a panel shows are large, spacious cards side by side, like the
+main panel. Put items in `CardGrid` (phone 1 column, tablet 2, desktop 3,
+wide 4; `cols={2}` caps at two) and each item in a `Card`; label/value pairs
+go in `DetailList`/`DetailRow`. The shared lists (`.list`, `.pay-list`,
+`.tiles`, `.bc-list`, code rows, switch rows) already render as card grids
+through `src/styles/cards.css`, loaded by `boot` after `components.css`, so
+existing pages change without new markup. Text wraps: nothing is cut off
+with an ellipsis. Motion is CSS (card entrance stagger, hover lift,
+ViewTransition keyframes) on purpose: the kit is imported by alias, so a
+motion package would have to be installed by every consumer panel and added
+to `vite.shared.ts` SHARED_PACKAGES before the kit could import it.

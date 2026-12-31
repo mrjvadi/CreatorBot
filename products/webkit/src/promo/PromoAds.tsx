@@ -102,7 +102,7 @@ function Links({ list, reload, canManage, busy, onRemove }: LinksProps) {
     )
   }
   return (
-    <>
+    <div className="card-grid card-grid--2">
       {list.data.map((l) => {
         const problem = adLinkProblem(l.last_error)
         const ok = l.connected && !problem
@@ -126,6 +126,6 @@ function Links({ list, reload, canManage, busy, onRemove }: LinksProps) {
           </div>
         )
       })}
-    </>
+    </div>
   )
 }

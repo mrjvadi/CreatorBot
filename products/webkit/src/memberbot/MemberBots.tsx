@@ -50,8 +50,9 @@ export function MemberBots({ call, canManage }: { call: Call; canManage: boolean
           <p className="muted small">{t('To connect one, open the member bot’s panel and connect this bot from there.')}</p>
         </Empty>
       )}
-      {list.state === 'ok' &&
-        list.data.map((l) => {
+      {list.state === 'ok' && list.data.length > 0 && (
+        <div className="card-grid card-grid--2">
+          {list.data.map((l) => {
           const problem = linkProblem(l.last_error)
           return (
             <div key={l.address} className="code-row">
@@ -72,7 +73,9 @@ export function MemberBots({ call, canManage }: { call: Call; canManage: boolean
               )}
             </div>
           )
-        })}
+          })}
+        </div>
+      )}
       <Confirm
         open={removing !== null}
         title={t('Disconnect the member bot?')}

@@ -1,0 +1,233 @@
+/* Card layout for every bot panel (owner, 2026-12-31): most things a panel
+   shows are large, spacious cards side by side, like the main panel.
+   Loaded last by boot.tsx, after tokens/base/shell/components, so these rules
+   restyle the shared lists, tiles, rows and settings sections of every
+   feature module (admins, payments, broadcast, discounts, referral, reports,
+   locks, features) without changing their markup or APIs.
+   Motion is CSS only: no consumer panel has to install a package for it, and
+   base.css already turns it off under prefers-reduced-motion. */
+
+/* shadcn-style semantic aliases over the kit tokens (both themes follow). */
+:root {
+  --card: var(--surface); --card-foreground: var(--text);
+  --popover: var(--surface); --popover-foreground: var(--text);
+  --primary: var(--accent-solid); --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-2); --secondary-foreground: var(--text);
+  --muted-foreground: var(--muted); --destructive: var(--danger-solid);
+  --border: var(--line); --input: var(--line-strong); --ring-color: var(--ring);
+  --card-pad: 22px; --card-gap: 16px; --card-radius: 20px;
+}
+@media (max-width: 639px) { :root { --card-pad: 18px; --card-gap: 12px; } }
+
+/* ── the grid: phone 1 large column, tablet 2, desktop 3, wide 4 ── */
+.card-grid, .tiles, .bc-list, .list, .pay-list {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap);
+  align-items: stretch; margin: 0; padding: 0; list-style: none;
+}
+@media (min-width: 640px) {
+  .card-grid, .tiles, .bc-list, .list, .pay-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .card-grid, .tiles, .bc-list, .list, .pay-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card-grid--2, .tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .card-grid:not(.card-grid--2):not(.card-grid--3), .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.card-grid > *, .tiles > *, .bc-list > *, .list > *, .pay-list > * { min-width: 0; height: 100%; }
+.tiles.three { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* entrance: a short rise, staggered by position; ViewTransition-safe */
+@keyframes card-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+.card-grid > *, .tiles > *, .bc-list > *, .list > *, .pay-list > * { animation: card-in 260ms ease-out both; }
+.card-grid > :nth-child(2), .tiles > :nth-child(2), .list > :nth-child(2), .pay-list > :nth-child(2), .bc-list > :nth-child(2) { animation-delay: 40ms; }
+.card-grid > :nth-child(3), .tiles > :nth-child(3), .list > :nth-child(3), .pay-list > :nth-child(3), .bc-list > :nth-child(3) { animation-delay: 80ms; }
+.card-grid > :nth-child(4), .tiles > :nth-child(4), .list > :nth-child(4), .pay-list > :nth-child(4), .bc-list > :nth-child(4) { animation-delay: 120ms; }
+.card-grid > :nth-child(n+5), .tiles > :nth-child(n+5), .list > :nth-child(n+5), .pay-list > :nth-child(n+5), .bc-list > :nth-child(n+5) { animation-delay: 160ms; }
+::view-transition-old(root) { animation: card-out 140ms ease-in both; }
+::view-transition-new(root) { animation: card-in 220ms ease-out both; }
+@keyframes card-out { to { opacity: 0; } }
+
+/* ── cards themselves: large, spacious, dark-surface tokens ── */
+.card, .ui-card {
+  background: var(--card); color: var(--card-foreground);
+  border: 1px solid var(--border); border-radius: var(--card-radius);
+  padding: var(--card-pad); box-shadow: var(--shadow-1); min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card.pad-0 { padding: 0; }
+.ui-card { display: flex; flex-direction: column; gap: 14px; }
+.ui-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ui-card-header > div { min-width: 0; }
+.ui-card-title { font-size: var(--fs-xl); font-weight: 700; line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-card-title svg { width: 18px; height: 18px; color: var(--muted); }
+.ui-card-description { color: var(--muted); font-size: var(--fs-sm); line-height: 1.7; margin: 4px 0 0; }
+.ui-card-content { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+.ui-card-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  border-top: 1px solid var(--border); padding-top: 14px; margin-top: auto;
+}
+.ui-card-action { flex: none; margin-inline-start: auto; }
+@media (hover: hover) {
+  .ui-card--interactive, a.tile, a.list-item, a.code-row { transition: translate var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast); }
+  .ui-card--interactive:hover, a.tile:hover, a.list-item:hover, a.code-row:hover {
+    translate: 0 -2px; box-shadow: var(--shadow-2); border-color: var(--accent-line); text-decoration: none;
+  }
+}
+.card-head { margin-bottom: 16px; }
+.card .lead { font-size: var(--fs-md); line-height: 1.75; }
+.page-stack, .stack, .cols, .grid { gap: 20px; }
+.content { padding-block-start: 16px; }
+.page-head { padding-block: 12px 4px; }
+.page-head h1 { font-size: 26px; }
+.page-head .sub { font-size: var(--fs-md); margin-top: 6px; }
+
+/* a pad-0 card that only wrapped a list is no longer a card: its items are */
+.card.pad-0:has(> .list), .card.pad-0:has(> .pay-list), ul.card.pad-0.pay-list,
+.card.pad-0:has(> .code-row):not(:has(> h2)) {
+  background: transparent; border: 0; box-shadow: none; padding: 0; overflow: visible;
+}
+.card.pad-0:has(> .code-row):not(:has(> h2)) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap);
+}
+@media (min-width: 640px) { .card.pad-0:has(> .code-row):not(:has(> h2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .card.pad-0:has(> .code-row):not(:has(> h2)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.card.pad-0 > .card-head.pad { padding: 2px 2px 14px; margin: 0; }
+.card.pad-0:has(> h2) > .code-row { margin: 0 14px 14px; }
+.card.pad-0:has(> h2) > .code-row:first-of-type { margin-top: 4px; }
+
+/* list items, payment rows and code rows become cards */
+.list-item, .pay-list > li, .code-row {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius);
+  box-shadow: var(--shadow-1); padding: 18px 20px; align-items: flex-start;
+  flex-wrap: wrap; row-gap: 10px; min-height: 0;
+}
+.pay-list > li + li { border-top: 1px solid var(--border); }
+.pay-list > li.pay-row, .pay-list > li.pay-deposit { padding: 18px 20px; }
+.pay-cards .pay-row { padding-inline: 18px; }
+.pay-list .pay-item { padding: 0; align-items: flex-start; }
+.pay-list .pay-item:hover { background: transparent; }
+li.code-row { list-style: none; }
+.code-row .row-actions { flex-wrap: wrap; }
+.list-item .title, .code-row .title { font-size: var(--fs-lg); line-height: 1.55; }
+.list-item .meta, .code-row .meta { font-size: var(--fs-sm); gap: 6px 12px; margin-top: 6px; line-height: 1.7; }
+.row-ico { width: 44px; height: 44px; border-radius: 14px; }
+.row-ico svg { width: 20px; height: 20px; }
+.items { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
+@media (min-width: 640px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.items li {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius);
+  box-shadow: var(--shadow-1); padding: 16px 18px; align-items: flex-start; flex-wrap: wrap;
+}
+
+/* stat tiles: bigger, nothing hidden on a phone */
+.tile { border-radius: var(--card-radius); padding: var(--card-pad); display: flex; flex-direction: column; gap: 6px; }
+.tile-ico { width: 44px; height: 44px; border-radius: 14px; }
+.tile-ico svg { width: 20px; height: 20px; }
+.tile-label { font-size: var(--fs-md); line-height: 1.6; }
+.tile-value { font-size: 30px; margin-top: 10px; overflow-wrap: anywhere; }
+.tile-note { font-size: var(--fs-sm); line-height: 1.7; }
+@media (max-width: 959px) {
+  .tiles, .tiles.three { gap: var(--card-gap); }
+  .tile { padding: var(--card-pad); }
+  .tile-value { font-size: 28px; }
+  .tiles.three .tile-note, .tiles.three .tile-ico { display: revert; }
+  .tiles.three .tile-ico { display: grid; }
+}
+
+/* settings rows: each switch / row is its own spacious card row */
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.rows > .switch, .rows > .row-item, .perm-grid > .switch {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px 18px; min-height: 64px;
+}
+.rows > .switch + .switch, .rows > .row-item + .row-item,
+.rows > .row-item + .switch, .rows > .switch + .row-item { border-top: 1px solid var(--border); }
+.perm-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.perm-grid .switch { border-top: 1px solid var(--border); }
+.admin-block .perm-grid { border-block-start: 0; padding-top: 4px; }
+@media (min-width: 1400px) { .perm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.switch { padding-block: 16px; min-height: 60px; gap: 18px; }
+.switch .text { line-height: 1.65; overflow-wrap: anywhere; }
+.row-item { padding-block: 16px; min-height: 60px; flex-wrap: wrap; }
+.row-item .text { overflow-wrap: anywhere; }
+
+/* label / value rows: tidy, generous, wrapping */
+.detail-list { display: flex; flex-direction: column; margin: 0; }
+.detail-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px;
+  flex-wrap: wrap; padding: 14px 2px;
+}
+.detail-row + .detail-row { border-top: 1px solid var(--border); }
+.detail-row dt { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.detail-row dd { margin: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kv { padding: 16px 18px; border-radius: 16px; gap: 6px; }
+.pay-facts { gap: 14px 20px; }
+.pay-facts > div, .bc-nums > div, .report-times > div {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+}
+.bc-nums { gap: 12px; }
+.report-tiles, .report-times { gap: 12px; }
+.quick-grid { gap: 12px; }
+.quick { min-height: 68px; padding: 16px; border-radius: 16px; line-height: 1.55; }
+.rank-list { gap: 18px; }
+
+/* tables stay tables (their cells carry no labels to rebuild cards from),
+   but text wraps inside them instead of forcing a sideways scroll */
+th, td { white-space: normal; overflow-wrap: anywhere; padding: 14px 18px; height: auto; line-height: 1.65; }
+
+/* nothing is cut off with an ellipsis anywhere in the shared panels */
+.list-item .title, .code-row .title, .rankrow .name, .linkbox .url,
+.sb-text, .sb-brand-sub, .sb-account-sub, .search-btn .grow, .tb-brand span.name,
+body .bt-title strong, body .em-title, body .cb-legend-l, body .cb-donut-mid span {
+  overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere;
+}
+.linkbox .url { min-height: 44px; padding: 10px 14px; }
+.pill, .ui-badge { white-space: normal; line-height: 1.6; padding: 3px 12px; }
+.ui-badge--outline { background: transparent; border-color: var(--line-strong); color: var(--text-2); }
+button, .btn { white-space: normal; line-height: 1.5; min-height: 44px; padding: 9px 18px; border-radius: 12px; }
+button:active, .btn:active { scale: .98; }
+.ui-btn--lg { min-height: 52px; padding: 12px 24px; font-size: var(--fs-lg); }
+.ui-btn--outline { background: transparent; }
+input:not([type='checkbox']):not([type='radio']), textarea, select {
+  min-height: 46px; padding: 10px 14px; border-radius: 12px;
+}
+.field { margin-bottom: 18px; }
+.field-label { margin-bottom: 8px; font-size: var(--fs-md); }
+.field-row { gap: 16px; }
+@media (max-width: 639px) { .field-row { grid-template-columns: minmax(0, 1fr); } }
+.ui-separator { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+.ui-alert, .notice { border-radius: 16px; padding: 16px 18px; line-height: 1.75; }
+.ui-alert-title { font-weight: 700; }
+.ui-skeleton-line { height: 16px; }
+.skeleton-card { display: flex; flex-direction: column; gap: 14px; min-height: 132px; }
+.empty { padding: 48px 24px; gap: 10px; }
+.empty-ico { width: 56px; height: 56px; border-radius: 18px; }
+
+/* shell popovers are full pages on a phone, not floating popups */
+@media (max-width: 959px) {
+  .pop-panel, .pop-panel.up {
+    inset: 0; width: auto; max-width: none; max-height: none; height: 100dvh;
+    border-radius: 0; padding: max(14px, env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  dialog.palette { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .pal-list { max-height: none; flex: 1; }
+  dialog.palette[open] { display: flex; flex-direction: column; }
+  .menu-item { min-height: 52px; padding: 12px; border-radius: 14px; }
+  .alert-row { padding: 14px 12px; border-radius: 14px; }
+  .content { padding-inline: 14px; }
+}
+
+/* report posts and the text-editor screen list: cards / roomy rows */
+.posts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
+@media (min-width: 900px) { .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.post-row {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px 18px; border-block-start: 1px solid var(--border);
+}
+body .bt-list button.bt-item { min-height: 48px; padding: 10px 12px; border-radius: 12px; white-space: normal; }
+body .bt-list ul { display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
+
+.admin-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; margin: 14px; }
+.admin-card:last-child { border-bottom: 1px solid var(--border); }
