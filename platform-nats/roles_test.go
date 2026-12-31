@@ -351,6 +351,7 @@ func TestNoBotRoleHoldsAnyAdminSubject(t *testing.T) {
 				t.Errorf("%s holds the admin subject %q", name, subj)
 			}
 			for _, adm := range []string{walletv1.SubjAdminWithdrawals, walletv1.SubjAdminWithdrawClaim, walletv1.SubjAdminWithdrawDecide, walletv1.SubjAdminWithdrawTotals,
+				walletv1.SubjAdminFinanceOverview, walletv1.SubjAdminLedger, walletv1.SubjAdminLedgerTx, walletv1.SubjAdminRefund,
 				creatorv1.SubjAdminStats, creatorv1.SubjAdminReports, creatorv1.SubjAdminInstances, creatorv1.SubjAdminPurchases, creatorv1.SubjAdminServers,
 				creatorv1.SubjAdminTopups, creatorv1.SubjAdminTopupDecide, creatorv1.SubjAdminSlots, creatorv1.SubjAdminDeposits,
 				creatorv1.SubjAdminVersions, creatorv1.SubjAdminVersionPrepare, creatorv1.SubjAdminRollouts, creatorv1.SubjAdminRollout,
@@ -381,6 +382,25 @@ func TestOnlyThePanelDecidesWithdrawalsAndCreatorReadsTotals(t *testing.T) {
 		wantTotals := r.Name == "panel" || r.Name == "creator"
 		if pub[walletv1.SubjAdminWithdrawTotals] != wantTotals {
 			t.Errorf("%s publishing the totals = %v", r.Name, pub[walletv1.SubjAdminWithdrawTotals])
+		}
+	}
+}
+
+// The panel's finance section asks the wallet for its overview, ledger,
+// ledger transactions and refunds; only the panel may publish those subjects,
+// and no Telegram bot role may hold any of them.
+func TestOnlyThePanelPublishesTheWalletFinanceAdminSubjects(t *testing.T) {
+	finance := []string{walletv1.SubjAdminFinanceOverview, walletv1.SubjAdminLedger,
+		walletv1.SubjAdminLedgerTx, walletv1.SubjAdminRefund}
+	for _, r := range allRoles(t) {
+		if r.DevOnly {
+			continue
+		}
+		pub := subjectsOf(r)
+		for _, s := range finance {
+			if pub[s] != (r.Name == "panel") {
+				t.Errorf("%s publishing %s = %v", r.Name, s, pub[s])
+			}
 		}
 	}
 }
@@ -480,6 +500,7 @@ func TestTheWalletAnswersEveryWalletSubjectInTheContract(t *testing.T) {
 		walletv1.SubjRelease, walletv1.SubjStatement, walletv1.SubjP2P, walletv1.SubjLimits, walletv1.SubjNoticesClaim, walletv1.SubjNoticesAck, walletv1.SubjWithdrawRequest,
 		walletv1.SubjWithdrawals, walletv1.SubjWithdrawCancel, walletv1.SubjAdminWithdrawals, walletv1.SubjAdminWithdrawClaim,
 		walletv1.SubjAdminWithdrawDecide, walletv1.SubjAdminWithdrawTotals,
+		walletv1.SubjAdminFinanceOverview, walletv1.SubjAdminLedger, walletv1.SubjAdminLedgerTx, walletv1.SubjAdminRefund,
 	} {
 		if !got[s] {
 			t.Errorf("wallet does not subscribe to %s", s)

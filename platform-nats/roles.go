@@ -90,13 +90,16 @@ func walletSubjects() []string {
 }
 
 // adminWalletSubjects are the wallet's operator subjects: the withdrawal queue
-// and the decision on each request. Only the panel holds them. No bot role may
-// (see TestNoBotRoleHoldsAnAdminSubject): a Telegram bot that could approve a
-// withdrawal could pay itself.
+// and the decision on each request, and the finance section (overview, the
+// ledger and its transactions, and refunds). Only the panel holds them. No bot
+// role may (see TestNoBotRoleHoldsAnyAdminSubject): a Telegram bot that could
+// approve a withdrawal could pay itself.
 func adminWalletSubjects() []string {
 	return []string{
 		walletv1.SubjAdminWithdrawals, walletv1.SubjAdminWithdrawClaim,
 		walletv1.SubjAdminWithdrawDecide, walletv1.SubjAdminWithdrawTotals,
+		walletv1.SubjAdminFinanceOverview, walletv1.SubjAdminLedger,
+		walletv1.SubjAdminLedgerTx, walletv1.SubjAdminRefund,
 	}
 }
 
