@@ -178,7 +178,9 @@ func TestAPeerOverItsRateIsToldSoAndOthersAreNotAffected(t *testing.T) {
 }
 
 func TestTheKeyCanBeRotatedWhileTrafficFlowsWithoutAFailedCall(t *testing.T) {
-	w := newWorld(t, nil, nil)
+	// The tight loop outruns the default 50/s peer limit; this test is about
+	// rotation, not rate limiting (covered separately), so raise the limit.
+	w := newWorld(t, []Option{WithRate(100000, 100000)}, nil)
 	var calls atomic.Int32
 	w.handleEcho(&calls)
 	w.start(t)

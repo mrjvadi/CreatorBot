@@ -394,6 +394,12 @@ type ChatInviteLink struct {
 	Creator    User   `json:"creator"`
 	// CreatesJoinRequest is true for a link where joining needs approval.
 	CreatesJoinRequest bool `json:"creates_join_request,omitempty"`
+	// IsPrimary is true for the chat's primary link, which no campaign may use.
+	IsPrimary bool `json:"is_primary,omitempty"`
+	// ExpireDate is when the link stops working (unix seconds); 0: never.
+	ExpireDate int64 `json:"expire_date,omitempty"`
+	// MemberLimit caps how many may join through the link; 0: unlimited.
+	MemberLimit int `json:"member_limit,omitempty"`
 }
 
 // ChatMemberUpdated is a change of someone's standing in a chat

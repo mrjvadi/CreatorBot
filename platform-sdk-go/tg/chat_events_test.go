@@ -110,3 +110,20 @@ func TestPremiumIsDecodedAndRevokeSendsTheLink(t *testing.T) {
 		t.Fatalf("%+v %v %v", l, err, got)
 	}
 }
+
+func TestApproveAndDeclineChatJoinRequestAskTelegram(t *testing.T) {
+	f, c, done := okFake(t, `true`)
+	defer done()
+	if err := c.ApproveChatJoinRequest(context.Background(), -100, 42); err != nil {
+		t.Fatal(err)
+	}
+	if f.calls[0] != "approveChatJoinRequest" || f.last["chat_id"] != float64(-100) || f.last["user_id"] != float64(42) {
+		t.Fatalf("%v %v", f.calls, f.last)
+	}
+	if err := c.DeclineChatJoinRequest(context.Background(), -100, 43); err != nil {
+		t.Fatal(err)
+	}
+	if f.calls[1] != "declineChatJoinRequest" || f.last["user_id"] != float64(43) {
+		t.Fatalf("%v %v", f.calls, f.last)
+	}
+}

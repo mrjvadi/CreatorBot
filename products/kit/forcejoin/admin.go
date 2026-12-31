@@ -7,6 +7,7 @@ import (
 
 	"github.com/mrjvadi/products/kit/joinlink"
 	"github.com/mrjvadi/products/kit/pgstore"
+	"github.com/mrjvadi/products/kit/plantype"
 )
 
 // Repo is the lock storage a Service works on; *Store implements it.
@@ -24,8 +25,11 @@ func (r Refusal) Error() string { return "forcejoin: " + string(r) }
 
 // Service is what an owner does with locks, from the panel or the bot.
 type Service struct {
-	Repo     Repo
-	Verifier Verifier
+	// Plan/PlanProvider: paid plan -> mandatory-join setting not used.
+	Plan         string
+	PlanProvider func() string
+	Repo         Repo
+	Verifier     Verifier
 	// LinkName is the name of the invite links the bot makes.
 	LinkName string
 	// Supports says which optional parts the product's table has; a request
@@ -62,6 +66,13 @@ type AddInput struct {
 // Add verifies and stores a lock. public reports that the bot could not invite
 // and the chat's public address was stored.
 func (s Service) Add(ctx context.Context, in AddInput) (l Lock, public bool, err error) {
+	plan := s.Plan
+	if s.PlanProvider != nil {
+		plan = s.PlanProvider()
+	}
+	if !plantype.Gate(plan) && in.Mode != Optional && in.Kind != KindLink {
+		return Lock{}, false, Refusal("paid_plan_no_mandatory_join")
+	}
 	if !s.Supports.add(in) {
 		return Lock{}, false, Refusal("invalid")
 	}
@@ -136,6 +147,24 @@ func (c ChangeInput) want(cur joinlink.State, name string) (joinlink.Want, bool)
 
 // Change applies in. A refused or failed link changes nothing.
 func (s Service) Change(ctx context.Context, id int64, in ChangeInput) (Lock, bool, error) {
+	plan := s.Plan
+	if s.PlanProvider != nil {
+		plan = s.PlanProvider()
+	}
+	if !plantype.Gate(plan) {
+		if in.Mode != nil && *in.Mode == Mandatory {
+			return Lock{}, false, Refusal("paid_plan_no_mandatory_join")
+		}
+		if in.Active != nil && *in.Active {
+			cur, err := s.Lock(ctx, id)
+			if err != nil {
+				return Lock{}, false, err
+			}
+			if cur.Kind == KindChat && cur.Mode == Mandatory && (in.Mode == nil || *in.Mode == Mandatory) {
+				return Lock{}, false, Refusal("paid_plan_no_mandatory_join")
+			}
+		}
+	}
 	if !s.Supports.change(in) {
 		return Lock{}, false, Refusal("invalid")
 	}

@@ -49,6 +49,10 @@ type Config struct {
 	Seen func(ctx context.Context, chat, user int64, in bool)
 	// CapReached reports that a capped lock is full and must be left out.
 	CapReached func(ctx context.Context, it Item) bool
+	// PlanProvider returns the live entitlement plan (kit/plantype).
+	// Paid: mandatory-join lock is not used, items are only offered.
+	// Nil or free: lock is used/enforced (fail-closed).
+	PlanProvider func() string
 }
 
 // Item is one thing to show on the wall: a lock, or something the product adds
@@ -128,6 +132,19 @@ func New(c Config) (*Engine, error) {
 // Check sorts items by what user still has to do.
 func (e *Engine) Check(ctx context.Context, user int64, items []Item, o CheckOptions) Result {
 	var r Result
+	if e.cfg.PlanProvider != nil && e.cfg.PlanProvider() == "paid" {
+		// Paid: the owner's mandatory-join lock is not used. Optional items
+		// stay offered and a sponsor slot (PassIfUnverifiable) is preserved:
+		// a definite "out" still blocks, an unverifiable answer passes.
+		for _, it := range items {
+			if it.PassIfUnverifiable && !it.Optional && it.ChatID != 0 {
+				e.checkOne(ctx, user, it, o, &r)
+			} else {
+				r.Offered = append(r.Offered, it)
+			}
+		}
+		return r
+	}
 	for _, it := range items {
 		if it.ChatID == 0 {
 			r.Offered = append(r.Offered, it)

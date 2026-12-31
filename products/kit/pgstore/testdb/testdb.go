@@ -50,6 +50,12 @@ func New(t testing.TB, s Spec) DB {
 		t.Fatal(err)
 	}
 	defer c.Close(ctx)
+	// Migrations create the shared app role with check-then-create, which
+	// races when parallel tests migrate fresh databases on one server.
+	// Serialize setup per product on this session; released at Close.
+	if _, err := c.Exec(ctx, `select pg_advisory_lock(hashtext($1))`, "testdb:"+s.Product); err != nil {
+		t.Fatal(err)
+	}
 	name := fmt.Sprintf("%s_t_%d_%d", s.Product, time.Now().UnixNano()%1e9, randomSuffix())
 	if _, err := c.Exec(ctx, `create database `+name); err != nil {
 		t.Fatal(err)

@@ -35,3 +35,15 @@ func (c *Client) EditMessageReplyMarkup(ctx context.Context, chatID, messageID i
 	}
 	return c.call(ctx, "editMessageReplyMarkup", params, nil)
 }
+
+// ApproveChatJoinRequest approves one pending join request. The bot must be
+// an admin of the chat with the right to invite users.
+func (c *Client) ApproveChatJoinRequest(ctx context.Context, chatID, userID int64) error {
+	return c.call(ctx, "approveChatJoinRequest", map[string]any{"chat_id": chatID, "user_id": userID}, nil)
+}
+
+// DeclineChatJoinRequest declines one pending join request. The bot must be
+// an admin of the chat with the right to invite users.
+func (c *Client) DeclineChatJoinRequest(ctx context.Context, chatID, userID int64) error {
+	return c.call(ctx, "declineChatJoinRequest", map[string]any{"chat_id": chatID, "user_id": userID}, nil)
+}
