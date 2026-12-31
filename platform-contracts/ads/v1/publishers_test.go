@@ -14,7 +14,7 @@ var t0 = time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
 func ptr[T any](v T) *T { return &v }
 
 func TestCampaignPublishing(t *testing.T) {
-	base := Campaign{ChatID: -1, Title: "x", JoinURL: "https://t.me/x", PricePer100: Money{"TON", 1}}
+	base := Campaign{ChatID: -1, Title: "x", JoinURL: "https://t.me/+x", PricePer100: Money{"TON", 1}}
 	for _, h := range []int{0, 1, 24, MaxPostHours} {
 		c := base
 		c.Publishers, c.PostHours = true, h
@@ -33,7 +33,7 @@ func TestCampaignPublishing(t *testing.T) {
 	if view.Validate() == nil {
 		t.Error("view campaign for publishers accepted")
 	}
-	cc := CreateCampaign{Caller: caller, User: "user:1", ChatID: -1, Title: "x", JoinURL: "https://t.me/x",
+	cc := CreateCampaign{Caller: caller, User: "user:1", ChatID: -1, Title: "x", JoinURL: "https://t.me/+x",
 		PricePer100: Money{"TON", 1}, Key: "k", Publishers: true, PostHours: 500}
 	if cc.Validate() == nil {
 		t.Error("create with 500 hours accepted")

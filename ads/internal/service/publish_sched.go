@@ -139,7 +139,7 @@ func (s *Service) revokeLink(ctx context.Context, p store.PubPost, at time.Time)
 func (s *Service) progress(ctx context.Context, p store.PubPost, camp store.Campaign, c store.PubChat) error {
 	if p.LinkURL == "" {
 		name := publisherv1.LinkName(p.Campaign, p.ChatID)
-		link, err := s.pub.LinkCreate(ctx, camp.ChatID, name, p.ExpiresAt)
+		link, err := s.pub.LinkCreate(ctx, camp.ChatID, name, p.ExpiresAt, false)
 		if err != nil {
 			return fmt.Errorf("link: %w", err)
 		}

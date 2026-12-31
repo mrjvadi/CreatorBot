@@ -416,6 +416,9 @@ func (s *Service) Join(ctx context.Context, e publisherv1.Join) error {
 	if publisherv1.IsBotLink(e.Link) {
 		return s.botJoin(ctx, e)
 	}
+	if publisherv1.IsSharedLink(e.Link) || e.LinkURL != "" {
+		return s.sharedJoin(ctx, e)
+	}
 	c, camp, p, err := s.joinContext(ctx, e)
 	if err != nil {
 		return err

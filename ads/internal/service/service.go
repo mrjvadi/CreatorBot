@@ -274,54 +274,42 @@ func (s *Service) instance(ctx context.Context, id string) (store.Instance, erro
 	return s.store.Instance(ctx, id)
 }
 
-// linkedSeats deals the campaigns into a bot's seats, each with the link this
-// bot is to show. Nothing here talks to Telegram: a bot with no link of its own
-// yet asks for one to be made (MakeLinks) and meanwhile shows the campaign's
-// legacy link if it has one, and otherwise another campaign.
+// linkedSeats deals the campaigns into a bot's seats, each with the link
+// this bot is to show: the campaign's one shared link once it is active
+// (the same URL for every bot, shown only after a click intent), and
+// during the move the legacy link, or a per-bot link already made, until
+// then. Nothing here talks to Telegram and no new per-bot link is queued:
+// MakeLinks makes the shared one ahead of time.
 func (s *Service) linkedSeats(ctx context.Context, instance string, owned, offered int, campaigns []store.Campaign) ([]slots.Seat, error) {
+	shared, err := s.store.SharedLinks(ctx)
+	if err != nil {
+		return nil, s.storeErr("shared links", err)
+	}
 	links, err := s.store.LinksFor(ctx, instance)
 	if err != nil {
 		return nil, s.storeErr("links", err)
 	}
-	first, err := s.store.FirstMade(ctx, instance)
-	if err != nil {
-		return nil, s.storeErr("links", err)
-	}
-	wanted := make([]slots.Campaign, 0, len(campaigns))
-	linked := make([]slots.Campaign, 0, len(campaigns))
+	var linked []slots.Campaign
 	for _, c := range campaigns {
 		if c.Kind == store.KindView || !c.Placeable() {
 			continue
 		}
-		l := links[c.ID]
-		url := ""
-		switch {
-		case l.URL != "" && l.ChatID == c.ChatID:
-			url = l.URL
-		case first[c.ID].IsZero():
-			url = c.LegacyURL
+		sc := slots.Campaign{ID: c.ID, ChatID: c.ChatID, Title: c.Title, Main: c.Main, Active: true}
+		switch l := shared[c.ID]; {
+		case l.State == store.LinkActive && l.ChatID == c.ChatID && l.URL != "":
+			sc.JoinURL, sc.SharedLink = l.URL, true
+		case c.LegacyURL != "":
+			sc.JoinURL = c.LegacyURL
+		default:
+			if old := links[c.ID]; old.URL != "" && old.ChatID == c.ChatID {
+				sc.JoinURL = old.URL
+			}
 		}
-		sc := slots.Campaign{ID: c.ID, ChatID: c.ChatID, Title: c.Title, JoinURL: url, Main: c.Main, Active: true}
-		if url != "" {
+		if sc.JoinURL != "" {
 			linked = append(linked, sc)
 		}
-		if url != "" || l.Attempts < linkGivesWay {
-			wanted = append(wanted, sc)
-		}
 	}
-	seats := slots.Assign(instance, owned, offered, linked)
-	now := s.now()
-	seen := map[int64]bool{}
-	for _, seat := range append(slots.Assign(instance, owned, offered, wanted), seats...) {
-		if seen[seat.Campaign] {
-			continue
-		}
-		seen[seat.Campaign] = true
-		if err := s.store.WantLink(ctx, instance, seat.Campaign, seat.ChatID, seat.Kind, now); err != nil {
-			return nil, s.storeErr("link", err)
-		}
-	}
-	return seats, nil
+	return slots.Assign(instance, owned, offered, linked), nil
 }
 
 // Membership applies one product's check result. It ends and resumes the stays
@@ -360,7 +348,10 @@ func (s *Service) Membership(ctx context.Context, e sponsorv1.MembershipEvent) e
 }
 
 // legacyPlacement reports whether this bot holds the chat in a seat and may
-// have shown a legacy link there when the check was made.
+// have shown a legacy link there when the check was made: before the
+// campaign's shared link went active, or within a cached reply's life
+// after it. Once the shared link is the one shown, a product's check alone
+// counts nobody — only an approved join request with a consumed intent.
 func (s *Service) legacyPlacement(ctx context.Context, e sponsorv1.MembershipEvent) (string, bool, error) {
 	kind, err := s.store.PlacementKind(ctx, e.Instance, e.ChatID)
 	if err != nil || kind == "" {
@@ -370,13 +361,16 @@ func (s *Service) legacyPlacement(ctx context.Context, e sponsorv1.MembershipEve
 	if err != nil {
 		return "", false, err
 	}
-	first, err := s.store.FirstMade(ctx, e.Instance)
+	shared, err := s.store.SharedLinks(ctx)
 	if err != nil {
 		return "", false, err
 	}
 	for _, c := range campaigns {
-		made := first[c.ID]
-		if c.Kind == store.KindJoin && c.LegacyURL != "" && (made.IsZero() || e.At.Before(made.Add(s.cfg.SlotsTTL+legacyLag))) {
+		if c.Kind != store.KindJoin || c.LegacyURL == "" {
+			continue
+		}
+		active := shared[c.ID].ActiveAt
+		if active.IsZero() || e.At.Before(active.Add(s.cfg.SlotsTTL+legacyLag)) {
 			return kind, true, nil
 		}
 	}

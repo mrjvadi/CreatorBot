@@ -348,9 +348,31 @@ func LinkName(campaign, chat int64) string {
 	return LinkPrefix + strconv.FormatInt(campaign, 10) + ":" + strconv.FormatInt(chat, 10)
 }
 
-// ParseLinkName reads a link name made by LinkName or BotLinkName. For a bot
-// link the second number is the ads service's id of the link, not a chat.
+// SharedLinkPrefix starts the name of a campaign's one shared join-request
+// link: "ads:<campaign>". Every bot shows this same link; which bot brought
+// the person is known from the signed click intent, not from the link.
+const SharedLinkPrefix = "ads:"
+
+// SharedLinkName names a campaign's shared link.
+func SharedLinkName(campaign int64) string {
+	return SharedLinkPrefix + strconv.FormatInt(campaign, 10)
+}
+
+// IsSharedLink reports whether name is a campaign's shared link.
+func IsSharedLink(name string) bool { return strings.HasPrefix(name, SharedLinkPrefix) }
+
+// ParseLinkName reads a link name made by LinkName, BotLinkName or
+// SharedLinkName. For a bot link the second number is the ads service's id
+// of the link, not a chat; a shared link carries no second number and chat
+// comes back 0.
 func ParseLinkName(name string) (campaign, chat int64, err error) {
+	if rest, ok := strings.CutPrefix(name, SharedLinkPrefix); ok {
+		campaign, err = strconv.ParseInt(rest, 10, 64)
+		if err != nil || campaign <= 0 {
+			return 0, 0, fmt.Errorf("publisherv1: link %q has bad ids", name)
+		}
+		return campaign, 0, nil
+	}
 	rest, ok := strings.CutPrefix(name, LinkPrefix)
 	bot := false
 	if !ok {
@@ -385,7 +407,8 @@ func BotLinkName(campaign, link int64) string {
 // IsBotLink reports whether name is a bot's link.
 func IsBotLink(name string) bool { return strings.HasPrefix(name, BotLinkPrefix) }
 
-// Join: a user joined or left an advertiser channel through a publisher's link.
+// Join: a user joined or left an advertiser channel through a publisher's
+// link, a bot's old per-bot link, or a campaign's one shared link.
 type Join struct {
 	Bot string `json:"bot"` // the reporting member-bot
 	// AdvertiserChat is the channel joined; Campaign and Chat come from the link name.
@@ -393,8 +416,13 @@ type Join struct {
 	Campaign       int64 `json:"campaign"`
 	Chat           int64 `json:"chat"` // the publisher's chat that showed the link
 	User           int64 `json:"user"`
-	// Link is the invite link's name (LinkName).
-	Link string `json:"link"`
+	// Link is the invite link's name (LinkName, BotLinkName or
+	// SharedLinkName). An advertiser's own shared link has no name the
+	// platform chose: Link is then whatever Telegram reports (often "")
+	// and LinkURL carries the link itself, from which the ads service
+	// finds the campaign.
+	Link    string `json:"link"`
+	LinkURL string `json:"link_url,omitempty"`
 	// Left is true for a leave; At is Telegram's time of the change.
 	Left bool      `json:"left,omitempty"`
 	At   time.Time `json:"at"`
@@ -407,20 +435,38 @@ type Join struct {
 
 // Validate checks the event, including that the ids agree with the link name.
 func (e Join) Validate() error {
-	c, ch, err := ParseLinkName(e.Link)
 	switch {
-	case err != nil:
-		return err
 	case e.Bot == "":
 		return fmt.Errorf("publisherv1: bot is required")
 	case e.User == 0:
 		return fmt.Errorf("publisherv1: user is required")
 	case e.AdvertiserChat == 0:
 		return fmt.Errorf("publisherv1: advertiser chat is required")
-	case c != e.Campaign || ch != e.Chat:
-		return fmt.Errorf("publisherv1: link %q disagrees with campaign %d chat %d", e.Link, e.Campaign, e.Chat)
 	case e.At.IsZero():
 		return fmt.Errorf("publisherv1: time is required")
+	case e.LinkURL != "" && !strings.HasPrefix(e.LinkURL, "https://t.me/"):
+		return fmt.Errorf("publisherv1: link url must be a Telegram link")
+	}
+	// An advertiser's own shared link is identified by its URL alone; the
+	// campaign is the ads service's to resolve, so it may be left 0.
+	if e.LinkURL != "" && !IsBotLink(e.Link) && !strings.HasPrefix(e.Link, LinkPrefix) {
+		if IsSharedLink(e.Link) {
+			c, _, err := ParseLinkName(e.Link)
+			if err != nil {
+				return err
+			}
+			if e.Campaign != 0 && c != e.Campaign {
+				return fmt.Errorf("publisherv1: link %q disagrees with campaign %d", e.Link, e.Campaign)
+			}
+		}
+		return nil
+	}
+	c, ch, err := ParseLinkName(e.Link)
+	switch {
+	case err != nil:
+		return err
+	case c != e.Campaign || ch != e.Chat:
+		return fmt.Errorf("publisherv1: link %q disagrees with campaign %d chat %d", e.Link, e.Campaign, e.Chat)
 	}
 	return nil
 }

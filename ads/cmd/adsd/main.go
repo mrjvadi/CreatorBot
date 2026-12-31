@@ -115,6 +115,25 @@ func run(log *slog.Logger) error {
 	}); err != nil {
 		return err
 	}
+	// The click intent and the join-request decision of a campaign's one
+	// shared link (LAW-ADS-LINK-01): products report clicks, the
+	// member-bot asks before approving a request.
+	if err := conn.QueueRespond(sponsorv1.SubjJoinIntent, sponsorv1.SubjQueue, func(ctx context.Context, body []byte) (any, error) {
+		e, err := natsx.Decode[sponsorv1.JoinIntent](body)
+		if err != nil {
+			log.Warn("malformed join intent", "err", err)
+			return nil, nil
+		}
+		if err := svc.JoinIntent(ctx, e); err != nil {
+			log.Warn("join intent not recorded", "instance", e.Instance, "campaign", e.CampaignID, "err", err)
+		}
+		return nil, nil
+	}); err != nil {
+		return err
+	}
+	if err := conn.QueueRespond(memberv1.SubjJoinDecide, adsv1.SubjQueue, handle(svc.JoinDecide)); err != nil {
+		return err
+	}
 	// Member-bot readiness: the standing client asks the member service, and
 	// its "standing changed" event, kept by the member-bot until confirmed,
 	// dates the loss and makes every campaign on that chat look again at once.
@@ -149,6 +168,7 @@ func run(log *slog.Logger) error {
 		{adsv1.SubjPauseCampaign, handle(svc.PauseCampaign)},
 		{adsv1.SubjDeleteCampaign, handle(svc.DeleteCampaign)},
 		{adsv1.SubjDecideCampaign, handle(svc.DecideCampaign)},
+		{adsv1.SubjCampaignLink, handle(svc.SetCampaignLink)},
 		{adsv1.SubjReadiness, handle(svc.Readiness)},
 		{adsv1.SubjMemberPool, handle(svc.MemberPool)},
 		{adsv1.SubjCreativeGet, handle(svc.CreativeGet)},

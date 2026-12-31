@@ -23,8 +23,11 @@ type Campaign struct {
 	ChatID  int64
 	Title   string
 	JoinURL string
-	Main    bool
-	Active  bool
+	// SharedLink: JoinURL is the campaign's shared link and is shown
+	// only after a click intent is issued for it (LAW-ADS-LINK-01).
+	SharedLink bool
+	Main       bool
+	Active     bool
 }
 
 // Seat is one filled seat.
@@ -88,6 +91,7 @@ func Assign(instance string, owned, granted int, campaigns []Campaign) []Seat {
 		if ok {
 			out = append(out, Seat{Index: seat, Campaign: c.ID, ChatID: c.ChatID, Kind: "owned", Slot: sponsorv1.Slot{
 				ChatID: c.ChatID, JoinURL: c.JoinURL, Title: c.Title, Main: c.Main, PassIfUnverifiable: true,
+				CampaignID: c.ID, SharedLink: c.SharedLink,
 			}})
 		}
 		seat++
@@ -97,6 +101,7 @@ func Assign(instance string, owned, granted int, campaigns []Campaign) []Seat {
 		if ok {
 			out = append(out, Seat{Index: seat, Campaign: c.ID, ChatID: c.ChatID, Kind: "granted", Slot: sponsorv1.Slot{
 				ChatID: c.ChatID, JoinURL: c.JoinURL, Title: c.Title, Sold: true, PassIfUnverifiable: true,
+				CampaignID: c.ID, SharedLink: c.SharedLink,
 			}})
 		}
 		seat++

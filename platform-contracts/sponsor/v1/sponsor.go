@@ -34,13 +34,14 @@
 //
 // # How a join is credited to the right bot
 //
-// Every JoinURL in an answer is an invite link created for that one instance
-// (createChatInviteLink, named after the instance) by the member-bot that
-// administers the channel. Telegram reports which link each join came
-// through, so the member-bot knows exactly which bot brought each member —
-// without the user doing anything, and without the product reporting
-// anything. A product must show the URL it was given, never substitute a
-// public @username link: that would deliver the join and lose the credit.
+// A shared-link slot (SharedLink, LAW-ADS-LINK-01) carries the campaign's one
+// private join-request link, the same for every instance and user. The
+// product must not show that URL directly: the button is a callback, the
+// click is reported as a JoinIntent, and only then is the URL shown. The
+// member-bot approves the resulting chat_join_request only when ads matched
+// it to that intent. A legacy slot without SharedLink still carries a
+// per-instance link, credited by the link name as before. Either way a
+// product shows the URL it was given, never a public @username link.
 package sponsorv1
 
 import (
@@ -102,9 +103,14 @@ type Slot struct {
 	// ChatID is the Telegram chat, for the membership check.
 	ChatID int64 `json:"chat_id"`
 
-	// JoinURL is what the button opens: an invite link made for this instance
-	// alone, which is how the join is credited to it. Never a shared link.
+	// JoinURL is the invite link. For a SharedLink slot it is the campaign's
+	// one shared join-request link, shown only after the click intent is
+	// recorded; otherwise it is a legacy per-instance link.
 	JoinURL string `json:"join_url"`
+
+	// SharedLink marks a LAW-ADS-LINK-01 slot: CampaignID names the campaign
+	// and the button must record a JoinIntent on click before showing JoinURL.
+	SharedLink bool `json:"shared_link,omitempty"`
 
 	// Title is what the button says.
 	Title string `json:"title"`
@@ -134,8 +140,8 @@ type Slot struct {
 	// join slot exactly as they were.
 	Kind string `json:"kind,omitempty"`
 
-	// CampaignID names the view campaign, for the product's per-user
-	// "already shown" memory and for ViewEvent.
+	// CampaignID names the campaign: a view campaign (per-user "already
+	// shown" memory and ViewEvent) or a SharedLink join campaign.
 	CampaignID int64 `json:"campaign_id,omitempty"`
 
 	// Text is the ad's message or photo caption; Entities format it.
@@ -164,6 +170,8 @@ func (s Slot) Validate() error {
 		return fmt.Errorf("sponsorv1: join url %q is not a Telegram link", s.JoinURL)
 	case strings.TrimSpace(s.Title) == "":
 		return fmt.Errorf("sponsorv1: slot has no title")
+	case s.SharedLink && s.CampaignID <= 0:
+		return fmt.Errorf("sponsorv1: shared-link slot has no campaign")
 	}
 	return nil
 }

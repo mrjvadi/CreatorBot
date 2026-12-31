@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -20,7 +21,7 @@ func gapRig(t *testing.T) (*rig, string) {
 	r.url(t, "inst_paid")
 	r.svc.Sweep(ctx)
 	var name string
-	if err := r.store.Pool().QueryRow(ctx, `select 'bot:' || campaign_id || ':' || id from campaign_links`).Scan(&name); err != nil {
+	if err := r.store.Pool().QueryRow(ctx, `select 'ads:' || campaign_id from campaign_shared_links where dropped_at is null`).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
 	return r, name
@@ -445,37 +446,26 @@ func TestOnlyTheTimeInsideIsPaidAcrossARejoin(t *testing.T) {
 	}
 }
 
-// A rejoin through another bot's link is not a second join: the time goes on
+// A rejoin clicked in another bot is not a second join: the time goes on
 // where the person was counted.
 func TestARejoinThroughAnotherBotGoesOnWhereCounted(t *testing.T) {
-	r, l, _ := newLinks(t)
+	r, l, c := newLinks(t)
 	ctx := context.Background()
-	r.url(t, "inst_paid")
-	r.url(t, "inst_free")
 	r.svc.MakeLinks(ctx)
-	r.now = r.now.Add(time.Minute)
-	r.svc.MakeLinks(ctx)
+	if l.calls() != 1 {
+		t.Fatalf("%d links", l.calls())
+	}
 	r.url(t, "inst_paid")
 	r.svc.Sweep(ctx)
-	names := map[string]string{}
-	rows, err := r.store.Pool().Query(ctx, `select instance, 'bot:' || campaign_id || ':' || id from campaign_links`)
-	if err != nil {
+	name := "ads:" + strconv.FormatInt(c.ID, 10)
+	start := r.now
+	r.report(t, name, 1, false, start)
+	r.report(t, name, 1, true, start.Add(gapDay))
+	// Back through the other bot's click on the same shared link.
+	if err := r.click(t, "inst_free", c.ID, 1, start.Add(5*gapDay).Add(-time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	for rows.Next() {
-		var i, n string
-		if err := rows.Scan(&i, &n); err != nil {
-			t.Fatal(err)
-		}
-		names[i] = n
-	}
-	if l.calls() != 2 || len(names) != 2 {
-		t.Fatal(names)
-	}
-	start := r.now
-	r.report(t, names["inst_paid"], 1, false, start)
-	r.report(t, names["inst_paid"], 1, true, start.Add(gapDay))
-	r.report(t, names["inst_free"], 1, false, start.Add(5*gapDay))
+	r.decide(t, name, 1, start.Add(5*gapDay))
 	r.now = start.Add(6 * gapDay)
 	if got := r.stayed(t, 1); got != 2*gapDay {
 		t.Fatalf("%v", got)

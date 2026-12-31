@@ -56,6 +56,11 @@ const (
 	SubjPauseCampaign  = "svc.v1.ads.campaign.pause"  // CampaignAction → Campaign (pause/resume)
 	SubjDeleteCampaign = "svc.v1.ads.campaign.delete" // CampaignAction → Campaign (refunds the rest)
 	SubjDecideCampaign = "svc.v1.ads.campaign.decide" // DecideCampaign → Campaign (operator)
+	// SubjCampaignLink sets a join campaign's one shared link
+	// (LAW-ADS-LINK-01): the advertiser's own private join-request link,
+	// or empty to let the system make one. An advertiser's link is shown
+	// to nobody until a real join request through it proves it.
+	SubjCampaignLink = "svc.v1.ads.campaign.link" // SetCampaignLink → Campaign
 
 	// Member-bot readiness: whether the platform's member-bot is admin in a
 	// campaign's chat, and which bots the advertiser may add.
@@ -206,13 +211,18 @@ type Campaign struct {
 	Publishers bool `json:"publishers,omitempty"`
 	PostHours  int  `json:"post_hours,omitempty"`
 
-	// A join campaign has no link of its own: every bot that shows it gets one
-	// made by the member-bot, and only joins through it count. JoinURL above is
-	// ignored on a save and empty in listings. LinkState is filled in listings
-	// while no bot's link could be made yet: LinkStatePending or
-	// LinkStateFailed. The campaign is shown on a bot only once its link there
-	// exists.
-	LinkState string `json:"link_state,omitempty"`
+	// A join campaign has ONE shared join-request link for every bot
+	// (LAW-ADS-LINK-01), made by the system or supplied by the advertiser;
+	// JoinURL above is that link in listings, and which bot brought a
+	// member is known from the signed click intent, not the link.
+	// LinkSource is LinkSourceSystem or LinkSourceAdvertiser. LinkState
+	// is "" once the link is active; before that LinkStatePending (being
+	// made), LinkStateAwaitingTest (an advertiser's link no real join
+	// request has proved yet) or LinkStateFailed. The campaign is shown
+	// on a bot only once its link is active (or, during the move, through
+	// the legacy link it already had).
+	LinkState  string `json:"link_state,omitempty"`
+	LinkSource string `json:"link_source,omitempty"`
 
 	// Gap is set in listings while the member-bot is out of the chat, or is
 	// checking it again after returning: counts and money are valid only up to
@@ -390,9 +400,48 @@ type CoverageGap struct {
 
 // Values of Campaign.LinkState.
 const (
-	LinkStatePending = "pending"
-	LinkStateFailed  = "failed"
+	LinkStatePending      = "pending"
+	LinkStateFailed       = "failed"
+	LinkStateAwaitingTest = "awaiting_test"
 )
+
+// Values of Campaign.LinkSource.
+const (
+	LinkSourceSystem     = "system"
+	LinkSourceAdvertiser = "advertiser"
+)
+
+// ValidAdvertiserLink reports whether url can be an advertiser's shared
+// link: a private invite link. A public @username link admits without a
+// join request, so it can never be attributed or proved, and is refused.
+func ValidAdvertiserLink(url string) bool {
+	return strings.HasPrefix(url, "https://t.me/+") || strings.HasPrefix(url, "https://t.me/joinchat/")
+}
+
+// SetCampaignLink registers a join campaign's shared link. JoinURL empty
+// means the system makes one; otherwise it is the advertiser's own private
+// join-request link, inactive until a real join request through it. User
+// set means the advertiser (must own it); empty means an operator.
+type SetCampaignLink struct {
+	Caller  Caller `json:"caller"`
+	User    string `json:"user,omitempty"`
+	ID      int64  `json:"id"`
+	JoinURL string `json:"join_url,omitempty"`
+}
+
+// Validate checks the registration.
+func (r SetCampaignLink) Validate() error {
+	if err := r.Caller.Validate(); err != nil {
+		return err
+	}
+	switch {
+	case r.ID <= 0:
+		return fmt.Errorf("adsv1: campaign id is required")
+	case r.JoinURL != "" && !ValidAdvertiserLink(r.JoinURL):
+		return fmt.Errorf("adsv1: an advertiser link must be a private invite link (https://t.me/+…), not a public username link")
+	}
+	return nil
+}
 
 // CreateCampaign is an advertiser proposing their channel. Key makes it
 // idempotent per user.
@@ -432,8 +481,13 @@ func (r CreateCampaign) Validate() error {
 		return fmt.Errorf("adsv1: price per 100 must be positive")
 	case len(r.Photo) > MaxCreativeBytes:
 		return fmt.Errorf("adsv1: photo is larger than %d bytes", MaxCreativeBytes)
+	case r.JoinURL != "" && !ValidAdvertiserLink(r.JoinURL):
+		return fmt.Errorf("adsv1: an advertiser link must be a private invite link (https://t.me/+…), not a public username link")
 	}
-	// JoinURL is what an older console still sends; it is ignored.
+	// JoinURL, when given, is the advertiser's own shared join-request
+	// link (LAW-ADS-LINK-01); empty lets the system make the campaign's
+	// one link. Either way it is inactive until proved (advertiser) or
+	// confirmed made as a join-request link (system).
 	return Campaign{ChatID: r.ChatID, Title: r.Title, PricePer100: r.PricePer100, Kind: r.Kind, Creative: r.Creative, Publishers: r.Publishers, PostHours: r.PostHours}.Validate()
 }
 

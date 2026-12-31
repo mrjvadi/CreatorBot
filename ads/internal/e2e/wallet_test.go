@@ -35,8 +35,8 @@ import (
 
 	adsv1 "github.com/mrjvadi/platform-contracts/ads/v1"
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
+	memberv1 "github.com/mrjvadi/platform-contracts/member/v1"
 	moneyv1 "github.com/mrjvadi/platform-contracts/money/v1"
-	publisherv1 "github.com/mrjvadi/platform-contracts/publisher/v1"
 	sponsorv1 "github.com/mrjvadi/platform-contracts/sponsor/v1"
 	"github.com/mrjvadi/platform-sdk-go/natsx"
 
@@ -271,22 +271,24 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 	if _, err := svc.DecideCampaign(ctx, adsv1.DecideCampaign{Caller: hub, ID: c.ID, Approve: true, By: "user:1"}); err != nil {
 		t.Fatal(err)
 	}
-	// The first request only asks for the bot's join link; the second shows the
-	// campaign once the member-bot has made it.
+	// The advertiser's link is inactive until a real join request proves
+	// it; that request pays nobody. Then each member clicks in the bot
+	// and asks through the one shared link.
 	ask := sponsorv1.SlotsRequest{Instance: "inst_paid", Product: "uploader", OfferedSlots: 1}
-	if _, err := svc.Slots(ctx, ask); err != nil {
-		t.Fatal(err)
+	if reply, err := svc.Slots(ctx, ask); err != nil || len(reply.Slots.Slots) != 0 {
+		t.Fatalf("unproved link shown: %+v %v", reply.Slots, err)
 	}
-	links, err := st.LinksFor(ctx, "inst_paid")
-	if err != nil {
-		t.Fatal(err)
+	decide := func(user int64) memberv1.JoinDecision {
+		t.Helper()
+		d, err := svc.JoinDecide(ctx, memberv1.JoinDecideRequest{Bot: "42", ChatID: -300, UserID: user,
+			LinkURL: "https://t.me/+ad", CreatesJoinRequest: true, RequestedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
 	}
-	link, ok := links[c.ID]
-	if !ok {
-		t.Fatalf("no link wanted for the campaign: %+v", links)
-	}
-	if err := st.LinkMade(ctx, link.ID, "https://t.me/+bot", "42", now); err != nil {
-		t.Fatal(err)
+	if d := decide(99); d.Action != memberv1.JoinPending || d.Reason != "link_verified" {
+		t.Fatalf("proving request: %+v", d)
 	}
 	reply, err := svc.Slots(ctx, ask)
 	if err != nil {
@@ -296,9 +298,12 @@ func TestAdsCycleAgainstARealWalletd(t *testing.T) {
 		t.Fatal(err)
 	}
 	for u := int64(1); u <= 2; u++ {
-		if err := svc.Join(ctx, publisherv1.Join{Bot: "42", AdvertiserChat: -300, Campaign: c.ID, Chat: link.ID, User: u,
-			Link: publisherv1.BotLinkName(c.ID, link.ID), At: now, HasUsername: true}); err != nil {
+		if err := svc.JoinIntent(ctx, sponsorv1.JoinIntent{Instance: "inst_paid", CampaignID: c.ID, ChatID: -300,
+			UserID: u, Nonce: fmt.Sprintf("e2e-nonce-%d", u), ClickedAt: now}); err != nil {
 			t.Fatal(err)
+		}
+		if d := decide(u); d.Action != memberv1.JoinApprove {
+			t.Fatalf("member %d: %+v", u, d)
 		}
 	}
 	now = now.Add(8 * 24 * time.Hour) // both stay past the week: 2000 earned

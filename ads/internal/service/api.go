@@ -171,18 +171,19 @@ func (s *Service) SaveCampaign(ctx context.Context, req adsv1.SaveCampaign) (ads
 	return s.view(ctx, saved), nil
 }
 
-// linkStateOf is why no bot can show a join campaign yet though it is ready:
-// its links are still being made, or could not be made.
+// linkStateOf is the fallback before a campaign has a shared-link row at
+// all: why no bot can show it yet though it is ready. view() replaces it
+// with the shared link's own state whenever there is one.
 func linkStateOf(c store.Campaign) string {
 	switch {
 	case c.Kind == store.KindView || !c.Covered() || c.LegacyURL != "" || c.LinksMade > 0:
 		return ""
 	case c.LinksFailed > 0:
 		return adsv1.LinkStateFailed
-	case c.LinksWaiting > 0:
+	default:
+		// Covered, no legacy link, no shared link yet: it is being made.
 		return adsv1.LinkStatePending
 	}
-	return ""
 }
 
 // ── settings ───────────────────────────────────────────────────────────────

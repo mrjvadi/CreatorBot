@@ -63,15 +63,16 @@ func (f *fakePub) Ask(_ context.Context, _, _ string, req publisherv1.AskRequest
 	return publisherv1.AskReply{Delivered: true}, nil
 }
 
-func (f *fakePub) LinkCreate(_ context.Context, chat int64, name string, _ time.Time) (memberv1.LinkReply, error) {
+func (f *fakePub) LinkCreate(_ context.Context, chat int64, name string, _ time.Time, joinRequest bool) (memberv1.LinkReply, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.down {
 		return memberv1.LinkReply{}, errors.New("member-bot down")
 	}
-	url := fmt.Sprintf("https://t.me/+%d_%s", -chat, strings.ReplaceAll(name, ":", "_"))
+	f.nextMsg++
+	url := fmt.Sprintf("https://t.me/+%d_%s_%d", -chat, strings.ReplaceAll(name, ":", "_"), f.nextMsg)
 	f.links[name] = url
-	return memberv1.LinkReply{URL: url, Bot: "pool_bot"}, nil
+	return memberv1.LinkReply{URL: url, Bot: "pool_bot", CreatesJoinRequest: &joinRequest}, nil
 }
 
 func (f *fakePub) LinkRevoke(_ context.Context, _ int64, url string) error {

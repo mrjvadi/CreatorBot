@@ -18,7 +18,10 @@ type Publisher interface {
 	Post(ctx context.Context, kind, bot string, req publisherv1.PostRequest) (publisherv1.PostReply, error)
 	Unpost(ctx context.Context, kind, bot string, req publisherv1.UnpostRequest) (publisherv1.UnpostReply, error)
 	Ask(ctx context.Context, kind, bot string, req publisherv1.AskRequest) (publisherv1.AskReply, error)
-	LinkCreate(ctx context.Context, chat int64, name string, expires time.Time) (memberv1.LinkReply, error)
+	// LinkCreate makes a named invite link; joinRequest asks for one that
+	// creates a join request instead of admitting (the campaign's shared
+	// link), and the reply confirms whether Telegram made it so.
+	LinkCreate(ctx context.Context, chat int64, name string, expires time.Time, joinRequest bool) (memberv1.LinkReply, error)
 	LinkRevoke(ctx context.Context, chat int64, url string) error
 }
 
@@ -56,8 +59,8 @@ func (n *NATS) Ask(ctx context.Context, kind, bot string, req publisherv1.AskReq
 }
 
 // LinkCreate asks the member-bot for a named invite link into the advertiser's channel.
-func (n *NATS) LinkCreate(ctx context.Context, chat int64, name string, expires time.Time) (memberv1.LinkReply, error) {
-	req := memberv1.LinkCreateRequest{Caller: n.serviceID, ChatID: chat, Name: name, ExpiresAt: expires}
+func (n *NATS) LinkCreate(ctx context.Context, chat int64, name string, expires time.Time, joinRequest bool) (memberv1.LinkReply, error) {
+	req := memberv1.LinkCreateRequest{Caller: n.serviceID, ChatID: chat, Name: name, ExpiresAt: expires, CreatesJoinRequest: joinRequest}
 	if err := req.Validate(); err != nil {
 		return memberv1.LinkReply{}, fmt.Errorf("clients: link create: %w", err)
 	}

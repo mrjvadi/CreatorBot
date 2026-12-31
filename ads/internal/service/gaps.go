@@ -139,6 +139,21 @@ func (s *Service) view(ctx context.Context, c store.Campaign) adsv1.Campaign {
 	if c.Kind == store.KindView {
 		return out
 	}
+	if link, ok, err := s.store.SharedLinkOf(ctx, c.ID); err != nil {
+		s.log.Error("shared link", "campaign", c.ID, "err", err)
+	} else if ok {
+		out.JoinURL, out.LinkSource = link.URL, link.Source
+		switch {
+		case link.State == store.LinkActive:
+			out.LinkState = ""
+		case link.State == store.LinkAwaitingTest:
+			out.LinkState = adsv1.LinkStateAwaitingTest
+		case link.Error != "":
+			out.LinkState = adsv1.LinkStateFailed
+		default:
+			out.LinkState = adsv1.LinkStatePending
+		}
+	}
 	gaps, err := s.store.Gaps(ctx, c.ChatID)
 	if err != nil {
 		s.log.Error("campaign gaps", "campaign", c.ID, "err", err)

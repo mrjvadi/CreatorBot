@@ -159,6 +159,7 @@ type rig struct {
 	creator  *fakeCreator
 	now      time.Time
 	pub      ed25519.PublicKey
+	priv     ed25519.PrivateKey
 	hub      adsv1.Caller
 	product  adsv1.Caller // a service that is not an operator
 }
@@ -175,8 +176,8 @@ func setup(t *testing.T) *rig {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	if _, err := pool.Exec(ctx, `truncate coverage_rechecks, coverage_gaps, membership_stays, settlement_spend, settlements, funds, memberships, placements, instances, campaigns cascade; delete from categories where id <> 'general';
-		update settings set platform_buttons = 'free', fee_bps = 1500, free_share_bps = 5000, hold_below_score = 40, asset = 'TON', tiers = '[{"min_stay_s":60,"share_bps":1000},{"min_stay_s":3600,"share_bps":2500},{"min_stay_s":86400,"share_bps":5000},{"min_stay_s":604800,"share_bps":10000}]'`); err != nil {
+	if _, err := pool.Exec(ctx, `truncate join_requests, join_intents, campaign_shared_links, coverage_rechecks, coverage_gaps, membership_stays, settlement_spend, settlements, funds, memberships, placements, instances, campaigns cascade; delete from categories where id <> 'general';
+		update settings set report_hidden = '{}', platform_buttons = 'free', fee_bps = 1500, free_share_bps = 5000, hold_below_score = 40, asset = 'TON', tiers = '[{"min_stay_s":60,"share_bps":1000},{"min_stay_s":3600,"share_bps":2500},{"min_stay_s":86400,"share_bps":5000},{"min_stay_s":604800,"share_bps":10000}]'`); err != nil {
 		t.Fatal(err)
 	}
 	// Most of these tests are about campaigns that existed before links were
@@ -192,7 +193,7 @@ func setup(t *testing.T) *rig {
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `drop trigger if exists test_legacy on campaigns`) })
 	st := store.FromPool(pool)
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	r := &rig{store: st, wallet: newFakeWallet(), member: &fakeMember{out: map[[2]int64]bool{}}, standing: newStanding(), now: start, pub: pub}
+	r := &rig{store: st, wallet: newFakeWallet(), member: &fakeMember{out: map[[2]int64]bool{}}, standing: newStanding(), now: start, pub: pub, priv: priv}
 	creator := &fakeCreator{bots: map[string]creatorv1.Instance{
 		"inst_paid": {ID: "inst_paid", User: "user:7", Free: false, PlatformSlots: 0},
 		"inst_free": {ID: "inst_free", User: "user:8", Free: true, PlatformSlots: 1},

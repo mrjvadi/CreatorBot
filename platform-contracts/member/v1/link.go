@@ -32,6 +32,14 @@ type LinkCreateRequest struct {
 	Name   string `json:"name"`
 	// ExpiresAt, when set, makes Telegram stop accepting the link then.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
+
+	// CreatesJoinRequest asks for a link that does not admit anyone by
+	// itself: following it sends a chat_join_request an admin must approve
+	// (LAW-ADS-LINK-01, the campaign's one shared link). A member-bot that
+	// cannot honour it must refuse the request, never silently make a plain
+	// link instead: a plain link admits people the ads service never
+	// attributed, and it cannot be told apart afterwards.
+	CreatesJoinRequest bool `json:"creates_join_request,omitempty"`
 }
 
 // Validate checks the request.
@@ -55,6 +63,13 @@ type LinkReply struct {
 	// Bot is the username (without "@") of the pool bot that made the link:
 	// the link stops working when that bot loses its right in the chat.
 	Bot string `json:"bot,omitempty"`
+
+	// CreatesJoinRequest, when set, confirms whether Telegram made the
+	// link as a join-request link. False means a plain link was made
+	// instead: the ads service revokes it and shows it to nobody. Absent
+	// means the member-bot does not report it and the request's word
+	// stands (a member-bot that cannot honour the flag must refuse).
+	CreatesJoinRequest *bool `json:"creates_join_request,omitempty"`
 }
 
 // DetailRetryAfter is the errors/v1 Details key of a rate-limited link

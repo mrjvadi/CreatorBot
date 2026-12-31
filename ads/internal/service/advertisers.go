@@ -57,6 +57,13 @@ func (s *Service) CreateCampaign(ctx context.Context, req adsv1.CreateCampaign) 
 		return adsv1.Campaign{}, fault(CodeInvalidArgument, "%v", err)
 	}
 	if c, err := s.store.CampaignByKey(ctx, req.User, req.Key); err == nil {
+		if c.Kind == store.KindJoin && strings.TrimSpace(req.JoinURL) != "" {
+			if _, ok, lerr := s.store.SharedLinkOf(ctx, c.ID); lerr == nil && !ok {
+				if err := s.registerLink(ctx, c, strings.TrimSpace(req.JoinURL)); err != nil {
+					return adsv1.Campaign{}, err
+				}
+			}
+		}
 		return s.view(ctx, c), nil
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return adsv1.Campaign{}, s.storeErr("campaign", err)
@@ -88,6 +95,11 @@ func (s *Service) CreateCampaign(ctx context.Context, req adsv1.CreateCampaign) 
 		return adsv1.Campaign{}, s.storeErr("propose", err)
 	}
 	if c.Kind == store.KindJoin {
+		// The advertiser's own shared link, awaiting its proving join
+		// request; empty means the system makes the campaign's one link.
+		if err := s.registerLink(ctx, c, strings.TrimSpace(req.JoinURL)); err != nil {
+			return adsv1.Campaign{}, err
+		}
 		c, _ = s.refreshReadiness(ctx, c, true)
 		s.sweepAdvertiserChats(ctx)
 	}
