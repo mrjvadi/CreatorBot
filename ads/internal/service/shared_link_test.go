@@ -265,3 +265,55 @@ func (p *plainLinkMaker) LinkCreate(ctx context.Context, chat int64, name string
 	rep, err := p.linkMaker.LinkCreate(ctx, chat, name, exp, false)
 	return rep, err
 }
+
+// A future-dated (forged) request consumes nothing and records nothing:
+// the real request at its real time still approves on the same intent. A
+// request exactly at the intent's expiry is still inside the 10 minutes.
+func TestAFutureDatedRequestConsumesNothingAndExpiryBoundaryApproves(t *testing.T) {
+	r, _, c, name := sharedRig(t)
+	ctx := context.Background()
+	at := r.now
+	if err := r.click(t, "inst_paid", c.ID, 1, at); err != nil {
+		t.Fatal(err)
+	}
+	url := r.url(t, "inst_paid")
+	if _, err := r.svc.JoinDecide(ctx, memberv1.JoinDecideRequest{Bot: "42", ChatID: linkChat, UserID: 1,
+		LinkURL: url, LinkName: name, CreatesJoinRequest: true, RequestedAt: at.Add(time.Hour)}); err == nil {
+		t.Fatal("a future-dated request was decided")
+	}
+	if n := r.count(t, `select count(*) from join_intents where user_id = 1 and consumed_at is not null`); n != 0 {
+		t.Fatal("the forged request consumed the intent")
+	}
+	r.now = at.Add(10 * time.Minute)
+	if d := r.decide(t, name, 1, at.Add(10*time.Minute)); d.Action != memberv1.JoinApprove {
+		t.Fatalf("request at the expiry boundary: %+v", d)
+	}
+	if n := r.count(t, joinedRows+` and user_id = 1`); n != 1 {
+		t.Fatalf("counted %d", n)
+	}
+}
+
+// A retry after the intent was consumed and counted but the decision row
+// was lost (crash in between) replays the approval and counts once; it is
+// neither declined as a duplicate nor left pending.
+func TestARetryAfterALostDecisionRowReplaysApprovalOnce(t *testing.T) {
+	r, _, c, name := sharedRig(t)
+	ctx := context.Background()
+	at := r.now
+	if err := r.click(t, "inst_paid", c.ID, 1, at); err != nil {
+		t.Fatal(err)
+	}
+	if d := r.decide(t, name, 1, at.Add(time.Minute)); d.Action != memberv1.JoinApprove {
+		t.Fatalf("first decision: %+v", d)
+	}
+	if _, err := r.store.Pool().Exec(ctx, `delete from join_requests where user_id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	d := r.decide(t, name, 1, at.Add(time.Minute))
+	if d.Action != memberv1.JoinApprove || d.AttributionID == "" {
+		t.Fatalf("retry decision: %+v", d)
+	}
+	if n := r.count(t, joinedRows+` and user_id = 1`); n != 1 {
+		t.Fatalf("counted %d, want once", n)
+	}
+}

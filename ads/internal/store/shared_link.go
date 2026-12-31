@@ -376,7 +376,7 @@ func (s *Store) ConsumeIntent(ctx context.Context, campaign, chat, user int64, a
 		 where id = (select id from join_intents
 		              where campaign_id = $1 and chat_id = $2 and user_id = $3
 		                and consumed_at is null and voided_at is null
-		                and issued_at <= $4 and expires_at > $4
+		                and issued_at <= $4 and expires_at >= $4
 		              order by issued_at desc, id desc limit 1 for update)
 		returning `+intentColumns, campaign, chat, user, at))
 	if errors.Is(err, pgx.ErrNoRows) {

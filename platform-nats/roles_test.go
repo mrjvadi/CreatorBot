@@ -75,7 +75,7 @@ func TestNoRoleCanPublishOrSubscribeEverything(t *testing.T) {
 func TestProductCanPublishExactlyTheSubjectsItNeeds(t *testing.T) {
 	p := byName(t, "product")
 	want := map[string]bool{
-		memberv1.SubjCheck: true, sponsorv1.SubjSlots: true, sponsorv1.SubjMembership: true, sponsorv1.SubjView: true,
+		memberv1.SubjCheck: true, sponsorv1.SubjSlots: true, sponsorv1.SubjMembership: true, sponsorv1.SubjView: true, sponsorv1.SubjJoinIntent: true,
 		panelv1.SubjKeysResolve: true, linkv1.SubjAll: true, archivev1.SubjCatalog: true,
 		creatorv1.SubjTrafficReport: true, aiv1.SubjChat: true, aiv1.SubjStatus: true, emojiv1.SubjSearch: true,
 	}
@@ -416,7 +416,7 @@ func TestAdsbotAsksOnlyTheAdvertiserSubjects(t *testing.T) {
 	r := byName(t, "adsbot")
 	sameSet(t, "adsbot", subjectsOf(r),
 		adsv1.SubjMyCampaigns, adsv1.SubjCreateCampaign, adsv1.SubjFundCampaign,
-		adsv1.SubjPauseCampaign, adsv1.SubjDeleteCampaign, adsv1.SubjReadiness, adsv1.SubjReports, adsv1.SubjReport, walletv1.SubjBalance,
+		adsv1.SubjPauseCampaign, adsv1.SubjDeleteCampaign, adsv1.SubjReadiness, adsv1.SubjCampaignLink, adsv1.SubjReports, adsv1.SubjReport, walletv1.SubjBalance,
 		pbotv1.SubjConfig(pbotv1.Ads), pbotv1.SubjSeen(pbotv1.Ads), pbotv1.SubjGate(pbotv1.Ads),
 		pbotv1.SubjBroadcastClaim(pbotv1.Ads), pbotv1.SubjBroadcastSettle(pbotv1.Ads),
 		pbotv1.SubjToken(pbotv1.Ads), pbotv1.SubjNames)
@@ -857,7 +857,7 @@ func TestOnlyTheMemberBotServesThePoolSubjectsAndOnlyItPublishesTheEvent(t *test
 			t.Errorf("%s: publishes the standing event = %v", r.Name, got)
 		}
 	}
-	sameSet(t, "memberbot", subjectsOf(byName(t, "memberbot")), memberv1.SubjStandingChanged,
+	sameSet(t, "memberbot", subjectsOf(byName(t, "memberbot")), memberv1.SubjStandingChanged, memberv1.SubjJoinDecide,
 		publisherv1.SubjChatSeen, publisherv1.SubjChatMembers, publisherv1.SubjPostDone,
 		publisherv1.SubjJoin, publisherv1.SubjAskAnswer, creatorv1.SubjInstance)
 }
@@ -1097,5 +1097,41 @@ func TestOnlyThePanelManagesEdgeServers(t *testing.T) {
 				t.Errorf("%s may publish %q", r.Name, s)
 			}
 		}
+	}
+}
+
+// The shared campaign link (LAW-ADS-LINK-01): only a product reports a
+// click intent and only ads hears it; only the member-bot asks for a
+// join-request decision and only ads answers it; the advertiser sets the
+// campaign link through adsbot (or the panel's ads wildcard) and ads
+// serves it. Nobody else holds any of the three subjects.
+func TestSharedCampaignLinkSubjectsAreScoped(t *testing.T) {
+	for _, r := range allRoles(t) {
+		pub := subjectsOf(r)
+		if got, want := pub[sponsorv1.SubjJoinIntent], r.Name == "product"; got != want {
+			t.Errorf("%s publishes join intent = %v, want %v", r.Name, got, want)
+		}
+		if got, want := pub[memberv1.SubjJoinDecide], r.Name == "memberbot"; got != want {
+			t.Errorf("%s publishes join decide = %v, want %v", r.Name, got, want)
+		}
+		if pub[adsv1.SubjCampaignLink] && r.Name != "adsbot" && r.Name != "e2e" {
+			t.Errorf("%s may set a campaign link and should not", r.Name)
+		}
+		for _, s := range r.Subscribe {
+			subj := strings.Fields(s)[0]
+			if (subj == sponsorv1.SubjJoinIntent || subj == memberv1.SubjJoinDecide || subj == adsv1.SubjCampaignLink) && r.Name != "ads" {
+				t.Errorf("%s subscribes to %q; only ads answers it", r.Name, subj)
+			}
+		}
+	}
+	adsRole := byName(t, "ads")
+	if q := queueOf(adsRole, sponsorv1.SubjJoinIntent); q != sponsorv1.SubjQueue {
+		t.Errorf("ads hears join intent in queue %q", q)
+	}
+	if q := queueOf(adsRole, memberv1.SubjJoinDecide); q != adsv1.SubjQueue {
+		t.Errorf("ads hears join decide in queue %q", q)
+	}
+	if q := queueOf(adsRole, adsv1.SubjCampaignLink); q != adsv1.SubjQueue {
+		t.Errorf("ads hears campaign link in queue %q", q)
 	}
 }

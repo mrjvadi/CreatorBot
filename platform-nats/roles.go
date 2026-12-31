@@ -226,6 +226,7 @@ func adsSubjects() []string {
 		adsv1.SubjInstance, adsv1.SubjSetCategory,
 		adsv1.SubjMyCampaigns, adsv1.SubjCreateCampaign, adsv1.SubjFundCampaign,
 		adsv1.SubjPauseCampaign, adsv1.SubjDeleteCampaign, adsv1.SubjDecideCampaign,
+		adsv1.SubjCampaignLink,
 		adsv1.SubjReadiness, adsv1.SubjMemberPool, adsv1.SubjCreativeGet,
 	}, adsv1.OperatorSubjects()...), adsv1.OwnerSubjects()...), adsv1.ReportSubjects()...)
 }
@@ -363,6 +364,9 @@ func memberbot() Role {
 		// report joins. Their request subjects are per bot id within the member kind only.
 		Publish: []string{
 			memberv1.SubjStandingChanged,
+			// Asks ads before approving a shared-link join request
+			// (LAW-ADS-LINK-01); only ads answers it.
+			memberv1.SubjJoinDecide,
 			publisherv1.SubjChatSeen, publisherv1.SubjChatMembers, publisherv1.SubjPostDone,
 			publisherv1.SubjJoin, publisherv1.SubjAskAnswer,
 			// Who owns the instance a poster request names.
@@ -398,8 +402,14 @@ func ads() Role {
 	return Role{
 		Name: "ads",
 		Subscribe: cat(
-			queued(sponsorv1.SubjQueue, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView),
+			queued(sponsorv1.SubjQueue, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView,
+				// The click intent of a campaign's one shared link
+				// (LAW-ADS-LINK-01), reported by the origin product.
+				sponsorv1.SubjJoinIntent),
 			queued(adsv1.SubjQueue, adsSubjects()...),
+			// The member-bot asks before approving a shared-link join
+			// request; ads alone holds the intents and decides.
+			queued(adsv1.SubjQueue, memberv1.SubjJoinDecide),
 			// One ads worker reacts to each change, not every replica.
 			queued(adsv1.SubjQueue, memberv1.SubjStandingChanged),
 			queued(adsv1.SubjQueue, publisherEvents()...),
@@ -542,6 +552,8 @@ func adsbot() Role {
 			pbotv1.SubjBroadcastClaim(pbotv1.Ads), pbotv1.SubjBroadcastSettle(pbotv1.Ads),
 			adsv1.SubjMyCampaigns, adsv1.SubjCreateCampaign, adsv1.SubjFundCampaign,
 			adsv1.SubjPauseCampaign, adsv1.SubjDeleteCampaign, adsv1.SubjReadiness,
+			// The advertiser's own shared link, or empty for a system one.
+			adsv1.SubjCampaignLink,
 			adsv1.SubjReports, adsv1.SubjReport,
 			walletv1.SubjBalance, pbotv1.SubjToken(pbotv1.Ads), pbotv1.SubjNames,
 		},
@@ -573,7 +585,7 @@ func product() Role {
 		// The link subscription is queued: a plain subscriber on a wildcard
 		// would see every link request on the bus, not only its own.
 		Subscribe: cat([]string{inbox("product") + ".>"}, queued(linkv1.SubjQueue, linkv1.SubjAll)),
-		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch},
+		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, sponsorv1.SubjJoinIntent, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch},
 			aiv1.ProductSubjects(), posterSubjects()),
 		AllowResponses: true,
 		InboxPrefix:    inbox("product"),

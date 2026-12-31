@@ -125,6 +125,13 @@ func (s *Service) JoinDecide(ctx context.Context, e memberv1.JoinDecideRequest) 
 	if err := e.Validate(); err != nil {
 		return memberv1.JoinDecision{}, fault(CodeInvalidArgument, "%v", err)
 	}
+	if e.RequestedAt.After(s.now().Add(sponsorv1.JoinIntentTTL)) {
+		// Dated far in the future: forged (the member-bot already refuses
+		// anything over a minute ahead; this is the second wall). It
+		// consumes no intent and is recorded nowhere, so the real request
+		// still decides later.
+		return memberv1.JoinDecision{}, fault(CodeInvalidArgument, "join request dated in the future")
+	}
 	if prev, ok, err := s.store.JoinRequestDecision(ctx, e.ChatID, e.UserID, e.LinkURL, e.RequestedAt); err != nil {
 		return memberv1.JoinDecision{}, s.storeErr("join request", err)
 	} else if ok {
@@ -196,19 +203,31 @@ func (s *Service) JoinDecide(ctx context.Context, e memberv1.JoinDecideRequest) 
 	} else if gap {
 		return pending(camp.ID, "coverage_gap")
 	}
-	if inside, err := s.store.CountedInside(ctx, e.ChatID, e.UserID); err != nil {
-		return memberv1.JoinDecision{}, s.storeErr("membership", err)
-	} else if inside {
-		return decide(store.JoinRequestRow{Campaign: camp.ID, ChatID: e.ChatID, User: e.UserID,
-			LinkURL: e.LinkURL, LinkName: e.LinkName, Decision: string(memberv1.JoinDecline),
-			Reason: "already_counted", At: e.RequestedAt})
-	}
-	intent, ok, err := s.store.ConsumeIntent(ctx, camp.ID, camp.ChatID, e.UserID, e.RequestedAt)
+	// A retry of this very request whose first decision consumed the
+	// intent but was not recorded (a crash between counting and
+	// recording): the consumed intent is this request's own, so the
+	// decision is replayed and counted once, never declined as a
+	// duplicate and never left pending with its intent spent.
+	intent, ok, err := s.store.ConsumedIntent(ctx, camp.ID, camp.ChatID, e.UserID)
 	if err != nil {
 		return memberv1.JoinDecision{}, s.storeErr("intent", err)
 	}
+	ok = ok && intent.ConsumedAt.Equal(e.RequestedAt) && s.intentSigned(intent)
 	if !ok {
-		return pending(camp.ID, "no_intent")
+		if inside, err := s.store.CountedInside(ctx, e.ChatID, e.UserID); err != nil {
+			return memberv1.JoinDecision{}, s.storeErr("membership", err)
+		} else if inside {
+			return decide(store.JoinRequestRow{Campaign: camp.ID, ChatID: e.ChatID, User: e.UserID,
+				LinkURL: e.LinkURL, LinkName: e.LinkName, Decision: string(memberv1.JoinDecline),
+				Reason: "already_counted", At: e.RequestedAt})
+		}
+		intent, ok, err = s.store.ConsumeIntent(ctx, camp.ID, camp.ChatID, e.UserID, e.RequestedAt)
+		if err != nil {
+			return memberv1.JoinDecision{}, s.storeErr("intent", err)
+		}
+		if !ok {
+			return pending(camp.ID, "no_intent")
+		}
 	}
 	if !s.intentSigned(intent) {
 		if err := s.store.VoidIntent(ctx, intent.ID, s.now()); err != nil {

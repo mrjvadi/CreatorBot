@@ -146,6 +146,9 @@ func (r *rig) report(t *testing.T, name string, user int64, left bool, at time.T
 		}
 		return
 	}
+	if at.After(r.now) {
+		r.now = at // time passes until the request arrives
+	}
 	_ = r.click(t, "inst_paid", campaign, user, at.Add(-time.Minute))
 	r.decide(t, name, user, at)
 }
