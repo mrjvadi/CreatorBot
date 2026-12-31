@@ -51,6 +51,6 @@ button.chip.kb-back { min-height: 36px; user-select: none; -webkit-user-select: 
 .kb-dot.danger { background: var(--danger-solid); border-color: var(--danger-solid); }
 .kb-why { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--text-2); }
 .kb-why svg { width: 14px; height: 14px; margin-top: 3px; flex: none; }
-.kb-ghost { position: fixed; z-index: var(--z-toast); transform: translate(-50%, -130%); pointer-events: none; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--accent-solid); color: var(--on-accent); font-size: var(--fs-sm); font-weight: 600; box-shadow: var(--shadow-2); white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; }
+.kb-ghost { position: fixed; z-index: var(--z-toast); transform: translate(-50%, -130%); pointer-events: none; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--accent-solid); color: var(--on-accent); font-size: var(--fs-sm); font-weight: 600; box-shadow: var(--shadow-2); max-width: 80vw; overflow-wrap: anywhere; text-align: center; }
 @media (max-width: 639px) { .kb-moves button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .kb-gap { transition: none; } }

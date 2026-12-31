@@ -15,9 +15,11 @@ import type { PluginOption, UserConfig } from 'vite'
 
 const kitSrc = path.resolve(import.meta.dirname, 'src')
 
-// Packages the kit imports. They must come from the app's own node_modules so
-// the app and the kit share one React.
-const SHARED_PACKAGES = ['react', 'react-dom', 'lucide-react', 'vazirmatn']
+// Packages the kit imports (React, Motion, the shadcn/ui primitives' deps).
+// They must come from the app's own node_modules so the app and the kit
+// share one React and one Motion. The app also passes the Tailwind Vite
+// plugin (see the template) so the kit's shadcn utilities are generated.
+const SHARED_PACKAGES = ['react', 'react-dom', 'lucide-react', 'vazirmatn', 'motion', 'clsx', 'tailwind-merge', 'class-variance-authority', '@radix-ui/react-slot', '@radix-ui/react-separator', '@radix-ui/react-switch']
 
 export function panelConfig(opts: { appDir: string; plugins: PluginOption[]; apiPort: number }): UserConfig {
   const alias: Record<string, string> = { '@kit': kitSrc }

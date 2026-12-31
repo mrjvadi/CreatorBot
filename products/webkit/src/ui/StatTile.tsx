@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from '../lib'
+import { Card } from '../components/ui/card'
 
 export type Tone = 'blue' | 'violet' | 'teal' | 'amber' | 'danger'
 
@@ -27,6 +28,6 @@ export function StatTile({ icon: Icon, label, value, note, tone = 'blue', to }: 
       {body}
     </Link>
   ) : (
-    <div className={cls}>{body}</div>
+    <Card className={cls + ' nil:gap-0'}>{body}</Card>
   )
 }

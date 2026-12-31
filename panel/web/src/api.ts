@@ -804,3 +804,36 @@ export const adminKeys = {
   remove: (key: string) => call<void>('DELETE', '/api/admin/services/keys?key=' + encodeURIComponent(key)),
   test: (k: OperatorKey) => call<{ value: string; raw: string }>('POST', '/api/admin/services/keys/test', k),
 }
+
+// Account traffic (LAW-TRAFFIC-01): one shared balance per customer account.
+// Shapes mirror platform-contracts/creator/v1/traffic.go and the hub routes
+// in panel/internal/hub/traffic.go.
+export type TrafficBotUsage = {
+  instance: string
+  product?: string
+  title?: string
+  used_bytes: number
+  download_bytes: number
+  upload_bytes: number
+}
+export type TrafficStatus = {
+  user: string
+  granted_bytes: number
+  used_bytes: number
+  remaining_bytes: number
+  over_bytes: number
+  open: boolean
+  price_set: boolean
+  price_nano_ton?: number
+  price_unit_bytes?: number
+  bots: TrafficBotUsage[]
+}
+export const traffic = {
+  status: () => call<TrafficStatus>('GET', '/api/traffic'),
+  purchase: (units: number, key: string) => call<TrafficStatus>('POST', '/api/traffic/purchase', { units, key }),
+}
+export const adminTraffic = {
+  list: () => call<{ accounts: TrafficStatus[]; price_set: boolean }>('GET', '/api/admin/traffic'),
+  edit: (user: string, grantedBytes: number, reason: string, key: string) =>
+    call<TrafficStatus>('POST', '/api/admin/traffic/edit', { user, granted_bytes: grantedBytes, reason, key }),
+}

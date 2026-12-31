@@ -3,6 +3,9 @@ import { can, canOpen } from './access'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { KeyRound, Activity, ArrowDownToLine, BarChart3, FileCheck, HandCoins, Scale, Banknote, Boxes, Bot as BotIcon, Check, ChevronDown, CreditCard, EllipsisVertical, LayoutGrid, Library, LogOut, Menu, Moon, PanelLeftClose, Sun, Megaphone, PackageCheck, Radio, Plus, Receipt, Search, RadioTower, ServerCog, Sparkles, ShieldCheck, Smartphone, User, Users, Wallet as WalletIcon, WifiOff, X, type LucideIcon, History, UserCog, MessageCircle } from 'lucide-react'
 import type { Me } from './api'
+import { AnimatePresence } from 'motion/react'
+import { m, PageMotion } from '@kit/components/motion'
+import { Separator } from './components/ui/separator'
 import { LANGS, useT } from './i18n'
 import { Link, logout, n as fmtNum, useRoute } from './lib'
 import { useTheme, type ThemeMode } from './ui'
@@ -157,13 +160,14 @@ function AccountMenu({ me, placement, trigger }: { me: Me; placement: 'down' | '
           </button>
         </div>
       )}
+      <AnimatePresence>
       {open && (
-        <div id={menuId} className={'menu' + (placement === 'up' ? ' up' : '')} role="menu" aria-label={label}>
+        <m.div key="menu" id={menuId} className={'menu' + (placement === 'up' ? ' up' : '')} role="menu" aria-label={label} initial={{ opacity: 0, y: placement === 'up' ? 6 : -6, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: placement === 'up' ? 4 : -4, scale: 0.99 }}>
           <div className="menu-head">
             <div className="account-name">{t('Account')}</div>
             <div className="account-sub">{me.telegram_id}</div>
           </div>
-          <hr />
+          <Separator />
           <div className="menu-label" role="presentation">
             {t('Language')}
           </div>
@@ -173,7 +177,7 @@ function AccountMenu({ me, placement, trigger }: { me: Me; placement: 'down' | '
               {l.label}
             </button>
           ))}
-          <hr />
+          <Separator />
           <div className="menu-label" role="presentation">
             {t('Theme')}
           </div>
@@ -183,13 +187,14 @@ function AccountMenu({ me, placement, trigger }: { me: Me; placement: 'down' | '
               {th.label}
             </button>
           ))}
-          <hr />
+          <Separator />
           <button type="button" data-ui="menu" role="menuitem" className="menu-item danger" onClick={logout}>
             <LogOut aria-hidden />
             {t('Log out')}
           </button>
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -388,7 +393,13 @@ export function Shell({ me, children }: { me?: Me; children: ReactNode }) {
           {count > 0 && <Count n={count} label={t('{n} pending', { n: fmtNum(count) })} />}
           <ChevronDown className="nav-chevron" aria-hidden />
         </button>
-        {open && <div className="nav-children">{items.map((item) => navLink(item, close))}</div>}
+        <AnimatePresence initial={false}>
+          {open && (
+            <m.div key="children" className="nav-children" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+              {items.map((item) => navLink(item, close))}
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
     )
   }
@@ -474,7 +485,7 @@ export function Shell({ me, children }: { me?: Me; children: ReactNode }) {
           </div>
         )}
         <main className="content" id="main" tabIndex={-1}>
-          {children}
+          <PageMotion route={route}>{children}</PageMotion>
         </main>
       </div>
 
@@ -504,7 +515,7 @@ export function Shell({ me, children }: { me?: Me; children: ReactNode }) {
         <nav className="tabbar" aria-label={t('Main navigation')}>
           {tabs.map((i) => (
             <Link key={i.to} to={i.to} current={(i.tabActive ?? i.active)(route)}>
-              <span className="tab-ico"><i.icon aria-hidden />
+              <span className="tab-ico">{(i.tabActive ?? i.active)(route) && <m.span layoutId="console-tabbar-active" className="tab-pill" aria-hidden />}<i.icon aria-hidden />
               {i === nav.adminTab && pending + wdOpen > 0 && <Count n={pending + wdOpen} label={t('{n} pending', { n: fmtNum(pending + wdOpen) })} />}</span>
               <span>{i.label}</span>
             </Link>

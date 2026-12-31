@@ -13,6 +13,7 @@ import { Sidebar } from './Sidebar'
 import { Tabbar } from './Tabbar'
 import { Topbar } from './Topbar'
 import type { PaletteAction, ShellProps } from './types'
+import { PageMotion } from '../components/motion'
 import { useRail, useRecent, useScrolled, useSearchHotkey } from './useShellState'
 
 export function AppShell({ brand, storageKey, items, groups, account, alerts, loadRecords, actions = [], children }: ShellProps) {
@@ -47,7 +48,7 @@ export function AppShell({ brand, storageKey, items, groups, account, alerts, lo
       <div className="shell-main">
         <Topbar brand={brand} account={account} alerts={alerts} scrolled={scrolled} onMenu={openDrawer} onSearch={openPalette} />
         <main className="content" id="main">
-          {children}
+          <PageMotion route={route}>{children}</PageMotion>
         </main>
       </div>
       <Tabbar items={items} label={brand.name} onMore={openDrawer} />

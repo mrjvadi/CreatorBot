@@ -1,9 +1,10 @@
 import { HTMLAttributes } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import clsx from "clsx";
+import { Card as ShadcnCard } from "./shadcn/card";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={clsx("glass-card p-5", className)} {...props} />;
+  return <ShadcnCard className={clsx("glass-card gap-0 p-5", className)} {...props} />;
 }
 
 export function StatCard({

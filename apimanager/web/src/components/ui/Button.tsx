@@ -1,6 +1,7 @@
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { Loader2 } from "lucide-react";
 import clsx from "clsx";
+import { Button as ShadcnButton } from "./shadcn/button";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 type Size = "sm" | "md";
@@ -31,9 +32,12 @@ const sizeClasses: Record<Size, string> = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = "primary", size = "md", loading, className, children, disabled, ...props }, ref) => {
+    const shadcnVariant = variant === "primary" ? "default" : variant === "secondary" ? "outline" : variant === "danger" ? "destructive" : "ghost";
     return (
-      <button
+      <ShadcnButton
         ref={ref}
+        variant={shadcnVariant}
+        size={size === "sm" ? "sm" : "default"}
         disabled={disabled || loading}
         className={clsx(
           "inline-flex items-center justify-center rounded-lg font-medium transition-all",
@@ -47,7 +51,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {children}
-      </button>
+      </ShadcnButton>
     );
   }
 );

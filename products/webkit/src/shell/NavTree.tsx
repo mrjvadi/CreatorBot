@@ -3,6 +3,8 @@ import { ChevronDown } from 'lucide-react'
 import { useT } from '../i18n'
 import { Link, n } from '../lib'
 import type { ShellGroup, ShellItem } from './types'
+import { AnimatePresence } from 'motion/react'
+import { m } from '../components/motion'
 
 // The sidebar and the drawer share this tree.
 
@@ -32,9 +34,20 @@ export function NavTree({ items, groups, onGo }: { items: ShellItem[]; groups: S
               {!isOpen && list.some((i) => i.badge) && <span className="sb-pill">{n(list.reduce((a, i) => a + (i.badge ?? 0), 0))}</span>}
               <ChevronDown className="sb-chev" size={15} aria-hidden />
             </button>
-            <div className="sb-children" id={'sbg-' + g.id} hidden={!isOpen}>
-              {list.map(link)}
-            </div>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <m.div
+                  key="children"
+                  className="sb-children"
+                  id={'sbg-' + g.id}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                >
+                  {list.map(link)}
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>
         )
       })}

@@ -7,6 +7,7 @@ import { api, ApiError, type Me } from './api'
 import { I18nProvider, useT } from './i18n'
 import { logout, useLoad, useRoute } from './lib'
 import { Shell } from './Shell'
+import { MotionProvider } from '@kit/components/motion'
 import { ErrorState, LinkButton, PageHeader, Skeleton, ThemeProvider, ToastProvider } from './ui'
 import { KitPage } from './pages/Kit'
 import { LoginPage } from './pages/Login'
@@ -54,11 +55,13 @@ export function useMe(): Me {
 
 export function App() {
   return (
-    <I18nProvider>
-      <ThemeProvider>
-        <ToastProvider>{window.location.pathname === '/login' ? <LoginPage /> : window.location.pathname.startsWith('/enter/') ? <EnterPage /> : <Root />}</ToastProvider>
-      </ThemeProvider>
-    </I18nProvider>
+    <MotionProvider>
+      <I18nProvider>
+        <ThemeProvider>
+          <ToastProvider>{window.location.pathname === '/login' ? <LoginPage /> : window.location.pathname.startsWith('/enter/') ? <EnterPage /> : <Root />}</ToastProvider>
+        </ThemeProvider>
+      </I18nProvider>
+    </MotionProvider>
   )
 }
 

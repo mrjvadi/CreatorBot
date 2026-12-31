@@ -32,7 +32,7 @@
 .pk-bots li + li { border-block-start: 1px solid var(--line); }
 .pk-bots li > svg { color: var(--muted); flex: none; }
 .pk-bot-n { display: flex; flex-direction: column; align-items: flex-start; flex: 1 1 auto; min-inline-size: 0; }
-.pk-bot-n > a, .pk-bot-n > span:first-child { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-bot-n > a, .pk-bot-n > span:first-child { max-inline-size: 100%; overflow-wrap: anywhere; }
 .pk-bot-s { display: flex; flex-wrap: wrap; column-gap: var(--sp-2); align-items: center; }
 .pk-bot-s .mono { unicode-bidi: isolate; }
 .pk-bots li .btn { flex: none; margin-inline-start: auto; }

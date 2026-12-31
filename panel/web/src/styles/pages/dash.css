@@ -41,7 +41,7 @@
 .dash-prod-ico, .dash-bot-ico { inline-size: 38px; block-size: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .dash-prod-ico svg, .dash-bot-ico svg { inline-size: 18px; block-size: 18px; stroke-width: 1.75; }
 .dash-prod-t { display: grid; flex: 1; min-width: 0; }
-.dash-prod-t .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-prod-t .small { overflow-wrap: anywhere; }
 
 /* bots with term progress */
 .dash-botlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -49,8 +49,8 @@
 .dash-bot { display: grid; grid-template-columns: 38px minmax(0, 1.25fr) minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 10px 4px; color: inherit; border-radius: var(--radius-sm); min-height: 56px; }
 .dash-bot:hover { background: var(--surface-2); text-decoration: none; }
 .dash-bot-id { display: grid; min-width: 0; line-height: 1.4; }
-.dash-bot-id strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-bot-id .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-bot-id strong { overflow-wrap: anywhere; }
+.dash-bot-id .small { overflow-wrap: anywhere; }
 .dash-bot > .chip { justify-self: end; }
 .dash-bot-term { min-width: 0; }
 @media (max-width: 599px) { .dash-bot { grid-template-columns: 38px minmax(0, 1fr) auto; row-gap: 6px; } .dash-bot-term { grid-column: 2 / -1; grid-row: 2; } .dash-bot-ico { grid-row: 1; } .dash-hero:has(.hero-line) { padding-block-end: 70px; } }

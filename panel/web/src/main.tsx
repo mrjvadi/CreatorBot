@@ -4,7 +4,6 @@ import Muse from './Muse'
 import { App } from './App'
 import 'vazirmatn/Vazirmatn-Variable-font-face.css'
 import '@fontsource-variable/jetbrains-mono/wght.css'
-import './styles/utilities.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
@@ -27,6 +26,7 @@ import './styles/pages/dash.css'
 import './styles/nil.css'
 import './styles/nav-refresh.css'
 import './styles/pages/dashboard-refresh.css'
+import './styles/utilities.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,6 +1,8 @@
-// Form controls: labelled field and the switch.
+// Form controls: labelled field and the switch (shadcn/ui Switch on Radix,
+// same API as before: checked, onChange, label, hint, compact).
 
 import { useId, type ReactNode } from 'react'
+import { Switch as SwitchRoot } from '../components/ui/switch'
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -31,15 +33,14 @@ export function Switch({
 }) {
   const id = useId()
   return (
-    <label className={'switch' + (disabled ? ' disabled' : '') + (compact ? ' compact' : '')} htmlFor={id}>
+    <div className={'switch' + (disabled ? ' disabled' : '') + (compact ? ' compact' : '')}>
       {label !== undefined && (
-        <span className="text">
+        <label className="text" htmlFor={id}>
           <span>{label}</span>
           {hint && <span className="hint">{hint}</span>}
-        </span>
+        </label>
       )}
-      <input id={id} type="checkbox" role="switch" aria-label={ariaLabel} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="knob" aria-hidden />
-    </label>
+      <SwitchRoot id={id} aria-label={ariaLabel ?? label} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
   )
 }

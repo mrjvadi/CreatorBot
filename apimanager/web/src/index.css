@@ -2,6 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --background: 210 40% 98%; --foreground: 222 47% 11%;
+    --card: 0 0% 100%; --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%; --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%; --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%; --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%; --muted-foreground: 215 16% 47%;
+    --accent: 214 95% 93%; --accent-foreground: 221 83% 45%;
+    --destructive: 0 72% 51%; --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%; --input: 214 32% 82%; --ring: 221 83% 53%;
+    --radius: 0.75rem;
+  }
+  .dark {
+    --background: 258 60% 6%; --foreground: 210 40% 98%;
+    --card: 258 45% 10%; --card-foreground: 210 40% 98%;
+    --popover: 258 45% 10%; --popover-foreground: 210 40% 98%;
+    --primary: 262 83% 58%; --primary-foreground: 0 0% 100%;
+    --secondary: 258 30% 16%; --secondary-foreground: 210 40% 98%;
+    --muted: 258 30% 16%; --muted-foreground: 215 20% 65%;
+    --accent: 262 50% 20%; --accent-foreground: 263 90% 82%;
+    --destructive: 0 63% 45%; --destructive-foreground: 0 0% 100%;
+    --border: 258 30% 20%; --input: 258 25% 28%; --ring: 262 83% 65%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
 html,
 body,
 #root {

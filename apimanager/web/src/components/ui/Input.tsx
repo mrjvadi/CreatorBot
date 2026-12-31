@@ -1,5 +1,6 @@
 import { InputHTMLAttributes, forwardRef } from "react";
 import clsx from "clsx";
+import { Input as ShadcnInput } from "./shadcn/input";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -16,7 +17,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {label}
           </label>
         )}
-        <input
+        <ShadcnInput
           ref={ref}
           id={inputId}
           aria-invalid={!!error}

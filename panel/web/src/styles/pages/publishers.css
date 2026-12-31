@@ -6,7 +6,7 @@
 .pub-more { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
 .pub-h3 { margin: var(--sp-2) 0 0; font-size: var(--fs-md); }
 .pub-flag { color: var(--danger); font-weight: 600; }
-.pub-key { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-key { max-width: 14ch; overflow-wrap: anywhere; }
 .pub-card-pad { padding: var(--sp-4) var(--sp-4) 0; }
 
 /* review queue */

@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useT } from '../i18n'
 import { Field } from './form'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { m } from '../components/motion'
 
 // Confirm is a native <dialog>: focus-trapped, escapable, styled once.
 export function Confirm({
@@ -34,6 +37,7 @@ export function Confirm({
   }, [open])
   return (
     <dialog ref={ref} onClose={onClose}>
+      <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       {!plain && (
         <div className="dlg-ico" aria-hidden>
           <AlertTriangle size={20} />
@@ -42,13 +46,14 @@ export function Confirm({
       <h2>{title}</h2>
       <div className="muted small">{body}</div>
       <div className="actions">
-        <button type="button" className="secondary" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           {t('Cancel')}
-        </button>
-        <button type="button" className={plain ? '' : 'danger solid'} onClick={onConfirm}>
+        </Button>
+        <Button type="button" variant={plain ? 'default' : 'destructive'} onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
+      </m.div>
     </dialog>
   )
 }
@@ -91,6 +96,7 @@ export function Prompt({
   }, [open])
   return (
     <dialog ref={ref} onClose={onClose}>
+      <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       <h2>{title}</h2>
       {body && (
         <div className="muted small" style={{ marginBottom: 10 }}>
@@ -101,17 +107,18 @@ export function Prompt({
         {multiline ? (
           <textarea rows={4} value={value} placeholder={placeholder} onChange={(e) => setValue(e.target.value)} />
         ) : (
-          <input value={value} placeholder={placeholder} onChange={(e) => setValue(e.target.value)} />
+          <Input value={value} placeholder={placeholder} onChange={(e) => setValue(e.target.value)} />
         )}
       </Field>
       <div className="actions">
-        <button type="button" className="secondary" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           {t('Cancel')}
-        </button>
-        <button type="button" className={danger ? 'danger' : ''} disabled={!!multiline && !value.trim()} onClick={() => onConfirm(value)}>
+        </Button>
+        <Button type="button" variant={danger ? 'destructive' : 'default'} disabled={!!multiline && !value.trim()} onClick={() => onConfirm(value)}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
+      </m.div>
     </dialog>
   )
 }

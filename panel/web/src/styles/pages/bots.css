@@ -33,13 +33,13 @@
 .bot-card.good .bot-ico { background: var(--ok-soft); color: var(--ok); }
 .bot-card.bad .bot-ico { background: var(--danger-soft); color: var(--danger); }
 .bot-id { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
-.bot-id h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot-id h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .bot-link { color: var(--text); }
 .bot-link:hover { text-decoration: none; }
 .bot-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
 .bot-link:focus-visible { outline: none; }
 .bot-card:has(.bot-link:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
-.bot-handle { display: block; color: var(--muted); font-size: var(--fs-sm); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot-handle { display: block; color: var(--muted); font-size: var(--fs-sm); font-family: var(--font-mono); overflow-wrap: anywhere; }
 .bot-top > .chip { flex: none; align-self: flex-start; }
 .bot-plan { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); min-block-size: 24px; }
 .bot-product { margin-inline-end: 2px; }

@@ -2,6 +2,7 @@ import { MoreHorizontal } from 'lucide-react'
 import { useT } from '../i18n'
 import { Link } from '../lib'
 import type { ShellItem } from './types'
+import { m } from '../components/motion'
 
 /** Phone bottom tabs: up to four pages and "More", which opens the drawer. */
 export function Tabbar({ items, label, onMore }: { items: ShellItem[]; label: string; onMore: () => void }) {
@@ -13,6 +14,7 @@ export function Tabbar({ items, label, onMore }: { items: ShellItem[]; label: st
       {phoneItems.map((i) => (
         <Link key={i.path} to={i.path} className={'tab' + (i.active ? ' active' : '')} aria-current={i.active ? 'page' : undefined}>
           <span className="tab-ico">
+            {i.active && <m.span layoutId="tabbar-active" className="tab-pill" aria-hidden />}
             <i.icon aria-hidden />
           </span>
           {t(i.label)}
@@ -20,6 +22,7 @@ export function Tabbar({ items, label, onMore }: { items: ShellItem[]; label: st
       ))}
       <button type="button" className={'tab' + (moreActive ? ' active' : '')} aria-haspopup="dialog" onClick={onMore}>
         <span className="tab-ico">
+          {moreActive && <m.span layoutId="tabbar-active" className="tab-pill" aria-hidden />}
           <MoreHorizontal aria-hidden />
         </span>
         {t('More')}

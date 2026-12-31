@@ -11,7 +11,22 @@ export default defineConfig({
   base: '/',
   // Single files shared with the product panels (products/webkit). They use
   // this app's React.
-  resolve: { alias: { '@kit': path.resolve(import.meta.dirname, '../../products/webkit/src'), react: path.resolve(import.meta.dirname, 'node_modules/react') }, dedupe: ['react'] },
+  resolve: {
+    alias: {
+      '@kit': path.resolve(import.meta.dirname, '../../products/webkit/src'),
+      react: path.resolve(import.meta.dirname, 'node_modules/react'),
+      'react-dom': path.resolve(import.meta.dirname, 'node_modules/react-dom'),
+      'lucide-react': path.resolve(import.meta.dirname, 'node_modules/lucide-react'),
+      motion: path.resolve(import.meta.dirname, 'node_modules/motion'),
+      clsx: path.resolve(import.meta.dirname, 'node_modules/clsx'),
+      'tailwind-merge': path.resolve(import.meta.dirname, 'node_modules/tailwind-merge'),
+      'class-variance-authority': path.resolve(import.meta.dirname, 'node_modules/class-variance-authority'),
+      '@radix-ui/react-slot': path.resolve(import.meta.dirname, 'node_modules/@radix-ui/react-slot'),
+      '@radix-ui/react-separator': path.resolve(import.meta.dirname, 'node_modules/@radix-ui/react-separator'),
+      '@radix-ui/react-switch': path.resolve(import.meta.dirname, 'node_modules/@radix-ui/react-switch'),
+    },
+    dedupe: ['react', 'react-dom', 'motion'],
+  },
   build: {
     outDir: '../internal/hub/dist',
     emptyOutDir: true,

@@ -8,6 +8,19 @@ export default {
         sans: ["Vazirmatn", "system-ui", "sans-serif"],
       },
       colors: {
+        // shadcn/ui semantic tokens (values in index.css, light + dark)
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
+        popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
+        primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
+        secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
+        muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
+        accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
+        destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
         // پالت اصلی (فروشگاهی/آبی) — همچنان برای حالت روشن نگه داشته شده.
         brand: {
           50: "#eef6ff",
@@ -78,6 +91,7 @@ export default {
         "brand-gradient-soft": "linear-gradient(135deg, rgba(124,58,237,0.18) 0%, rgba(192,38,211,0.14) 55%, rgba(236,72,153,0.12) 100%)",
         "glow-radial": "radial-gradient(60% 50% at 50% 0%, rgba(124,58,237,0.25) 0%, rgba(10,7,19,0) 70%)",
       },
+      borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
       boxShadow: {
         card: "0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.06)",
         popover: "0 4px 6px -1px rgb(0 0 0 / 0.08), 0 10px 20px -4px rgb(0 0 0 / 0.08)",

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import "./i18n";
 import App from "./App";
 import "./index.css";
+import { MotionProvider } from "./components/motion";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,8 +36,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
-        <LocalizedToaster />
+        <MotionProvider>
+          <App />
+          <LocalizedToaster />
+        </MotionProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>

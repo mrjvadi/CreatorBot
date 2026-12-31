@@ -5,15 +5,19 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode 
 import { AlertCircle, Check, ChevronLeft, Copy, LoaderCircle, type LucideIcon } from 'lucide-react'
 import { copyText } from './copy'
 import { haptic } from './telegram'
+import { Button as ShadcnButton } from '../components/ui/button'
+import { Card as ShadcnCard } from '../components/ui/card'
+import { m } from '../components/motion'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'quiet' | 'danger'; busy?: boolean; icon?: LucideIcon; wide?: boolean }
 
 export function Button({ variant = 'primary', busy, icon: Icon, wide, children, className = '', disabled, ...rest }: ButtonProps) {
+  const shadcnVariant = variant === 'primary' ? 'default' : variant === 'secondary' ? 'outline' : variant === 'danger' ? 'destructive' : 'ghost'
   return (
-    <button type="button" className={`m-btn m-btn-${variant}${wide ? ' m-wide' : ''} ${className}`} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+    <ShadcnButton type="button" variant={shadcnVariant} size="lg" className={`m-btn m-btn-${variant}${wide ? ' m-wide' : ''} ${className}`} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {busy ? <LoaderCircle className="spin" aria-hidden /> : Icon && <Icon aria-hidden />}
       {children}
-    </button>
+    </ShadcnButton>
   )
 }
 
@@ -43,7 +47,7 @@ export function CopyButton({ text, label, done, compact, variant = 'secondary' }
 
 export function Card({ children, className = '', title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={`m-card ${className}`}>
+    <ShadcnCard as="section" className={`m-card nil:gap-0 nil:py-0 ${className}`}>
       {(title || action) && (
         <header className="m-card-head">
           <h2>{title}</h2>
@@ -51,7 +55,7 @@ export function Card({ children, className = '', title, action }: { children: Re
         </header>
       )}
       {children}
-    </section>
+    </ShadcnCard>
   )
 }
 
@@ -70,7 +74,7 @@ export function Row({ icon: Icon, title, sub, extra, value, onClick, lead, tone 
     </>
   )
   return onClick ? (
-    <button type="button" className="m-row m-row-press" onClick={onClick}>{body}</button>
+    <m.button type="button" className="m-row m-row-press" onClick={onClick} whileTap={{ scale: 0.99 }}>{body}</m.button>
   ) : (
     <div className="m-row">{body}</div>
   )
@@ -119,6 +123,7 @@ export function TabBar({ items, active, onPick, label }: { items: TabItem[]; act
     <nav className="m-tabs" aria-label={label}>
       {items.map(({ id, label: text, icon: Icon }) => (
         <button key={id} type="button" className={id === active ? 'on' : ''} aria-current={id === active ? 'page' : undefined} onClick={() => { if (id !== active) haptic('select'); onPick(id) }}>
+          {id === active && <m.span layoutId="miniapp-tab-active" className="m-tab-pill" aria-hidden />}
           <Icon aria-hidden />
           <span>{text}</span>
         </button>

@@ -17,7 +17,7 @@
 .brand-mark svg { width: 19px; height: 19px; stroke-width: 1.75; }
 .sb-brand-text { min-width: 0; flex: 1; line-height: 1.35; }
 .sb-brand-name { color: #fff; font-weight: 700; font-size: var(--fs-lg); }
-.sb-brand-sub { color: var(--nav-muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; }
+.sb-brand-sub { color: var(--nav-muted); font-size: var(--fs-xs); overflow-wrap: anywhere; direction: ltr; text-align: start; }
 .sidebar .sb-collapse { background: transparent; color: var(--nav-muted); width: 32px; min-height: 32px; padding: 0; border-radius: 8px; flex: none; }
 .sidebar .sb-collapse:hover { background: var(--nav-hover); color: #fff; }
 .sb-nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; padding-block: 2px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
@@ -30,7 +30,7 @@
 .sidebar .sb-link:hover, .sidebar button.sb-group-btn:hover { background: var(--nav-hover); color: #fff; text-decoration: none; }
 .sidebar .sb-link.active { background: var(--nav-active); color: var(--nav-active-text); box-shadow: 0 4px 14px rgba(29, 99, 237, .35); }
 .sidebar .sb-group-btn.has-active { color: #fff; }
-.sb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-text { flex: 1; min-width: 0; overflow-wrap: break-word; line-height: 1.45; }
 .sb-chev { transition: rotate var(--t-base); opacity: .7; }
 .sb-group-btn[aria-expanded='true'] .sb-chev { rotate: 180deg; }
 .sb-pill { background: var(--danger-solid); color: #fff; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; }
@@ -47,7 +47,7 @@
 .avatar svg { width: 17px; height: 17px; }
 .sb-account-text { flex: 1; min-width: 0; line-height: 1.35; }
 .sb-account-name { color: #fff; font-weight: 600; font-size: var(--fs-sm); }
-.sb-account-sub { color: var(--nav-muted); font-size: var(--fs-xs); direction: ltr; text-align: start; overflow: hidden; text-overflow: ellipsis; }
+.sb-account-sub { color: var(--nav-muted); font-size: var(--fs-xs); direction: ltr; text-align: start; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* rail (collapsed) */
 .rail .sidebar { padding-inline: 10px; }
@@ -75,7 +75,7 @@
 }
 .search-btn:hover { background: var(--surface); border-color: var(--line-strong); }
 .search-btn svg { width: 16px; height: 16px; }
-.search-btn .grow { text-align: start; overflow: hidden; text-overflow: ellipsis; }
+.search-btn .grow { text-align: start; overflow-wrap: break-word; line-height: 1.4; }
 kbd { font: 600 11px/1 var(--font-mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: var(--muted); direction: ltr; }
 .tb-spacer { flex: 1; }
 .tb-menu, .tb-brand, .tb-search { display: none; }
@@ -150,10 +150,11 @@ dialog.palette::backdrop { background: var(--overlay); backdrop-filter: blur(2px
 }
 .tabbar .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--muted); font-size: 11.5px; font-weight: 600; min-height: 52px; padding: 0 2px; border-radius: 10px; text-decoration: none; }
 .tabbar .tab:hover { background: transparent; text-decoration: none; }
-.tab-ico { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background var(--t-fast); }
+.tab-ico { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; }
+.tab-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--accent-soft); }
+.tab-ico svg { position: relative; z-index: 1; }
 .tab-ico svg { width: 21px; height: 21px; stroke-width: 1.75; }
 .tabbar .tab.active { color: var(--accent); }
-.tabbar .tab.active .tab-ico { background: var(--accent-soft); }
 
 dialog.drawer {
   position: fixed; inset-block: 0; inset-inline: 0 auto; margin: 0; padding: 0; border: 0; height: 100dvh; max-height: 100dvh; width: min(86vw, 320px); max-width: none;
@@ -173,10 +174,10 @@ dialog.drawer .sidebar { position: static; height: 100%; width: 100%; border: 0;
   .tb-brand { align-items: center; gap: 8px; flex: 1; min-width: 0; font-weight: 700; padding-inline: 4px; }
   .tb-brand .brand-mark { width: 30px; height: 30px; border-radius: 9px; box-shadow: none; }
   .tb-brand .brand-mark svg { width: 16px; height: 16px; }
-  .tb-brand span.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; unicode-bidi: isolate; font-size: var(--fs-md); }
+  .tb-brand span.name { overflow-wrap: anywhere; line-height: 1.35; direction: ltr; unicode-bidi: isolate; font-size: var(--fs-md); }
   .tb-spacer { display: none; }
   .tabbar { display: grid; }
-  .content { padding: 12px 14px calc(var(--tabbar) + 32px + env(safe-area-inset-bottom, 0px)); }
+  .content { padding: 14px 14px calc(var(--tabbar) + 56px + env(safe-area-inset-bottom, 0px)); }
   .pop-panel, .pop-panel.up { position: fixed; inset: auto 0 0 0; width: auto; max-width: none; max-height: 80dvh; border-radius: 18px 18px 0 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .pop-backdrop { display: block; position: fixed; inset: 0; background: var(--overlay); z-index: 44; }
   .pop-wrap { position: static; }

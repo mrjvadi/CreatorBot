@@ -1,12 +1,10 @@
 import clsx from "clsx";
+import { Skeleton as ShadcnSkeleton } from "./shadcn/skeleton";
 
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div
-      className={clsx(
-        "animate-pulse-soft rounded-lg bg-slate-200 dark:bg-white/5",
-        className
-      )}
+    <ShadcnSkeleton
+      className={clsx("animate-pulse-soft rounded-lg bg-slate-200 dark:bg-white/5", className)}
     />
   );
 }

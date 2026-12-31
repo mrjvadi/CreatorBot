@@ -17,7 +17,7 @@
 .rp-plans li:first-child { border-block-start: 0; }
 .rp-rank { color: var(--text-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .rp-plan-main { display: flex; flex-direction: column; min-inline-size: 0; }
-.rp-plan-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rp-plan-main b { overflow-wrap: anywhere; font-weight: 600; }
 .rp-plan-main small, .rp-num small { color: var(--text-3); font-size: var(--fs-xs); }
 .rp-num { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; min-inline-size: 44px; }
 .rp-rev { font-weight: 600; min-inline-size: 90px; }

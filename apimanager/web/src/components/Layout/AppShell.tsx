@@ -34,6 +34,9 @@ import { useSidebarStore } from "@/lib/sidebar-store";
 import { useRequestLogStore } from "@/lib/request-log-store";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import type { Me } from "@/lib/types";
+import { AnimatePresence } from "motion/react";
+import { m, PageMotion } from "@/components/motion";
+import { Separator } from "@/components/ui/shadcn/separator";
 
 type NavItem = { to: string; labelKey: string; icon: typeof LayoutDashboard; end?: boolean };
 
@@ -115,15 +118,16 @@ export default function AppShell({ variant }: { variant: "user" | "admin" }) {
               title={showLabels ? undefined : t(item.labelKey)}
               aria-current={active ? "page" : undefined}
               className={clsx(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 !showLabels && "justify-center px-0",
                 active
-                  ? "bg-brand-gradient text-white shadow-glow"
+                  ? "text-white"
                   : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
               )}
             >
-              <item.icon className="h-4.5 w-4.5 shrink-0" />
-              {showLabels && <span className="truncate">{t(item.labelKey)}</span>}
+              {active && <m.span layoutId="apimanager-nav-active" className="absolute inset-0 rounded-xl bg-brand-gradient shadow-glow" aria-hidden />}
+              <item.icon className="relative h-4.5 w-4.5 shrink-0" />
+              {showLabels && <span className="relative break-words leading-snug">{t(item.labelKey)}</span>}
             </NavLink>
           );
         })}
@@ -148,7 +152,7 @@ export default function AppShell({ variant }: { variant: "user" | "admin" }) {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-sm font-bold text-white shadow-glow">
             C
           </div>
-          {!collapsed && <span className="truncate font-semibold">CreatorBot</span>}
+          {!collapsed && <span className="break-words font-semibold">CreatorBot</span>}
         </div>
 
         <nav aria-label="ناوبری اصلی" className="flex-1 space-y-1 overflow-y-auto">
@@ -275,7 +279,7 @@ export default function AppShell({ variant }: { variant: "user" | "admin" }) {
           className={clsx("mx-auto w-full max-w-[1600px] pt-5", variant === "user" && "user-mobile-content")}
         >
           <div key={location.pathname} className="animate-fade-in">
-            <Outlet />
+            <PageMotion route={location.pathname}><Outlet /></PageMotion>
           </div>
         </main>
       </div>
@@ -301,7 +305,7 @@ export default function AppShell({ variant }: { variant: "user" | "admin" }) {
                 )}
               >
                 <item.icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate">{t(item.labelKey)}</span>
+                <span className="max-w-full break-words leading-tight">{t(item.labelKey)}</span>
               </NavLink>
             );
           })}
@@ -338,12 +342,14 @@ function UserMenu({ me, onLogout }: { me?: Me; onLogout: () => void }) {
         </span>
         <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
       </button>
+      <AnimatePresence>
       {open && (
-        <div className="glass-card absolute end-0 z-40 mt-1.5 w-48 animate-fade-in py-1">
+        <m.div key="menu" className="glass-card absolute end-0 z-40 mt-1.5 w-56 py-1" initial={{ opacity: 0, y: -6, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.99 }}>
           <div className="border-b border-slate-100 px-3 py-2 dark:border-white/10">
-            <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{name}</p>
+            <p className="break-words text-sm font-medium text-slate-700 dark:text-slate-200">{name}</p>
             <p className="text-xs text-slate-400">{me?.user.role ?? "—"}</p>
           </div>
+          <Separator />
           <button
             onClick={onLogout}
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-fuchsia-300 dark:hover:bg-fuchsia-500/10"
@@ -351,8 +357,9 @@ function UserMenu({ me, onLogout }: { me?: Me; onLogout: () => void }) {
             <LogOut className="h-4 w-4" />
             {t("nav.logout")}
           </button>
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

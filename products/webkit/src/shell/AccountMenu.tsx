@@ -4,6 +4,9 @@ import { LANGS, useT } from '../i18n'
 import { useTheme } from '../ui'
 import { useDismiss } from './dismiss'
 import type { ShellAccount } from './types'
+import { AnimatePresence } from 'motion/react'
+import { m } from '../components/motion'
+import { Separator } from '../components/ui/separator'
 
 export function AccountMenu({ account, variant }: { account?: ShellAccount; variant: 'foot' | 'top' }) {
   const { t, lang, setLang } = useT()
@@ -33,10 +36,11 @@ export function AccountMenu({ account, variant }: { account?: ShellAccount; vari
           </span>
         </button>
       )}
+      <AnimatePresence>
       {open && (
         <>
           <div className="pop-backdrop" onClick={close} />
-          <div className={'pop-panel' + (variant === 'foot' ? ' up' : '')} role="menu">
+          <m.div key="menu" className={'pop-panel' + (variant === 'foot' ? ' up' : '')} role="menu" initial={{ opacity: 0, y: variant === 'foot' ? 6 : -6, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: variant === 'foot' ? 4 : -4, scale: 0.99 }}>
             <div className="pop-head">
               <div>
                 <h2>{who}</h2>
@@ -61,13 +65,14 @@ export function AccountMenu({ account, variant }: { account?: ShellAccount; vari
             <button type="button" className="menu-item" role="menuitem" onClick={toggle}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? t('Light mode') : t('Dark mode')}
             </button>
-            <div className="menu-sep" />
+            <Separator className="menu-sep nil:bg-border" />
             <a className="menu-item" role="menuitem" href="/#/bots">
               <ArrowRight className="flip-ltr" /> {t('All bots')}
             </a>
-          </div>
+          </m.div>
         </>
       )}
+      </AnimatePresence>
     </div>
   )
 }

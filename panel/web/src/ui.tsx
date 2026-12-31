@@ -25,6 +25,14 @@ import {
 } from 'react'
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Copy, Inbox, Info, Loader2, Moon, Search, Sun, Trash2, TrendingDown, TrendingUp, X, XCircle, type LucideIcon, Eye, EyeOff } from 'lucide-react'
 import { Card as CardRoot, CardHeader as CardHeaderRoot, CardTitle, CardDescription, CardAction } from './components/ui/card'
+import { Button as ShadcnButton } from './components/ui/button'
+import { Badge as ShadcnBadge } from './components/ui/badge'
+import { Input as ShadcnInput } from './components/ui/input'
+import { Switch as ShadcnSwitch } from './components/ui/switch'
+import { Alert as ShadcnAlert, AlertDescription } from './components/ui/alert'
+import { Skeleton as ShadcnSkeleton } from './components/ui/skeleton'
+import { AnimatePresence } from 'motion/react'
+import { m } from '@kit/components/motion'
 import { hasKey, useT } from './i18n'
 import { amount, Link, moneyPlain, n as fmtN, useMedia, when, whenFull, writeClipboard, type DateStyle } from './lib'
 
@@ -112,11 +120,14 @@ export function Button({
 }: BtnBase & { loading?: boolean; icon?: LucideIcon; disabledReason?: string; ref?: Ref<HTMLButtonElement> } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const reasonId = useId()
   const off = !!disabled || !!loading
+  const shadcnVariant = variant === 'primary' ? 'default' : variant === 'secondary' ? 'outline' : variant === 'danger-solid' ? 'destructive' : 'ghost'
   const btn = (
-    <button
+    <ShadcnButton
       {...rest}
       type={type}
       data-ui="btn"
+      variant={shadcnVariant}
+      size={size === 'sm' ? 'sm' : 'default'}
       className={btnClass(variant, size, className, block)}
       disabled={off}
       aria-busy={loading || undefined}
@@ -124,7 +135,7 @@ export function Button({
     >
       {loading ? <Loader2 className="spin" aria-hidden /> : Icon ? <Icon aria-hidden /> : null}
       <span className="btn-label">{children}</span>
-    </button>
+    </ShadcnButton>
   )
   if (disabled && disabledReason)
     return (
@@ -147,26 +158,30 @@ export function LinkButton({ to, href, variant = 'primary', size = 'md', block, 
       <span className="btn-label">{children}</span>
     </>
   )
+  const shadcnVariant = variant === 'primary' ? 'default' : variant === 'secondary' ? 'outline' : variant === 'danger-solid' ? 'destructive' : 'ghost'
   if (to !== undefined)
     return (
-      <Link to={to} className={cls}>
-        {inner}
-      </Link>
+      <ShadcnButton asChild variant={shadcnVariant} size={size === 'sm' ? 'sm' : 'default'} className={cls}>
+        <Link to={to}>{inner}</Link>
+      </ShadcnButton>
     )
   return (
-    <a href={href} className={cls} {...(external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}>
-      {inner}
-    </a>
+    <ShadcnButton asChild variant={shadcnVariant} size={size === 'sm' ? 'sm' : 'default'} className={cls}>
+      <a href={href} {...(external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}>
+        {inner}
+      </a>
+    </ShadcnButton>
   )
 }
 
 // IconButton: icon only, so the accessible name is REQUIRED (`label`), also
 // shown as a tooltip.
 export function IconButton({ icon: Icon, label, variant = 'ghost', size = 'md', loading, className, type = 'button', ...rest }: { icon: LucideIcon; label: string; variant?: ButtonVariant; size?: 'md' | 'sm'; loading?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'>) {
+  const shadcnVariant = variant === 'primary' ? 'default' : variant === 'secondary' ? 'outline' : variant === 'danger-solid' ? 'destructive' : 'ghost'
   return (
-    <button {...rest} type={type} data-ui="btn" aria-label={label} title={label} aria-busy={loading || undefined} disabled={rest.disabled || loading} className={btnClass(variant, size, 'btn-icon' + (className ? ' ' + className : ''))}>
+    <ShadcnButton {...rest} type={type} data-ui="btn" variant={shadcnVariant} size="icon" aria-label={label} title={label} aria-busy={loading || undefined} disabled={rest.disabled || loading} className={btnClass(variant, size, 'btn-icon' + (className ? ' ' + className : ''))}>
       {loading ? <Loader2 className="spin" aria-hidden /> : <Icon aria-hidden />}
-    </button>
+    </ShadcnButton>
   )
 }
 
@@ -198,12 +213,12 @@ export function PageHeader({ title, lead, action, back }: { title: ReactNode; le
 
 // Card is one level of box. Never put a Card inside a Card; inside use Section.
 export function Card({ children, flush, className, as = 'div' }: { children: ReactNode; flush?: boolean; className?: string; as?: 'div' | 'section' | 'article' }) {
-  return <CardRoot as={as} className={['card', flush && 'pad-0', className].filter(Boolean).join(' ')}>{children}</CardRoot>
+  return <CardRoot as={as} className={['card nil:gap-0 nil:py-0', flush && 'pad-0', className].filter(Boolean).join(' ')}>{children}</CardRoot>
 }
 
 export function CardHeader({ title, lead, action }: { title: ReactNode; lead?: ReactNode; action?: ReactNode }) {
   return (
-    <CardHeaderRoot className="card-head">
+    <CardHeaderRoot className="card-head nil:px-0">
       <div>
         <CardTitle as="h2">{title}</CardTitle>
         {lead && <CardDescription as="p" className="lead">{lead}</CardDescription>}
@@ -260,7 +275,7 @@ export function Stat({ icon: Icon, label, value, note, text, to, tone = 'blue', 
       {inner}
     </Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <CardRoot className={cls + ' nil:gap-0 nil:py-0'}>{inner}</CardRoot>
   )
 }
 
@@ -275,16 +290,16 @@ const toneIcon: Record<Tone, LucideIcon> = { neutral: Circle, info: Info, ok: Ch
 export function StatusChip({ tone = 'neutral', icon, children }: { tone?: Tone; icon?: LucideIcon; children: ReactNode }) {
   const Icon = icon ?? toneIcon[tone]
   return (
-    <span className={'chip chip-' + tone}>
+    <ShadcnBadge variant="secondary" className={'chip chip-' + tone + ' nil:rounded-full nil:border-transparent'}>
       <Icon aria-hidden />
       {children}
-    </span>
+    </ShadcnBadge>
   )
 }
 
 // Badge: a short label or count, no icon.
 export function Badge({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={'badge' + (tone === 'info' ? '' : ' badge-' + tone)}>{children}</span>
+  return <ShadcnBadge variant="secondary" className={'badge' + (tone === 'info' ? '' : ' badge-' + tone) + ' nil:rounded-full nil:border-transparent'}>{children}</ShadcnBadge>
 }
 
 // ── forms ──────────────────────────────────────────────────────────────────
@@ -345,7 +360,7 @@ export function FilePicker({ id, accept, file, onChange, 'aria-describedby': des
 
 // TextInput: 44px, 16px text (no iOS zoom). `ltr` for ids, domains, numbers.
 export function TextInput({ ltr, className, ...rest }: { ltr?: boolean; ref?: Ref<HTMLInputElement> } & InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={['input', ltr && 'input-ltr', className].filter(Boolean).join(' ')} {...(ltr ? { dir: 'ltr' } : {})} />
+  return <ShadcnInput {...rest} className={['input', ltr && 'input-ltr', className].filter(Boolean).join(' ')} {...(ltr ? { dir: 'ltr' } : {})} />
 }
 
 // SecretInput: a token or password with the show/hide button inside the field,
@@ -390,16 +405,15 @@ export function Switch({
 }) {
   const id = useId()
   return (
-    <label className={'switch' + (disabled ? ' disabled' : '') + (compact ? ' compact' : '')} htmlFor={id}>
+    <div className={'switch' + (disabled ? ' disabled' : '') + (compact ? ' compact' : '')}>
       {label !== undefined && (
-        <span className="text">
+        <label className="text" htmlFor={id}>
           <span>{label}</span>
           {hint && <span className="hint">{hint}</span>}
-        </span>
+        </label>
       )}
-      <input id={id} type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="knob" aria-hidden />
-    </label>
+      <ShadcnSwitch id={id} aria-label={label} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
   )
 }
 
@@ -551,15 +565,15 @@ export function Notice({
   const k = tone
   const Icon = k === 'error' ? XCircle : k === 'warn' ? AlertTriangle : k === 'info' ? Info : CheckCircle2
   return (
-    <div className={`notice notice-${k}`} role={k === 'error' ? 'alert' : 'status'}>
+    <ShadcnAlert variant={k === 'error' ? 'destructive' : 'default'} className={`notice notice-${k}`} role={k === 'error' ? 'alert' : 'status'}>
       <Icon aria-hidden />
-      <div className="notice-body">
+      <AlertDescription className="notice-body">
         {title && <strong className="notice-title">{title}</strong>}
         {children}
         {action && <div className="notice-actions">{action}</div>}
-      </div>
-      {onDismiss && <IconButton className="notice-x" icon={X} size="sm" label={t('Dismiss')} onClick={onDismiss} />}
-    </div>
+      </AlertDescription>
+      {onDismiss && <IconButton className="notice-x nil:col-start-2 nil:justify-self-end" icon={X} size="sm" label={t('Dismiss')} onClick={onDismiss} />}
+    </ShadcnAlert>
   )
 }
 
@@ -591,10 +605,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toasts" aria-live="polite" aria-relevant="additions">
+        <AnimatePresence>
         {toasts.map((x) => {
           const Icon = x.kind === 'ok' ? CheckCircle2 : x.kind === 'error' ? XCircle : Info
           return (
-            <div key={x.id} className={'toast ' + x.kind} role={x.kind === 'error' ? 'alert' : 'status'}>
+            <m.div key={x.id} className={'toast ' + x.kind} role={x.kind === 'error' ? 'alert' : 'status'} initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}>
               <Icon aria-hidden />
               <span>{x.text}</span>
               {x.action && (
@@ -611,9 +626,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </button>
               )}
               <IconButton className="toast-x" icon={X} size="sm" label={t('Dismiss')} onClick={() => drop(x.id)} />
-            </div>
+            </m.div>
           )
         })}
+        </AnimatePresence>
       </div>
     </ToastCtx.Provider>
   )
@@ -627,14 +643,14 @@ export function useToast() {
 
 export function EmptyState({ icon: Icon = Inbox, title, children, action }: { icon?: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="empty-state">
+    <CardRoot className="empty-state nil:gap-0 nil:py-0">
       <span className="empty-icon">
         <Icon aria-hidden />
       </span>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
       {action && <div className="empty-action">{action}</div>}
-    </div>
+    </CardRoot>
   )
 }
 
@@ -658,7 +674,7 @@ export function ErrorState({ error, onRetry, title }: { error?: string | null; o
   const { t } = useT()
   const text = useErrorText()
   return (
-    <div className="error-state" role="alert">
+    <CardRoot className="error-state nil:gap-0 nil:py-0" role="alert">
       <span className="empty-icon">
         <AlertTriangle aria-hidden />
       </span>
@@ -669,7 +685,7 @@ export function ErrorState({ error, onRetry, title }: { error?: string | null; o
           {t('Try again')}
         </Button>
       )}
-    </div>
+    </CardRoot>
   )
 }
 
@@ -694,14 +710,14 @@ function SkeletonShell({ children, label }: { children: ReactNode; label?: strin
   )
 }
 
-const bar = (w: string, key?: number) => <div key={key} className="skeleton" style={{ width: w }} />
+const bar = (w: string, key?: number) => <ShadcnSkeleton key={key} className="skeleton" style={{ width: w }} />
 
 function SkeletonList({ rows = 5 }: { rows?: number }) {
   return (
     <SkeletonShell>
       <div className="stack-sm">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="skeleton skel-row" />
+          <ShadcnSkeleton key={i} className="skeleton skel-row" />
         ))}
       </div>
     </SkeletonShell>
@@ -712,7 +728,7 @@ function SkeletonTiles({ count = 4 }: { count?: number }) {
     <SkeletonShell>
       <div className="skel-tiles">
         {Array.from({ length: count }, (_, i) => (
-          <div key={i} className="skeleton skel-tile" />
+          <ShadcnSkeleton key={i} className="skeleton skel-tile" />
         ))}
       </div>
     </SkeletonShell>
@@ -725,7 +741,7 @@ function SkeletonForm({ fields = 3 }: { fields?: number }) {
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="stack-sm">
             {bar('30%')}
-            <div className="skeleton skel-input" />
+            <ShadcnSkeleton className="skeleton skel-input" />
           </div>
         ))}
       </div>
@@ -736,15 +752,15 @@ function SkeletonPage() {
   return (
     <SkeletonShell>
       <div className="stack">
-        <div className="skeleton skel-h1" />
+        <ShadcnSkeleton className="skeleton skel-h1" />
         <div className="skel-tiles">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="skeleton skel-tile" />
+            <ShadcnSkeleton key={i} className="skeleton skel-tile" />
           ))}
         </div>
         <div className="stack-sm">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="skeleton skel-row" />
+            <ShadcnSkeleton key={i} className="skeleton skel-row" />
           ))}
         </div>
       </div>
@@ -775,7 +791,7 @@ export function Dialog({ open, onClose, title, icon: Icon, danger, children, act
   }, [open])
   return (
     <dialog ref={ref} aria-labelledby={titleId} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dlg-inner">
+      <m.div className="dlg-inner" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
         <div className="dlg-head">
           {Icon && (
             <span className={'dlg-icon' + (danger ? ' danger' : '')}>
@@ -789,7 +805,7 @@ export function Dialog({ open, onClose, title, icon: Icon, danger, children, act
         </div>
         {children && <div className="dlg-body">{children}</div>}
         {actions && <div className="actions">{actions}</div>}
-      </div>
+      </m.div>
     </dialog>
   )
 }
@@ -973,6 +989,7 @@ function useTabStrip() {
 }
 
 export function Tabs({ items, value, onChange, label }: { items: TabItem[]; value: string; onChange: (id: string) => void; label: string }) {
+  const indicator = useId()
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
   function key(e: KeyboardEvent, i: number) {
     const rtl = document.documentElement.dir === 'rtl'
@@ -1003,6 +1020,7 @@ export function Tabs({ items, value, onChange, label }: { items: TabItem[]; valu
             onKeyDown={(e) => key(e, i)}
           >
             {it.label}
+            {it.id === value && <m.span layoutId={indicator} className="tab-indicator" aria-hidden />}
           </button>
         ))}
       </div>
@@ -1011,6 +1029,7 @@ export function Tabs({ items, value, onChange, label }: { items: TabItem[]; valu
 }
 
 export function NavTabs({ items, label }: { items: { to: string; label: ReactNode; active: boolean }[]; label: string }) {
+  const indicator = useId()
   const root = useTabStrip()
   return (
     <nav className="tabs" aria-label={label} ref={root as never}>
@@ -1018,6 +1037,7 @@ export function NavTabs({ items, label }: { items: { to: string; label: ReactNod
         {items.map((it) => (
           <Link key={it.to} to={it.to} className="tab" current={it.active}>
             {it.label}
+            {it.active && <m.span layoutId={indicator} className="tab-indicator" aria-hidden />}
           </Link>
         ))}
       </div>

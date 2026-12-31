@@ -17,6 +17,8 @@ import { api, apiErrorMessage, unwrap } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { signTelegramAuth } from "@/lib/telegram-sign";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Alert, AlertDescription } from "@/components/ui/shadcn/alert";
 import { Input } from "@/components/ui/Input";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import type { TelegramAuthPayload } from "@/lib/types";
@@ -140,7 +142,7 @@ export default function Login() {
           <LanguageSwitcher />
         </div>
         <div className="flex flex-1 items-center justify-center p-4">
-          <div className="glass-card w-full max-w-sm p-8 text-center">
+          <Card className="w-full max-w-sm p-8 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-gradient text-white shadow-glow lg:hidden">
               <Bot className="h-6 w-6" />
             </div>
@@ -153,9 +155,9 @@ export default function Login() {
               ) : BOT_USERNAME ? (
                 <div ref={widgetRef} />
               ) : (
-                <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-start text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+                <Alert className="border-transparent bg-amber-50 text-start text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
+                  <AlertDescription className="text-xs text-amber-800 dark:text-amber-400">
                     <Trans
                       i18nKey="auth.missingUsernameWarning"
                       components={{
@@ -164,8 +166,8 @@ export default function Login() {
                         ),
                       }}
                     />
-                  </span>
-                </div>
+                  </AlertDescription>
+                </Alert>
               )}
             </div>
 
@@ -175,7 +177,7 @@ export default function Login() {
             </div>
 
             {DEV_LOGIN_ENABLED && <DevLogin loading={loading} onSubmitPayload={completeLogin} />}
-          </div>
+          </Card>
         </div>
       </div>
     </div>

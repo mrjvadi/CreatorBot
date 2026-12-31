@@ -1,6 +1,8 @@
 // Page structure: the title row, underline tabs and filter chips.
 
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { m } from '../components/motion'
+import { Button } from '../components/ui/button'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import { Link, n } from '../lib'
 
@@ -25,6 +27,7 @@ export function PageHead({ title, sub, children, back }: { title: string; sub?: 
 /** Underline tabs for page sections. They scroll sideways on a phone and keep the chosen tab in view. */
 export function Tabs<K extends string | number>({ tabs, value, onChange, label, sticky }: { tabs: { key: K; label: string; count?: number; icon?: LucideIcon }[]; value: K; onChange: (k: K) => void; label: string; sticky?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const indicator = useId()
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')
     el?.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -52,6 +55,7 @@ export function Tabs<K extends string | number>({ tabs, value, onChange, label, 
           {x.icon && <x.icon aria-hidden />}
           {x.label}
           {x.count !== undefined && <span className="count">{typeof x.count === 'number' ? n(x.count) : x.count}</span>}
+          {x.key === value && <m.span layoutId={indicator} className="tab-indicator" aria-hidden />}
         </button>
       ))}
     </div>
@@ -61,9 +65,9 @@ export function Tabs<K extends string | number>({ tabs, value, onChange, label, 
 /** Filter chip with an optional count. */
 export function Chip({ pressed, onClick, children, count }: { pressed: boolean; onClick: () => void; children: ReactNode; count?: number | string }) {
   return (
-    <button type="button" className="chip" aria-pressed={pressed} onClick={onClick}>
+    <Button type="button" variant={pressed ? 'secondary' : 'outline'} size="sm" className="chip nil:rounded-full" aria-pressed={pressed} onClick={onClick}>
       {children}
       {count !== undefined && <span className="count">{typeof count === 'number' ? n(count) : count}</span>}
-    </button>
+    </Button>
   )
 }

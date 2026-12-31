@@ -48,3 +48,7 @@ coverage.txt
 apimanager/web/vite.config.js
 apimanager/web/vite.config.d.ts
 *.tsbuildinfo
+
+# خروجی build پنل‌ها و وابستگی‌های فرانت در build ساخته می‌شوند
+node_modules/
+dist/

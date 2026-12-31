@@ -9,11 +9,13 @@ import './styles/base.css'
 import './styles/shell.css'
 import './styles/components.css'
 import './chart.css'
+import './styles/shadcn.css'
+import { MotionProvider } from './components/motion'
 
 export function mount(App: () => ReactNode) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <MotionProvider><App /></MotionProvider>
     </StrictMode>,
   )
 }

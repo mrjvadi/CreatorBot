@@ -1,0 +1,48 @@
+/* shadcn/ui utilities for the product panels. Tailwind runs with the
+   project prefix (nil:) and without preflight, so the existing panel CSS
+   keeps owning layout; semantic tokens map shadcn names onto the panel
+   tokens, which already carry light, dark and RTL. */
+@layer theme;
+@import "tailwindcss/theme.css" layer(theme) prefix(nil);
+/* Utilities stay unlayered and load after the panel CSS, so a shadcn
+   component wins over the legacy element styles it replaces. */
+@import "tailwindcss/utilities.css" prefix(nil) source(none);
+@source "../components";
+@source "../ui";
+@source "../shell";
+@source "../miniapp";
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent-solid);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface-3);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent);
+  --color-destructive: var(--danger-solid);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--ring);
+  --font-sans: var(--font);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

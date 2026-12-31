@@ -81,7 +81,7 @@ dialog:has(.tg-add) .dlg-body { max-height: min(70vh, 640px); overflow-y: auto; 
 .tg-tabs { margin: calc(var(--sp-2) * -1) 0 var(--sp-4); }
 .tg-tag { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 24px; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; }
 .tg-tag svg { width: 12px; height: 12px; flex: none; }
-.tg-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; }
+.tg-tag span { overflow-wrap: anywhere; max-width: 22ch; }
 .tg-tag:hover { text-decoration: none; background: var(--surface-2); }
 .tg-tag.is-more { background: var(--surface-2); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .tg-tagrow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
@@ -181,7 +181,7 @@ dialog:has(.tg-add) .dlg-body { max-height: min(70vh, 640px); overflow-y: auto; 
 .tga-avatar.is-lg svg { width: 26px; height: 26px; }
 .tga-name { display: flex; flex-direction: column; min-width: 0; flex: 1; color: var(--text); text-decoration: none; gap: 2px; }
 .tga-name:hover { text-decoration: none; color: var(--accent); }
-.tga-name strong { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tga-name strong { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .tga-sub { display: flex; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); min-width: 0; overflow: hidden; }
 .tga-flood { margin: 0; }
 .tga-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Badge as ShadcnBadge } from "./shadcn/badge";
 import { useTranslation } from "react-i18next";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -22,15 +23,16 @@ export function StatusBadge({ status, size = "md" }: { status: string; size?: "s
   const key = status?.toLowerCase?.() ?? "";
   const label = t(`status.${key}`, { defaultValue: status });
   return (
-    <span
+    <ShadcnBadge
+      variant="secondary"
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full font-medium ring-1 ring-inset",
+        "gap-1.5 rounded-full font-medium ring-1 ring-inset border-transparent",
         size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         STATUS_STYLES[key] ?? "bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10"
       )}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {label}
-    </span>
+    </ShadcnBadge>
   );
 }

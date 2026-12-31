@@ -117,3 +117,7 @@ button.m-icon-btn svg { width: 18px; height: 18px; }
 
 input.m-input:not([type='checkbox']) { font-size: 16px; min-height: 46px; background: var(--m-fill); border: 1px solid transparent; border-radius: 12px; color: var(--m-text); width: 100%; padding: 9px 12px; }
 input.m-input:not([type='checkbox']):focus { border-color: var(--m-accent); box-shadow: none; }
+
+.m-tabs button { position: relative; }
+.m-tab-pill { position: absolute; inset: 4px 8px; border-radius: 14px; background: var(--accent-soft, rgba(29,99,237,.14)); }
+.m-tabs button svg, .m-tabs button span { position: relative; z-index: 1; }
