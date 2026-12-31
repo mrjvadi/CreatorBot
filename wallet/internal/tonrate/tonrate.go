@@ -1,7 +1,10 @@
-// Package tonrate is the one shared path from a Toman price to a TON
-// amount: the rate comes from baseprog's existing currency service over
-// NATS (svc.v1.currency.symbol, symbol "gram" — TON's listing name there),
-// never from a per-bot fork, a hard-coded number or an operator env var.
+// Package tonrate is this platform's consumer of the shared baseprog
+// rate: baseprog serves all of the owner's projects, and its generic
+// currency contract (svc.v1.currency.symbol, symbol "gram" — TON's
+// listing name there) is what any of his projects calls directly.
+// Only this platform's own Toman prices and nanoTON conversion live
+// here; the rate itself is never fetched per bot, per project, from a
+// hard-coded number or from an operator env var.
 //
 // Fail closed: no answer, a wrong symbol or currency, a non-positive
 // price, or a quote older than MaxAge (or stamped in the future beyond a
