@@ -1203,12 +1203,14 @@ func TestEachInstanceHasItsOwnRoleAndInbox(t *testing.T) {
 		t.Fatalf("instances share a role or inbox: %q %q", a.Name, b.Name)
 	}
 	for _, r := range []natsroles.Role{a, b} {
-		own := strings.TrimPrefix(r.Name, "product-")
+		// The inbox is named by the hash token, the entitlement subject by
+		// the raw instance id (the role's IdentityID).
+		token := strings.TrimPrefix(r.Name, "product-")
 		for _, s := range r.Subscribe {
-			if strings.Contains(s, "entitlement.changed.") && !strings.HasSuffix(s, "."+own) {
+			if strings.Contains(s, "entitlement.changed.") && !strings.HasSuffix(s, "."+r.IdentityID) {
 				t.Errorf("%s hears another instance's entitlement: %q", r.Name, s)
 			}
-			if strings.HasPrefix(s, "_INBOX.") && !strings.HasPrefix(s, "_INBOX."+own+".") {
+			if strings.HasPrefix(s, "_INBOX.") && !strings.HasPrefix(s, "_INBOX."+token+".") {
 				t.Errorf("%s reads another inbox: %q", r.Name, s)
 			}
 		}

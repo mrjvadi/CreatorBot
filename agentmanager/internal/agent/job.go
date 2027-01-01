@@ -200,7 +200,9 @@ func (a *Agent) jobEnv(req agentv1.JobRequest) ([]string, error) {
 	merged[productv1.EnvProduct] = req.Product
 	merged[productv1.EnvVersion] = req.Version
 	merged[productv1.EnvJob] = productv1.MigrateArg
-	return sortedEnv(merged), nil
+	// A job is not an instance: no identity, neither a per-instance one
+	// nor a shared seed left in base.env.
+	return stripIdentity(sortedEnv(merged)), nil
 }
 
 // jobStatusOf derives a job's state from its container: the container is the

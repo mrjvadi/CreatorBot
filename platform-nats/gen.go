@@ -53,7 +53,7 @@ func GenerateInstances(dir string, servers, instances []string, includeDev bool)
 	if err != nil {
 		return nil, err
 	}
-	for _, sub := range []string{"seeds", "env"} {
+	for _, sub := range []string{"seeds", "env", filepath.Join("env", "instances")} {
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o700); err != nil {
 			return nil, err
 		}
@@ -111,6 +111,16 @@ func GenerateInstances(dir string, servers, instances []string, includeDev bool)
 			return nil, err
 		}
 		g.Files = append(g.Files, envPath)
+		if pd.role.Product {
+			// The agent's identity directory: one file per instance, named
+			// product-<token>.env, which the agent hands to that instance
+			// alone. Same content as env/<role>.env, never a shared file.
+			instPath := filepath.Join(dir, "env", "instances", pd.role.Name+".env")
+			if err := writeEnv(instPath, pd.seedPath, pd.role, pd.identityID, pd.signingKey, registry); err != nil {
+				return nil, err
+			}
+			g.Files = append(g.Files, instPath)
+		}
 	}
 	auth.WriteString("  ]\n}\n")
 
@@ -199,11 +209,14 @@ func writeAllow(b *strings.Builder, kind string, subjects []string) {
 	b.WriteString("        ] }\n")
 }
 
-// identityID is the signing identity a role's process runs as: the instance
-// id for a product role, the role name for a central service.
+// identityID is the signing identity a role's process runs as: the full
+// instance id for a product role (its Name holds only the hash token), the
+// role name for a central service. It comes from the role itself, never
+// from trimming the name: a name-derived id is how a colon-carrying
+// instance id was once lost.
 func identityID(r Role) string {
-	if strings.HasPrefix(r.Name, "product-") {
-		return strings.TrimPrefix(r.Name, "product-")
+	if r.IdentityID != "" {
+		return r.IdentityID
 	}
 	return r.Name
 }
@@ -254,7 +267,7 @@ func writeEnv(path, seedPath string, r Role, id, signingSeed string, registry id
 	// This identity's own signing key and the public registry. No shared
 	// secret: the seed below signs only as this identity, and the registry
 	// holds public keys only.
-	if strings.HasPrefix(r.Name, "product-") {
+	if r.Product {
 		fmt.Fprintf(&b, "PRODUCT_INSTANCE_ID=%s\n", id)
 		fmt.Fprintf(&b, "PRODUCT_SIGNING_KEY=%s\n", signingSeed)
 	} else {

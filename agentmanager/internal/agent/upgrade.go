@@ -52,12 +52,21 @@ func roleOf(st runtime.State) string {
 	return ""
 }
 
-// withoutSettings returns env without PRODUCT_SETTINGS.
+// withoutSettings returns env without PRODUCT_SETTINGS and without the
+// instance's identity secrets: the finished journal is a report that
+// outlives the work, and neither the renter's settings nor the signing
+// key or NATS seed belongs in it. (SERVICE_PUBLIC_KEYS is public and the
+// inbox prefix names no secret; both may stay.)
 func withoutSettings(env []string) []string {
-	prefix := productv1.EnvSettings + "="
+	drop := map[string]bool{
+		productv1.EnvSettings: true,
+		"PRODUCT_SIGNING_KEY": true,
+		"NATS_NKEY_SEED":      true,
+	}
 	out := make([]string, 0, len(env))
 	for _, kv := range env {
-		if !strings.HasPrefix(kv, prefix) {
+		k, _, _ := strings.Cut(kv, "=")
+		if !drop[k] {
 			out = append(out, kv)
 		}
 	}
@@ -290,6 +299,13 @@ func (a *Agent) upgradeEnv(inst, product, version string, cur runtime.State, set
 	merged[productv1.EnvPublicAddr] = ":" + publicPort
 	if a.cfg.PlatformKey != "" {
 		merged[productv1.EnvPlatformKey] = a.cfg.PlatformKey
+	}
+	// The instance's own identity, read now and over any shared seed in
+	// the files or the old container. IdentityDir set and the file
+	// missing or another instance's: refuse the upgrade (fail closed)
+	// before anything is touched.
+	if err := a.mergeIdentity(merged, inst); err != nil {
+		return nil, err
 	}
 	return sortedEnv(merged), nil
 }

@@ -9,7 +9,7 @@ import (
 func setEnv(t *testing.T, kv map[string]string) {
 	t.Helper()
 	for _, k := range []string{"ALLOWED_IMAGES_FILE", "UPGRADE_MONITOR", "UPGRADE_STABLE", "UPGRADE_PROBE_EVERY", "UPGRADE_ROLLBACK_WAIT", "JOB_RETENTION", "SERVER_ID", "DATA_ROOT", "ALLOWED_IMAGES", "ALLOWED_CALLERS", "PRODUCT_USER", "CPUS",
-		"MEMORY_BUDGET_MB", "PRODUCT_NETWORK", "PRODUCT_RESTRICTED_NETWORK", "TICK_EVERY", "HEALTH_PROBE", "CHOWN_DATA", "HEALTH_ADDR", "INSTANCE_ID", "DOCKER_HOST", "CAPACITY"} {
+		"MEMORY_BUDGET_MB", "IDENTITY_DIR", "PRODUCT_NETWORK", "PRODUCT_RESTRICTED_NETWORK", "TICK_EVERY", "HEALTH_PROBE", "CHOWN_DATA", "HEALTH_ADDR", "INSTANCE_ID", "DOCKER_HOST", "CAPACITY"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("CAPACITY", "3")
@@ -71,5 +71,27 @@ func TestLoadConfigImagesNameTheBadIndex(t *testing.T) {
 	c, err := loadConfig()
 	if err != nil || len(c.AllowedImages) != 2 || c.dockerScheme() != "tcp" {
 		t.Errorf("list: %+v %v", c, err)
+	}
+}
+
+// IDENTITY_DIR reaches the agent config; unset stays empty (no
+// per-instance identity injected).
+func TestLoadConfigIdentityDir(t *testing.T) {
+	setEnv(t, map[string]string{"SERVER_ID": "s1", "DATA_ROOT": "/srv/data"})
+	c, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.IdentityDir != "" || c.agentConfig().IdentityDir != "" {
+		t.Errorf("IdentityDir = %q, want empty by default", c.IdentityDir)
+	}
+	setEnv(t, map[string]string{"SERVER_ID": "s1", "DATA_ROOT": "/srv/data",
+		"IDENTITY_DIR": "/etc/agentd/identity"})
+	c, err = loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.IdentityDir != "/etc/agentd/identity" || c.agentConfig().IdentityDir != "/etc/agentd/identity" {
+		t.Errorf("IdentityDir = %q / %q", c.IdentityDir, c.agentConfig().IdentityDir)
 	}
 }

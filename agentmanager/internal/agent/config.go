@@ -43,7 +43,13 @@ type Config struct {
 	// interprets bind paths on the host (DESIGN.md §12).
 	DataRoot string
 	EnvDir   string
-	Network  string
+	// IdentityDir holds one product-<token>.env per instance (the
+	// env/instances directory platform-nats generates). Empty: no
+	// per-instance identity is injected. Set: provision and upgrade fail
+	// closed when an instance's file is missing or names another instance
+	// (identity.go).
+	IdentityDir string
+	Network     string
 	// RestrictedNetwork has no route out; empty when this server has none.
 	RestrictedNetwork string
 
@@ -177,6 +183,8 @@ func (c Config) validate() error {
 		return errors.New("agent: ServerID must be one literal token, never a wildcard")
 	case !strings.HasPrefix(c.DataRoot, "/"):
 		return errors.New("agent: DataRoot must be an absolute path")
+	case c.IdentityDir != "" && !strings.HasPrefix(c.IdentityDir, "/"):
+		return errors.New("agent: IdentityDir must be an absolute path")
 	case !validNonRootUser(c.User):
 		return errors.New("agent: User must be non-root numeric uid:gid")
 	case !validNetworkName(c.Network):

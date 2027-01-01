@@ -684,6 +684,12 @@ func (a *Agent) buildEnv(req agentv1.ProvisionRequest) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The instance's own identity, over any shared seed in the files.
+	// IdentityDir set and the file missing or another instance's: refuse
+	// (fail closed) rather than start under a shared identity.
+	if err := a.mergeIdentity(merged, req.Instance); err != nil {
+		return nil, err
+	}
 	merged[productv1.EnvInstanceID] = req.Instance
 	merged[productv1.EnvProduct] = req.Product
 	merged[productv1.EnvVersion] = req.Version

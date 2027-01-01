@@ -98,7 +98,11 @@ func (a *Agent) Reconfigure(ctx context.Context, req agentv1.ReconfigureRequest)
 		// A reconfigure whose create failed left no container; retry it from
 		// the spec kept in memory.
 		spec := failed.Spec
-		spec.Env, spec.Labels = withEgress(withPublicURL(spec.Env, req.PublicURL),
+		env, err := a.refreshIdentity(spec.Env, inst)
+		if err != nil {
+			return zero, a.internalErr("reconfigure", inst, err)
+		}
+		spec.Env, spec.Labels = withEgress(withPublicURL(env, req.PublicURL),
 			withReconfigureLabels(spec.Labels, req.PublicURL, req.Key), req.Egress)
 		spec.Network = a.networkOf(spec.Labels)
 		if !a.startReconfigure(inst, req.Key, req.PublicURL, "", spec) {
@@ -120,7 +124,14 @@ func (a *Agent) Reconfigure(ctx context.Context, req agentv1.ReconfigureRequest)
 	if mem <= 0 {
 		mem = a.cfg.DefaultMemoryMB * mib
 	}
-	env, labels := withEgress(withPublicURL(st.Env, req.PublicURL),
+	// The identity is refreshed from the instance's file, not copied from
+	// the container being replaced: a container still running under a
+	// shared identity comes back under its own.
+	refreshed, err := a.refreshIdentity(st.Env, inst)
+	if err != nil {
+		return zero, a.internalErr("reconfigure", inst, err)
+	}
+	env, labels := withEgress(withPublicURL(refreshed, req.PublicURL),
 		withReconfigureLabels(st.Labels, req.PublicURL, req.Key), req.Egress)
 	spec := runtime.Spec{
 		Name:         containerName(inst),

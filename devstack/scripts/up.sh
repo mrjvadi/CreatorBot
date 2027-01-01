@@ -103,7 +103,8 @@ NA="$DEV/nats-auth"
 mkdir -p "$NA/server"
 cp -f "$NA/nats.conf" "$NA/auth.conf" "$NA/server/"
 chmod 755 "$NA/server"; chmod 644 "$NA/server/nats.conf" "$NA/server/auth.conf"
-chmod 700 "$NA" "$NA/seeds" "$NA/env"; chmod 600 "$NA"/seeds/* "$NA"/env/*
+chmod 700 "$NA" "$NA/seeds" "$NA/env" "$NA/env/instances"
+chmod 600 "$NA"/seeds/* "$NA"/env/*.env "$NA"/env/instances/*.env
 
 # ── env files agentd hands to products ───────────────────────────────────
 say "write env/base.env and env/uploader.env"
@@ -113,8 +114,11 @@ REDIS_URL=redis://redis:6379/0
 TELEGRAM_API_BASE=http://faketg:8080
 PRODUCT_PANEL_URL=http://127.0.0.1:$(get_kv PANEL_PORT)
 EOT
-# Every product shares the `product` role: its seed and inbox prefix.
-cat "$NA/env/product.env" >>"$DEV/env/base.env"
+# No shared product identity in base.env: every instance runs under its
+# own seed, inbox and signing key (env/instances/product-<token>.env,
+# injected by agentd from IDENTITY_DIR). Appending the dev `product`
+# role here would hand every instance, and every migrate job, one shared
+# seed and inbox.
 cat >"$DEV/env/uploader.env" <<EOT
 UPLOADER_POSTGRES_DSN=postgres://uploader_login:$(get_kv UPLOADER_DB_PASSWORD)@postgres:5432/uploader?sslmode=disable
 EOT

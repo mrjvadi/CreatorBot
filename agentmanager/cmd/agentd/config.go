@@ -34,9 +34,14 @@ type config struct {
 	AllowedImagesFile string
 	DataRoot          string
 	EnvDir            string
-	Network           string
-	ProductUser       string
-	PlatformKey       string
+	// IdentityDir is IDENTITY_DIR: the env/instances directory holding one
+	// product-<token>.env per instance. Empty means no per-instance
+	// identity is injected; set means provision and upgrade fail closed
+	// without the instance's own file.
+	IdentityDir string
+	Network     string
+	ProductUser string
+	PlatformKey string
 	// RestrictedNetwork is the network without a route out, for instances
 	// whose outside traffic goes through the platform's proxies. Empty: this
 	// server cannot run such an instance. RestrictedSubnet is its subnet: the
@@ -78,6 +83,7 @@ func loadConfig() (config, error) {
 		DockerHost:        os.Getenv("DOCKER_HOST"),
 		DataRoot:          os.Getenv("DATA_ROOT"),
 		EnvDir:            envOr("ENV_DIR", "/etc/agentd/env"),
+		IdentityDir:       os.Getenv("IDENTITY_DIR"),
 		Network:           envOr("PRODUCT_NETWORK", "platform-products"),
 		RestrictedNetwork: os.Getenv("PRODUCT_RESTRICTED_NETWORK"),
 		RestrictedSubnet:  os.Getenv("RESTRICTED_SUBNET"),

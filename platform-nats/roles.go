@@ -12,6 +12,8 @@
 package natsroles
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -53,6 +55,15 @@ type Role struct {
 	InboxPrefix string
 	// DevOnly marks a role that must never exist in production.
 	DevOnly bool
+	// IdentityID is the signing identity the role's process runs as when it
+	// differs from Name: the full instance id of a product role, whose Name
+	// carries only a hash token of it. Empty means the identity is Name.
+	IdentityID string
+	// Product marks a rented instance's role (or the dev template of one):
+	// its env carries PRODUCT_INSTANCE_ID and PRODUCT_SIGNING_KEY, and it is
+	// also written under env/instances/ for the agent to hand to that one
+	// instance and no other.
+	Product bool
 }
 
 func inbox(role string) string { return "_INBOX." + role }
@@ -566,20 +577,34 @@ func edge() Role {
 	}
 }
 
-// ProductRoleName is the bus role of one rented instance. The role is named
-// for the instance itself, so its inbox and its entitlement subject are its
-// own and no other instance can read them (LAW-SECCLOSE-03).
-func ProductRoleName(instance string) string { return "product-" + instance }
+// InstanceToken is the one name a rented instance gets wherever the id
+// itself cannot go: the role name, the seed and env file names and the
+// inbox subject. Instance ids carry a colon ("inst:pur_..."), which no file
+// name or inbox token may hold, and replacing ':' with '-' would make
+// "inst:a" and "inst-a" the same name. It is "inst-" + the first 24 hex
+// digits of sha256(id), exactly the agent's LocalName, so the agent finds
+// this instance's identity file by the name it already uses for it.
+func InstanceToken(instance string) string {
+	sum := sha256.Sum256([]byte(instance))
+	return "inst-" + hex.EncodeToString(sum[:])[:24]
+}
 
-// ValidInstanceID reports whether an instance id can be one subject token
-// and one identity id. A dot or wildcard would widen the instance's inbox
-// and entitlement subscription past itself.
+// ProductRoleName is the bus role of one rented instance. The role is named
+// for the instance's token, so its inbox is its own and no other instance
+// can read it (LAW-SECCLOSE-03); the entitlement subject keeps the raw id.
+func ProductRoleName(instance string) string { return "product-" + InstanceToken(instance) }
+
+// ValidInstanceID reports whether an instance id can be one entitlement
+// subject token and one identity id. A colon is part of the id creator
+// issues ("inst:pur_...") and stays; a dot, wildcard, space or slash would
+// widen the instance's entitlement subscription past itself, or name a
+// path, and is refused.
 func ValidInstanceID(id string) error {
 	if id == "" || len(id) > 96 {
 		return fmt.Errorf("natsroles: empty or over-long instance id")
 	}
 	for _, r := range id {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == ':') {
 			return fmt.Errorf("natsroles: instance id %q is not a single literal subject token", id)
 		}
 	}
@@ -606,14 +631,17 @@ func Product(instance string) (Role, error) {
 	if err := ValidInstanceID(instance); err != nil {
 		return Role{}, err
 	}
+	token := InstanceToken(instance)
 	return Role{
-		Name: ProductRoleName(instance),
-		Subscribe: cat([]string{inbox(instance) + ".>", entitlementChangedPrefix + instance},
+		Name:       ProductRoleName(instance),
+		IdentityID: instance,
+		Product:    true,
+		Subscribe: cat([]string{inbox(token) + ".>", entitlementChangedPrefix + instance},
 			queued(linkv1.SubjQueue, linkv1.SubjAll)),
 		Publish: cat([]string{creatorv1.SubjTrafficReport, memberv1.SubjCheck, sponsorv1.SubjSlots, sponsorv1.SubjMembership, sponsorv1.SubjView, sponsorv1.SubjJoinIntent, panelv1.SubjKeysResolve, linkv1.SubjAll, archivev1.SubjCatalog, emojiv1.SubjSearch, entitlementGetSubject},
 			aiv1.ProductSubjects(), posterSubjects()),
 		AllowResponses: true,
-		InboxPrefix:    inbox(instance),
+		InboxPrefix:    inbox(token),
 	}, nil
 }
 

@@ -119,7 +119,7 @@ func run(log *slog.Logger) error {
 func (c config) agentConfig() agent.Config {
 	return agent.Config{
 		ServerID: c.ServerID, Region: c.Region, Capacity: int(c.Capacity), Draining: c.Draining,
-		AllowedImages: c.AllowedImages, DataRoot: c.DataRoot, EnvDir: c.EnvDir, Network: c.Network, RestrictedNetwork: c.RestrictedNetwork,
+		AllowedImages: c.AllowedImages, DataRoot: c.DataRoot, EnvDir: c.EnvDir, IdentityDir: c.IdentityDir, Network: c.Network, RestrictedNetwork: c.RestrictedNetwork,
 		User: c.ProductUser, PlatformKey: c.PlatformKey,
 		DefaultMemoryMB: c.DefaultMemoryMB, MaxMemoryMB: c.MaxMemoryMB, MemoryBudgetMB: c.MemoryBudgetMB,
 		CPUs: c.CPUs, PidsLimit: c.PidsLimit, MaxRestarts: int(c.MaxRestarts),
