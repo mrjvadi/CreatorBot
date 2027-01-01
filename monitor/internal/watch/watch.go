@@ -154,7 +154,11 @@ func (w *Watcher) judge(ctx context.Context, now time.Time, on switches.Set) err
 		}
 	}
 	off := func(kind string) bool { return !on.On(switches.AlertKey(kind)) }
-	return w.apply(ctx, now, alert.Reconcile(open, alert.Evaluate(world), off, resolved))
+	if err := w.apply(ctx, now, alert.Reconcile(open, alert.Evaluate(world), off, resolved)); err != nil {
+		return err
+	}
+	// Sign-in failures that stopped growing 5 minutes ago are told news.
+	return w.Store.CloseStaleLoginFailures(ctx, now.Add(-5*time.Minute), now)
 }
 
 func (w *Watcher) apply(ctx context.Context, now time.Time, c alert.Changes) error {

@@ -18,8 +18,8 @@ var muteHours = []int{1, 8, 24} //nolint:gochecknoglobals // never written
 // AlertButtons are the buttons under an alert's message; an ended alert has
 // none. panelURL, when set, adds a link to the operator panel.
 func AlertButtons(p lang.Printer, a monitorv1.Alert, panelURL string) *tg.InlineKeyboardMarkup {
-	if !a.ResolvedAt.IsZero() {
-		return nil
+	if !a.ResolvedAt.IsZero() || a.Kind == alert.KindLogin || a.Kind == alert.KindLoginFailed {
+		return nil // sign-in news is reported, not acked or muted away
 	}
 	id := strconv.FormatInt(a.ID, 10)
 	first := []tg.InlineKeyboardButton{botkit.Btn(p.T("btn.details"), "d:"+id)}

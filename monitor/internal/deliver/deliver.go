@@ -100,6 +100,7 @@ func (d *Deliverer) Alerts(ctx context.Context, now time.Time) error {
 				d.Log.Warn("alert not delivered", "alert", a.ID, "err", err)
 			}
 		}
+		d.closeToldLogin(ctx, a, chats, now)
 	}
 	return nil
 }
@@ -200,4 +201,22 @@ func (d *Deliverer) summary(ctx context.Context, now time.Time) (lang.V, error) 
 		}
 	}
 	return lang.V{"bots": bots, "alerts": len(open), "errors": errs, "fresh": fresh}, nil
+}
+
+// closeToldLogin ends a successful-entry alert once every chat has its
+// message: it is news, not an open problem. A failure alert stays open
+// while repeats may still grow its count; the watcher closes it when quiet.
+// One nobody was told stays open in the panel.
+func (d *Deliverer) closeToldLogin(ctx context.Context, a store.Alert, chats []int64, now time.Time) {
+	if a.Kind != "login" || !a.ResolvedAt.IsZero() || len(chats) == 0 {
+		return
+	}
+	for _, chat := range chats {
+		if _, err := d.Store.Message(ctx, a.ID, chat); err != nil {
+			return
+		}
+	}
+	if err := d.Store.CloseReported(ctx, a.ID, now); err != nil {
+		d.Log.Warn("login alert not closed", "alert", a.ID, "err", err)
+	}
 }

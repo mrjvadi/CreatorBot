@@ -69,3 +69,25 @@ func TestOnARealServerTheMonitorCannotCommandAnAgent(t *testing.T) {
 		t.Fatalf("observed %d, torn %d", observed.Load(), torn.Load())
 	}
 }
+
+// LAW-MONITOR-02: the login subject is the panel's alone to publish and
+// monitord's alone to answer; nobody else may forge or read sign-in events.
+func TestOnlyThePanelReportsLoginsAndOnlyTheMonitorAnswers(t *testing.T) {
+	for _, r := range allRoles(t) {
+		if r.DevOnly {
+			continue
+		}
+		if got := subjectsOf(r)[monitorv1.SubjLogin]; got != (r.Name == "panel") {
+			t.Errorf("%s publishing login events = %v", r.Name, got)
+		}
+		sub := false
+		for _, s := range r.Subscribe {
+			if s == monitorv1.SubjLogin || strings.HasPrefix(s, monitorv1.SubjLogin+" ") {
+				sub = true
+			}
+		}
+		if sub != (r.Name == "monitor") {
+			t.Errorf("%s subscribing to login events = %v", r.Name, sub)
+		}
+	}
+}

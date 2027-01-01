@@ -47,6 +47,7 @@ import (
 
 	creatorv1 "github.com/mrjvadi/platform-contracts/creator/v1"
 	errorsv1 "github.com/mrjvadi/platform-contracts/errors/v1"
+	monitorv1 "github.com/mrjvadi/platform-contracts/monitor/v1"
 	panelv1 "github.com/mrjvadi/platform-contracts/panel/v1"
 	"github.com/mrjvadi/platform-sdk-go/spa"
 
@@ -125,6 +126,11 @@ type Config struct {
 	// that hands the links out is wired in cmd/paneld, not here.
 	Links     *loginlink.Service
 	PanelAuth authStore
+
+	// LoginEvents reports every sign-in outcome to monitord
+	// (LAW-MONITOR-02). Nil leaves logins working and logs each unreported
+	// event; production wires it to the console client.
+	LoginEvents func(ctx context.Context, e monitorv1.LoginEvent) error
 
 	// TonDepositAddress is where customers send TON for a wallet top-up
 	// (TON_DEPOSIT_ADDRESS). Empty means the flow is off and the app says so.
@@ -301,10 +307,13 @@ func (h *Hub) authTelegram(w http.ResponseWriter, r *http.Request) {
 	login, err := auth.Verify(token, q, h.now())
 	if err != nil {
 		h.log.Info("login refused", "err", err)
+		// Nobody is named: the claimed identity was not verified.
+		h.loginFailed(monitorv1.LoginTelegram, authReason(err), 0, "")
 		http.Error(w, "login could not be verified", http.StatusForbidden)
 		return
 	}
 	h.sessions.Issue(w, login.TelegramID, h.now())
+	h.loginOK(monitorv1.LoginTelegram, login.TelegramID, login.FirstName, login.Username, "")
 	if !safeNext(next) {
 		next = "/"
 	}
@@ -326,22 +335,27 @@ func (h *Hub) authLink(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login?error="+code, http.StatusSeeOther)
 	}
 	if h.cfg.Links == nil {
+		h.loginFailed(monitorv1.LoginLink, monitorv1.LoginReasonInvalidLink, 0, "")
 		fail("link_invalid")
 		return
 	}
 	id, err := h.cfg.Links.Redeem(q.Get("t"))
 	switch {
 	case errors.Is(err, loginlink.ErrExpired):
+		h.loginFailed(monitorv1.LoginLink, monitorv1.LoginReasonExpired, 0, "")
 		fail("link_expired")
 		return
 	case errors.Is(err, loginlink.ErrUsed):
+		h.loginFailed(monitorv1.LoginLink, monitorv1.LoginReasonUsed, 0, "")
 		fail("link_used")
 		return
 	case err != nil:
+		h.loginFailed(monitorv1.LoginLink, monitorv1.LoginReasonInvalidLink, 0, "")
 		fail("link_invalid")
 		return
 	}
 	h.sessions.Issue(w, id, h.now())
+	h.loginOK(monitorv1.LoginLink, id, "", "", "")
 	next := q.Get("next")
 	if !safeNext(next) {
 		next = "/"
@@ -663,4 +677,16 @@ func (h *Hub) sameOrigin(r *http.Request) bool {
 		origin = ref.Scheme + "://" + ref.Host
 	}
 	return origin == h.origin
+}
+
+// authReason maps a widget refusal to the fixed monitoring reason list.
+func authReason(err error) string {
+	switch {
+	case errors.Is(err, auth.ErrExpired):
+		return monitorv1.LoginReasonExpired
+	case errors.Is(err, auth.ErrBadID):
+		return monitorv1.LoginReasonBadRequest
+	default:
+		return monitorv1.LoginReasonUnverified
+	}
 }

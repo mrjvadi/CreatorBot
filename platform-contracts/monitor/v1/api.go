@@ -26,6 +26,7 @@ const (
 	SubjSettingsSet   = "svc.v1.monitor.settings.set"   // SetSetting → Settings
 	SubjForget        = "svc.v1.monitor.forget"         // Forget (operator) → Forgotten
 	SubjActions       = "svc.v1.monitor.actions"        // ListActions → ActionList
+	// SubjLogin is in login.go: the panel reports every sign-in outcome.
 )
 
 // Queue is monitord's queue group.
@@ -36,7 +37,7 @@ func AllSubjects() []string {
 	return []string{
 		SubjOverview, SubjErrors, SubjError, SubjErrorResolve, SubjBot, SubjAlerts,
 		SubjAlertAck, SubjAlertMute, SubjRecipients, SubjRecipientsSet, SubjSettings, SubjSettingsSet,
-		SubjForget, SubjActions,
+		SubjForget, SubjActions, SubjLogin,
 	}
 }
 

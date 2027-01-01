@@ -82,18 +82,19 @@ func (s *Store) Resolve(ctx context.Context, id int64, by string, now time.Time)
 
 // Activity is how busy one group has been lately.
 type Activity struct {
-	ID               int64
-	Source, Message  string
-	Count            int64
-	OpenedAt, LastAt time.Time
-	Resolved         bool
+	ID                int64
+	Source, Message   string
+	Kind, Error, Code string
+	Count             int64
+	OpenedAt, LastAt  time.Time
+	Resolved          bool
 	// Recent is the last five minutes, Before the hour before them.
 	Recent, Before int64
 }
 
 // Active returns the groups seen since a moment or holding an open alert.
 func (s *Store) Active(ctx context.Context, now time.Time, since time.Time) ([]Activity, error) {
-	return query(ctx, s, "active errors", pgx.RowToStructByPos[Activity], `select g.id, g.source, g.message, g.count,
+	return query(ctx, s, "active errors", pgx.RowToStructByPos[Activity], `select g.id, g.source, g.message, g.kind, g.error, g.code, g.count,
 		g.opened_at, g.last_at, g.resolved_at is not null,
 		coalesce(sum(b.n) filter (where b.minute > $1), 0)::bigint,
 		coalesce(sum(b.n) filter (where b.minute <= $1 and b.minute > $2), 0)::bigint

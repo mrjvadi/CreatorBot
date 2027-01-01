@@ -48,6 +48,7 @@ func (a *API) Serve(conn *natsx.Conn) error {
 		monitorv1.SubjSettings:      handle(a, a.settings, func(r monitorv1.Request) agentv1.Caller { return r.Caller }),
 		monitorv1.SubjSettingsSet:   handle(a, a.setSetting, func(r monitorv1.SetSetting) agentv1.Caller { return r.Caller }),
 		monitorv1.SubjForget:        handle(a, a.forget, func(r monitorv1.Forget) agentv1.Caller { return r.Caller }),
+		monitorv1.SubjLogin:         handle(a, a.login, func(r monitorv1.LoginEvent) agentv1.Caller { return r.Caller }),
 		monitorv1.SubjActions:       handle(a, a.actions, func(r monitorv1.ListActions) agentv1.Caller { return r.Caller }),
 	}
 	for _, subject := range monitorv1.AllSubjects() {
@@ -190,6 +191,10 @@ func (a *API) mute(ctx context.Context, r monitorv1.MuteAlert) (monitorv1.Alert,
 	if err != nil {
 		return monitorv1.Alert{}, err
 	}
+	if found.Kind == alert.KindLogin || found.Kind == alert.KindLoginFailed {
+		// LAW-MONITOR-02: sign-in reporting has no off switch and no mute.
+		return monitorv1.Alert{}, invalid("a sign-in event cannot be muted")
+	}
 	now := a.Now()
 	if err := a.Store.Mute(ctx, found.Key, now.Add(time.Duration(r.Hours)*time.Hour), now); err != nil {
 		return monitorv1.Alert{}, err
@@ -213,4 +218,17 @@ func (a *API) setRecipients(ctx context.Context, r monitorv1.SetRecipients) (mon
 	}
 	a.Log.Info("recipients changed", "by", r.Operator, "chats", len(r.Chats), "allowed", len(r.Allowed))
 	return a.Store.People(ctx)
+}
+
+// login records one panel sign-in outcome (LAW-MONITOR-02). The caller list
+// is the panel alone, the event shape is validated, and nothing in it is
+// free text from the stranger who tried to sign in.
+func (a *API) login(ctx context.Context, e monitorv1.LoginEvent) (monitorv1.LoginRecorded, error) {
+	if err := e.Validate(); err != nil {
+		return monitorv1.LoginRecorded{}, invalid("bad login event")
+	}
+	if err := a.Store.RecordLogin(ctx, e); err != nil {
+		return monitorv1.LoginRecorded{}, err
+	}
+	return monitorv1.LoginRecorded{Recorded: true}, nil
 }

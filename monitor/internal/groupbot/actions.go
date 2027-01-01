@@ -13,6 +13,7 @@ import (
 	"github.com/mrjvadi/products/kit/lang"
 
 	"github.com/mrjvadi/monitor/internal/alert"
+	"github.com/mrjvadi/monitor/internal/deliver"
 	"github.com/mrjvadi/monitor/internal/store"
 )
 
@@ -137,7 +138,7 @@ func (b *Bot) showBot(ctx context.Context, p press) error {
 	kb := botkit.NewKb()
 	for _, g := range errs {
 		lines = append(lines, b.Lang.T("errors.line", lang.V{
-			"id": int(g.ID), "source": botkit.Esc(g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
+			"id": int(g.ID), "source": deliver.WhereName(b.Lang, g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
 		}))
 		kb.Row(botkit.Btn(b.Lang.T("btn.error", lang.V{"id": int(g.ID)}), "e:"+strconv.FormatInt(g.ID, 10)))
 	}

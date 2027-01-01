@@ -35,6 +35,9 @@ func Reconcile(open []store.Alert, found Result, off func(kind string) bool, res
 		}
 	}
 	for _, a := range open {
+		if a.Kind == KindLogin || a.Kind == KindLoginFailed {
+			continue // sign-in news: closed by the deliverer once told
+		}
 		if holding[a.Key] || off(a.Kind) || found.Held(a) {
 			continue
 		}

@@ -199,7 +199,7 @@ func emptyBus(t *testing.T) *console.Client {
 		t.Fatal(err)
 	}
 	t.Cleanup(conn.Close)
-	c, err := console.New(conn, "panel", "key")
+	c, err := console.New(conn, "panel")
 	if err != nil {
 		t.Fatal(err)
 	}

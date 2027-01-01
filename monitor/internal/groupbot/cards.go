@@ -84,37 +84,8 @@ func (b *Bot) term(bot creator.Bot) string {
 	return b.Lang.T("term.ended")
 }
 
-// causes are the plain words for an error, by what its text mentions; the
-// first that matches wins.
-var causes = []struct { //nolint:gochecknoglobals // never written
-	key   string
-	words []string
-}{
-	{"why.token", []string{"unauthorized", "401", "invalid token"}},
-	{"why.flood", []string{"too many requests", "429", "flood"}},
-	{"why.forbidden", []string{"forbidden", "403", "bot was blocked", "not enough rights"}},
-	{"why.webhook", []string{"webhook"}},
-	{"why.db", []string{"postgres", "database", "sqlstate", "sql:"}},
-	{"why.internal", []string{"nats", "redis"}},
-	{"why.network", []string{"timeout", "deadline", "connection refused", "connection reset", "no such host", "eof"}},
-}
-
 func (b *Bot) why(g monitorv1.ErrorGroup) string {
-	switch g.Kind {
-	case monitorv1.EventPanic:
-		return b.Lang.T("why.crash")
-	case store.EventExit:
-		return b.Lang.T("why.exit")
-	}
-	text := strings.ToLower(g.Message + " " + g.Error + " " + g.Code)
-	for _, c := range causes {
-		for _, w := range c.words {
-			if strings.Contains(text, w) {
-				return b.Lang.T(c.key)
-			}
-		}
-	}
-	return b.Lang.T("why.other")
+	return deliver.Why(b.Lang, g.Kind, g.Message, g.Error, g.Code)
 }
 
 // head is one bot by @username, with its owner and instance id.

@@ -1,16 +1,16 @@
 {
  "messages": {
-  "alert.agent": "🔴 <b>Server {server} has gone silent</b>\n\nNothing from agentd for over a minute.\nUntil it returns, no alert is sent for each of its bots.",
-  "alert.service": "🔴 <b>Service {name} is not working</b>\n\nState: {state}",
-  "alert.failed": "🟠 <b>A bot has failed</b>\n\nBot: <b>{name}</b>{who}\nProduct: {product}\nReason: {why}",
+  "alert.agent": "🔴 <b>Server {server} has gone silent</b>\n\nWhat happened: nothing from this server's agent for over 1 minute.\nEffect: until it returns, no alert is sent for each of its bots.\nWhat to do: check the server itself is up; if it is, restart its agent.",
+  "alert.service": "🔴 <b>{name} is not working</b>\n\nWhat happened: this central service is not answering. Its state: {state}.\nWhat to do: read this service's log and restart it if needed; its part of the platform stays down until it returns.",
+  "alert.failed": "🟠 <b>A bot has failed</b>\n\nBot: <b>{name}</b>{who}\nProduct: {product}\nWhat happened: {why}\nWhat to do: open this bot's card in monitoring and test it; if it stays broken, restart it from there.",
   "alert.restart": {
-   "one": "🟠 <b>Restarting repeatedly</b>\n\n<b>{name}</b> restarted {count} time in 10 minutes.{who}",
-   "other": "🟠 <b>Restarting repeatedly</b>\n\n<b>{name}</b> restarted {count} times in 10 minutes.{who}"
+   "one": "🟠 <b>Restarting repeatedly</b>\n\nWhat happened: <b>{name}</b> restarted {count} time in 10 minutes.{who}\nWhat to do: open this bot's card and read its last error; restarting repeatedly means it falls again after every start.",
+   "other": "🟠 <b>Restarting repeatedly</b>\n\nWhat happened: <b>{name}</b> restarted {count} times in 10 minutes.{who}\nWhat to do: open this bot's card and read its last error; restarting repeatedly means it falls again after every start."
   },
-  "alert.error": "🟠 <b>New error</b>\n\nSource: {source}\n<code>{message}</code>\nCount: {count}\nError number: {id}",
-  "alert.spike": "🟠 <b>An error is surging</b>\n\nSource: {source}\n<code>{message}</code>\nIn the last 5 minutes: {count}\nError number: {id}",
-  "alert.disk": "🔴 <b>Server {server} is running out of disk</b>\n\nFree space: {free} GB",
-  "alert.memory": "🟠 <b>Server {server} is low on memory</b>\n\nFree memory: about {free} MB",
+  "alert.error": "🟠 <b>New error in {source}</b>\n\nWhat happened: {why}.\nHow often: {count} times so far.\nWhat to do: if it keeps happening, tap Details to see this part's errors; the error number is {id}.\nTechnical detail: <code>{message}</code>{detail}",
+  "alert.spike": "🟠 <b>An error is suddenly surging: {source}</b>\n\nWhat happened: {why}.\nHow often: {count} times in the last 5 minutes.\nWhat to do: look at this part now; Details shows its errors. The error number is {id}.\nTechnical detail: <code>{message}</code>{detail}",
+  "alert.disk": "🔴 <b>Server {server} is running out of disk</b>\n\nWhat happened: only {free} GB is free.\nWhat to do: clear large files and old logs; a full disk stops the bots and the database.",
+  "alert.memory": "🟠 <b>Server {server} is low on memory</b>\n\nWhat happened: about {free} MB is free.\nWhat to do: see which service took the memory; restart it or give the server more if it continues.",
   "alert.edge": "🔴 <b>Edge server {name} is not answering</b>\n\nAddress: <code>{address}</code>\nIf it stays so, take this address out of the DNS records.",
   "alert.edge_key": "🟠 <b>A tunnel key was replaced</b> {name}\n<code>{address}</code>\n\nIf nobody did this on purpose, check it. With no name it is the main server's key: run each edge's command again.",
   "alert.edge_cert": "🟠 <b>A certificate is not being renewed</b>\n\nName: {host}\nEnds: {date}",
@@ -91,7 +91,7 @@
   "errors.head": "<b>Open errors</b>: {count}",
   "errors.line": "{id}. {source}: {why} · {count} times · {time}",
   "errors.none": "No open errors.",
-  "error.detail": "<b>Error {id}</b> · {source}\n{why}\n\n<code>{message}</code>\n<code>{detail}</code>\n\nTimes: {count}\nFirst: {first}\nLast: {last}\nVersions: {versions}\nBots hit: {bots}",
+  "error.detail": "<b>Error {id}</b> · {source}\nWhat happened: {why}\nTimes: {count}\nFirst: {first}\nLast: {last}\nVersions: {versions}\nBots hit: {bots}\n\nTechnical detail: <code>{message}</code>\n<code>{detail}</code>",
   "component.detail": "📊 <b>{name}</b>{who}\nState: <code>{state}</code> since {time}\nOpen errors: {count}",
   "ack.done": "Marked as seen.",
   "ask.mute": {
@@ -153,6 +153,37 @@
   "reason.instance_gone": "it is not found on the server",
   "reason.killed": "it was killed",
   "reason.exit_code": "it closed with error code {code}",
-  "reason.other": "the reason is not a known one"
+  "reason.other": "the reason is not a known one",
+  "alert.detail": "More technical detail: <code>{detail}</code>",
+  "alert.login": "🟢 <b>Someone signed in to the system</b>\n\nWho: {who}\nHow: {method}{target}\nWhat to do: if this was not you or a colleague, check this account's access now.",
+  "alert.login_failed": {
+   "one": "🟠 <b>A failed sign-in attempt</b>\n\nWho: {who}\nHow: {method}{target}\nWhy it failed: {reason}\nHow often: {count} time in the last few minutes.\nWhat to do: if this was not you and it repeats, someone may be guessing; change the password and check access.",
+   "other": "🟠 <b>A failed sign-in attempt</b>\n\nWho: {who}\nHow: {method}{target}\nWhy it failed: {reason}\nHow often: {count} times in the last few minutes.\nWhat to do: if this was not you and it repeats, someone may be guessing; change the password and check access."
+  },
+  "status.reported": "Event time: {time}",
+  "login.method.telegram": "Telegram sign-in",
+  "login.method.link": "one-time link from the panel bot",
+  "login.method.creator_link": "one-time link from CreatorBot",
+  "login.method.password": "panel password",
+  "login.method.password_enroll": "setting a new panel password",
+  "login.method.entry": "one-time entry link into one bot's panel",
+  "login.method.other": "unknown sign-in method",
+  "login.reason.unverified": "Telegram did not vouch for this sign-in; its signature did not verify",
+  "login.reason.expired": "the link or sign-in had expired",
+  "login.reason.used": "this one-time link was already spent",
+  "login.reason.invalid_link": "the link was not valid or was tampered with",
+  "login.reason.bad_password": "the password was wrong, or the account has none",
+  "login.reason.unavailable": "the sign-in service did not answer at that moment",
+  "login.reason.rate_limited": "too many attempts; sign-in was paused for a while",
+  "login.reason.wrong_bot": "the link was for another bot, or that bot is no longer theirs",
+  "login.reason.bad_request": "the sign-in request was malformed",
+  "login.reason.other": "the reason is not known",
+  "login.who.unknown": "unknown; the identity was not verified",
+  "login.who.verified": "Telegram id {id}",
+  "login.who.claimed": "claimed id {id} (not verified)",
+  "login.target": "\nFor bot: <code>{target}</code>",
+  "why.auth": "a sign-in / authentication problem",
+  "why.disk": "the disk is full",
+  "why.memory": "memory ran out"
  }
 }

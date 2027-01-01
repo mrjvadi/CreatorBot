@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	monitorv1 "github.com/mrjvadi/platform-contracts/monitor/v1"
 	"github.com/mrjvadi/platform-sdk-go/redisx"
 )
 
@@ -86,33 +87,38 @@ func (h *Hub) enterBot(w http.ResponseWriter, r *http.Request) {
 	if !h.readAuth(w, r, "enter", &in) {
 		return
 	}
-	bad := func() { fail(w, http.StatusUnauthorized, "invalid or expired link") }
+	bad := func(reason string, claimed int64) {
+		h.loginFailed(monitorv1.LoginEntry, reason, claimed, in.Bot)
+		fail(w, http.StatusUnauthorized, "invalid or expired link")
+	}
 	key, ok := entryKey(in.Token)
 	if !ok || !isPublicID(in.Bot) {
-		bad()
+		bad(monitorv1.LoginReasonInvalidLink, 0)
 		return
 	}
 	value, err := h.cfg.PanelAuth.GetDel(r.Context(), key) // spent from here on, whatever follows
 	if err != nil && !errors.Is(err, redisx.ErrNil) {
+		h.loginFailed(monitorv1.LoginEntry, monitorv1.LoginReasonUnavailable, 0, in.Bot)
 		fail(w, http.StatusServiceUnavailable, "authentication unavailable")
 		return
 	}
 	uid, bot, found := strings.Cut(value, ":")
 	user, perr := strconv.ParseInt(uid, 10, 64)
 	if !found || perr != nil || user <= 0 || bot != in.Bot {
-		bad()
+		bad(monitorv1.LoginReasonInvalidLink, 0)
 		return
 	}
 	// Still theirs?
 	internal, ok := h.resolveBot(r.Context(), user, bot)
 	if !ok {
-		bad()
+		bad(monitorv1.LoginReasonWrongBot, user)
 		return
 	}
 	if _, owns, err := h.dir.Bot(r.Context(), internal, user); err != nil || !owns {
-		bad()
+		bad(monitorv1.LoginReasonWrongBot, user)
 		return
 	}
 	h.sessions.IssueBot(w, user, bot, h.now())
+	h.loginOK(monitorv1.LoginEntry, user, "", "", bot)
 	w.WriteHeader(http.StatusNoContent)
 }

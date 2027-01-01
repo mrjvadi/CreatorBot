@@ -24,6 +24,11 @@ const (
 	KindSpike   = "spike"
 	KindDisk    = "disk"
 	KindMemory  = "memory"
+	// Sign-in events (LAW-MONITOR-02): news the panel reports, not problems
+	// the rules judge. They are never closed by reconcile; the deliverer
+	// closes one once every chat has been told.
+	KindLogin       = "login"
+	KindLoginFailed = "login_failed"
 )
 
 // Outcomes say how a problem ended, in the "outcome" argument.
@@ -175,7 +180,9 @@ func (r *Result) errorGroup(w World, e store.Activity) {
 	}
 	id := strconv.FormatInt(e.ID, 10)
 	args := func(count int64) map[string]string {
-		return map[string]string{"id": id, "source": e.Source, "message": e.Message, "count": strconv.FormatInt(Rounded(count), 10)}
+		return map[string]string{"id": id, "source": e.Source, "message": e.Message,
+			"errkind": e.Kind, "error": e.Error, "code": e.Code,
+			"count": strconv.FormatInt(Rounded(count), 10)}
 	}
 	r.Conditions = append(r.Conditions, Condition{
 		Key: KindError + ":" + id, Kind: KindError, Severity: monitorv1.SeverityImportant, Args: args(e.Count),

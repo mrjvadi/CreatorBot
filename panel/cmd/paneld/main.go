@@ -146,6 +146,7 @@ func run(log *slog.Logger) error {
 			return err
 		}
 		hc.Console = c
+		hc.LoginEvents = c.MonitorLogin
 		hc.Ads = c
 		hc.Creatives = hub.CreativesFrom(c)
 		// Bots ask the panel for service-key values ({{currency.bitcoin}} in a text).

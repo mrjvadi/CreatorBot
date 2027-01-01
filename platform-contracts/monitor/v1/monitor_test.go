@@ -54,3 +54,38 @@ func TestAMuteIsOneOfTheOfferedPeriods(t *testing.T) {
 		}
 	}
 }
+
+func TestALoginEventNamesOnlyWhatWasVerified(t *testing.T) {
+	now := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	ok := monitorv1.LoginEvent{Caller: agentv1.Caller{ServiceID: "panel"},
+		Outcome: monitorv1.LoginSuccess, Method: monitorv1.LoginTelegram,
+		TelegramID: 100, Name: "A", Username: "a_user", At: now}
+	if err := ok.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	fail := monitorv1.LoginEvent{Caller: agentv1.Caller{ServiceID: "panel"},
+		Outcome: monitorv1.LoginFailure, Method: monitorv1.LoginPassword,
+		Reason: monitorv1.LoginReasonBadPassword, TelegramID: 100, Claimed: true, At: now}
+	if err := fail.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	bad := []monitorv1.LoginEvent{
+		{Caller: ok.Caller, Outcome: "maybe", Method: monitorv1.LoginTelegram, TelegramID: 1, At: now},
+		{Caller: ok.Caller, Outcome: monitorv1.LoginSuccess, Method: "carrier_pigeon", TelegramID: 1, At: now},
+		{Caller: ok.Caller, Outcome: monitorv1.LoginSuccess, Method: monitorv1.LoginTelegram, At: now},
+		// A failure must not attribute an unverified identity or name.
+		{Caller: ok.Caller, Outcome: monitorv1.LoginFailure, Method: monitorv1.LoginTelegram,
+			Reason: monitorv1.LoginReasonUnverified, TelegramID: 100, At: now},
+		{Caller: ok.Caller, Outcome: monitorv1.LoginFailure, Method: monitorv1.LoginTelegram,
+			Reason: monitorv1.LoginReasonUnverified, Name: "Forged", At: now},
+		{Caller: ok.Caller, Outcome: monitorv1.LoginFailure, Method: monitorv1.LoginPassword,
+			Reason: "the password was hunter2", At: now},
+		{Caller: ok.Caller, Outcome: monitorv1.LoginSuccess, Method: monitorv1.LoginTelegram,
+			TelegramID: 1, Name: strings.Repeat("x", 65), At: now},
+	}
+	for i, e := range bad {
+		if err := e.Validate(); err == nil {
+			t.Errorf("bad event %d accepted: %+v", i, e)
+		}
+	}
+}

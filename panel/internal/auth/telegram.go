@@ -16,12 +16,21 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
-	"fmt"
+	"errors"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+)
+
+// Why a widget login was refused, for the monitoring reason list
+// (LAW-MONITOR-02). The messages stay the same for the log.
+var (
+	ErrNoHash       = errors.New("auth: no hash")
+	ErrBadSignature = errors.New("auth: hash does not verify")
+	ErrExpired      = errors.New("auth: login is too old or from the future")
+	ErrBadID        = errors.New("auth: id is not a number")
 )
 
 // MaxAge is how old a widget login may be. Telegram signs auth_date; the
@@ -40,7 +49,7 @@ type Login struct {
 func Verify(botToken string, q url.Values, now time.Time) (Login, error) {
 	hash := q.Get("hash")
 	if hash == "" {
-		return Login{}, fmt.Errorf("auth: no hash")
+		return Login{}, ErrNoHash
 	}
 
 	// data-check-string: every field except hash, sorted, "k=v" joined by \n.
@@ -62,20 +71,20 @@ func Verify(botToken string, q url.Values, now time.Time) (Login, error) {
 	mac.Write([]byte(check))
 	want := hex.EncodeToString(mac.Sum(nil))
 	if subtle.ConstantTimeCompare([]byte(want), []byte(strings.ToLower(hash))) != 1 {
-		return Login{}, fmt.Errorf("auth: hash does not verify")
+		return Login{}, ErrBadSignature
 	}
 
 	ts, err := strconv.ParseInt(q.Get("auth_date"), 10, 64)
 	if err != nil {
-		return Login{}, fmt.Errorf("auth: auth_date is not a number")
+		return Login{}, ErrBadID
 	}
 	at := time.Unix(ts, 0)
 	if now.Sub(at) > MaxAge || at.After(now.Add(time.Minute)) {
-		return Login{}, fmt.Errorf("auth: login is too old or from the future")
+		return Login{}, ErrExpired
 	}
 	id, err := strconv.ParseInt(q.Get("id"), 10, 64)
 	if err != nil || id <= 0 { // LAW-WEBSEC-01: a negative id is never a person
-		return Login{}, fmt.Errorf("auth: id is not a number")
+		return Login{}, ErrBadID
 	}
 	return Login{TelegramID: id, FirstName: q.Get("first_name"), Username: q.Get("username"), AuthDate: at}, nil
 }

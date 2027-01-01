@@ -209,3 +209,15 @@ func (c *Client) RestartInstance(ctx context.Context, instance, operator string)
 	return ask[creatorv1.RestartRequest, creatorv1.Instance](ctx, c, creatorv1.SubjInstanceRestart,
 		creatorv1.RestartRequest{Caller: c.caller, Instance: instance, Operator: operator})
 }
+
+// MonitorLogin reports one panel sign-in outcome to monitord
+// (LAW-MONITOR-02). The event is validated before the wire; it carries no
+// credential, and an unverified identity is never attributed.
+func (c *Client) MonitorLogin(ctx context.Context, e monitorv1.LoginEvent) error {
+	e.Caller = c.monitorCaller()
+	if err := e.Validate(); err != nil {
+		return errBadMonitor
+	}
+	_, err := ask[monitorv1.LoginEvent, monitorv1.LoginRecorded](ctx, c, monitorv1.SubjLogin, e)
+	return err
+}

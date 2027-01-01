@@ -106,7 +106,7 @@ func (b *Bot) errorList(ctx context.Context, r request) error {
 	kb := botkit.NewKb()
 	for i, g := range list.Items {
 		lines = append(lines, b.Lang.T("errors.line", lang.V{
-			"id": int(g.ID), "source": botkit.Esc(g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
+			"id": int(g.ID), "source": deliver.WhereName(b.Lang, g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
 		}))
 		btn := botkit.Btn(b.Lang.T("btn.error", lang.V{"id": int(g.ID)}), "e:"+strconv.FormatInt(g.ID, 10))
 		if i%2 == 0 {
@@ -127,8 +127,8 @@ func (b *Bot) errorDetail(ctx context.Context, id int64) (string, error) {
 		return "", err
 	}
 	return b.Lang.T("error.detail", lang.V{
-		"id": int(d.ID), "source": botkit.Esc(d.Source), "why": b.why(d.ErrorGroup),
-		"message": botkit.Esc(d.Message), "detail": botkit.Esc(d.Error), "count": int(d.Count),
+		"id": int(d.ID), "source": deliver.WhereName(b.Lang, d.Source), "why": b.why(d.ErrorGroup),
+		"message": botkit.Esc(deliver.Scrub(d.Message)), "detail": botkit.Esc(deliver.Scrub(d.Error)), "count": int(d.Count),
 		"first": b.Lang.DateTime(d.FirstAt), "last": b.Lang.DateTime(d.LastAt),
 		"versions": botkit.Esc(strings.Join(d.Versions, ", ")), "bots": d.Bots,
 	}), nil
@@ -168,7 +168,7 @@ func (b *Bot) componentDetail(ctx context.Context, a store.Alert) (string, error
 	})}
 	for _, g := range errs {
 		lines = append(lines, b.Lang.T("errors.line", lang.V{
-			"id": int(g.ID), "source": botkit.Esc(g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
+			"id": int(g.ID), "source": deliver.WhereName(b.Lang, g.Source), "why": b.why(g), "count": int(g.Count), "time": b.since(g.LastAt),
 		}))
 	}
 	return strings.Join(lines, "\n"), nil
